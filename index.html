@@ -182,6 +182,16 @@
         </button>
       </div>
 
+      <!-- Compact Mic & Camera Selector -->
+      <div class="grid grid-cols-2 gap-2 text-[11px]">
+        <select id="grMicSelect" onchange="changeGuestHardware('mic', this.value)" class="bg-[#090a0f] border border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-300 outline-none focus:border-blue-500">
+          <option value="">Default Mic</option>
+        </select>
+        <select id="grCamSelect" onchange="changeGuestHardware('cam', this.value)" class="bg-[#090a0f] border border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-300 outline-none focus:border-blue-500">
+          <option value="">Default Camera</option>
+        </select>
+      </div>
+
       <!-- Join Backstage / Waiting State -->
       <div id="grJoinActions" class="space-y-2.5 pt-1">
         <button onclick="joinBackstage()" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-sm py-3 rounded-xl shadow-lg shadow-blue-950/50 transition flex items-center justify-center gap-2">
@@ -639,6 +649,15 @@
         if (msg.hostRole) state.hostRole = msg.hostRole;
         if (typeof msg.hostCamOn === 'boolean') state.hostCamOn = msg.hostCamOn;
         if (typeof msg.hostMicOn === 'boolean') state.hostMicOn = msg.hostMicOn;
+        if (msg.turnConfig && msg.turnConfig.url) {
+          const hasTurn = RTC_CONFIG.iceServers.some(s => s.urls === msg.turnConfig.url);
+          if (!hasTurn) {
+            const turn = { urls: msg.turnConfig.url };
+            if (msg.turnConfig.username) turn.username = msg.turnConfig.username;
+            if (msg.turnConfig.credential) turn.credential = msg.turnConfig.credential;
+            RTC_CONFIG.iceServers.push(turn);
+          }
+        }
         if (msg.tickerText) {
           const tk = document.getElementById('guestLiveTicker');
           if (tk) tk.innerText = msg.tickerText;
@@ -772,8 +791,8 @@
         needsRenegotiation = true;
       }
 
-      // Sync Screen Share Video Track
-      const sTrack = (state.sharedMediaType === 'screen' && state.sharedScreenStream)
+      // Sync Screen Share or Uploaded Video Track
+      const sTrack = (state.sharedScreenStream && (state.sharedMediaType === 'screen' || state.sharedMediaType === 'video'))
         ? (state.sharedScreenStream.getVideoTracks()[0] || null)
         : null;
       if (state.screenSender) {
@@ -908,6 +927,31 @@
 
       startAudioMeterLoop();
       updateHardwareButtonsUI();
+      populateGuestDeviceSelectors();
+    }
+
+    async function populateGuestDeviceSelectors() {
+      const micSel = document.getElementById('grMicSelect');
+      const camSel = document.getElementById('grCamSelect');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !micSel || !camSel) return;
+      try {
+        const list = await navigator.mediaDevices.enumerateDevices();
+        const mics = list.filter(d => d.kind === 'audioinput');
+        const cams = list.filter(d => d.kind === 'videoinput');
+        micSel.innerHTML = '<option value="">Default Mic</option>' + mics.map((m, i) => `<option value="${m.deviceId}">${m.label || 'Mic ' + (i + 1)}</option>`).join('');
+        camSel.innerHTML = '<option value="">Default Camera</option>' + cams.map((c, i) => `<option value="${c.deviceId}">${c.label || 'Camera ' + (i + 1)}</option>`).join('');
+        if (state.selectedMicId) micSel.value = state.selectedMicId;
+        if (state.selectedCamId) camSel.value = state.selectedCamId;
+      } catch (e) {}
+    }
+
+    async function changeGuestHardware(kind, deviceId) {
+      if (kind === 'mic') state.selectedMicId = deviceId;
+      if (kind === 'cam') state.selectedCamId = deviceId;
+      if (state.localStream) {
+        await ensureLocalMedia(state.isCamOn);
+        await syncGuestOutgoingTracks();
+      }
     }
 
     // ==================== STEP 2: GREEN ROOM & HARDWARE ====================
@@ -956,14 +1000,19 @@
         if (state.localStream) {
           state.localStream.getTracks().forEach(t => t.stop());
         }
-        const constraints = {
-          audio: true,
-          video: wantVideo ? { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } } : false
-        };
+        const audioC = state.selectedMicId ? { deviceId: { exact: state.selectedMicId } } : true;
+        const videoC = wantVideo
+          ? Object.assign(
+              { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+              state.selectedCamId ? { deviceId: { exact: state.selectedCamId } } : {}
+            )
+          : false;
+        const constraints = { audio: audioC, video: videoC };
         state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
         state.localStream.getAudioTracks().forEach(t => { t.enabled = state.isMicOn; });
         setupLiveAudioAnalyser();
         attachGreenRoomVideo();
+        populateGuestDeviceSelectors();
         return true;
       } catch (err) {
         return false;
@@ -1506,6 +1555,18 @@
       state.isSampleVideoPlaying = true;
       closeShareSheet();
       renderStudioStage();
+      // Sync local video playback stream to Host via WebRTC where captureStream is supported
+      setTimeout(async () => {
+        const vid = document.getElementById('sharedLocalVideoEl');
+        if (vid && (vid.captureStream || vid.mozCaptureStream)) {
+          try {
+            const cap = vid.captureStream ? vid.captureStream(30) : vid.mozCaptureStream(30);
+            state.sharedScreenStream = cap;
+            await syncGuestOutgoingTracks();
+            sendGuestSignal({ type: 'guest:media-state', mediaType: 'screen', streamId: cap.id, active: true });
+          } catch (err) {}
+        }
+      }, 250);
       showToast('Local video playing on stage');
     }
 
@@ -1540,7 +1601,12 @@
           showToast('Screen sharing is not supported on this device browser');
           return;
         }
-        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        } catch (audioErr) {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        }
         state.sharedScreenStream = stream;
         state.sharedMediaType = 'screen';
         stream.getVideoTracks()[0].onended = () => stopGuestMediaShare();

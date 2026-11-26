@@ -101,6 +101,14 @@ const ipGeoCache = new Map();
 const callerVisitCounter = new Map();
 const activeFfmpegProcesses = new Map();
 const activeYoutubeChatPollers = new Map();
+const activeRecordingStreams = new Map();
+
+const RECORDINGS_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'recordings');
+function ensureRecordingsDir() {
+  try {
+    if (!fs.existsSync(RECORDINGS_DIR)) fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
+  } catch (e) {}
+}
 
 function getOrCreateRoom(roomId) {
   if (!rooms.has(roomId)) {
@@ -224,8 +232,58 @@ app.get('/api/system-status', (req, res) => {
     nodeVersion: process.version,
     ffmpegPath: FFMPEG_BIN,
     ffmpegAvailable: Boolean(ffmpegReady),
-    encoder: detectedVideoEncoder
+    encoder: detectedVideoEncoder,
+    recordingsDir: RECORDINGS_DIR
   });
+});
+
+app.get('/api/recordings', (req, res) => {
+  ensureRecordingsDir();
+  try {
+    const files = fs.readdirSync(RECORDINGS_DIR)
+      .filter(f => /\.(webm|mp4|png)$/i.test(f))
+      .map(name => {
+        const full = path.join(RECORDINGS_DIR, name);
+        const st = fs.statSync(full);
+        return {
+          name,
+          sizeBytes: st.size,
+          size: st.size >= 1024 * 1024
+            ? (st.size / (1024 * 1024)).toFixed(2) + ' MB'
+            : Math.max(1, Math.round(st.size / 1024)) + ' KB',
+          time: st.mtime.toLocaleTimeString(),
+          mtimeMs: st.mtimeMs,
+          url: '/recordings/' + encodeURIComponent(name),
+          isDisk: true
+        };
+      })
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    res.json({ ok: true, files });
+  } catch (e) {
+    res.json({ ok: true, files: [] });
+  }
+});
+
+app.get('/recordings/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName || !/\.(webm|mp4|png)$/i.test(safeName)) {
+    return res.status(400).send('Invalid file name');
+  }
+  const full = path.join(RECORDINGS_DIR, safeName);
+  if (!fs.existsSync(full)) return res.status(404).send('Recording not found');
+  res.sendFile(full);
+});
+
+app.delete('/api/recordings/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName || !/\.(webm|mp4|png)$/i.test(safeName)) {
+    return res.status(400).json({ ok: false, error: 'Invalid file name' });
+  }
+  const full = path.join(RECORDINGS_DIR, safeName);
+  if (fs.existsSync(full)) {
+    try { fs.unlinkSync(full); } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+  res.json({ ok: true });
 });
 
 app.get('/api/telemetry/client-info', async (req, res) => {
@@ -508,6 +566,58 @@ io.on('connection', socket => {
     }
   });
 
+  // Crash-Proof Disk Recording (streams chunks directly to recordings/ folder on PC)
+  socket.on('rec:start', ({ roomId, filename } = {}) => {
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    socket.data.roomId = rid;
+    if (activeRecordingStreams.has(rid)) {
+      try { activeRecordingStreams.get(rid).stream.end(); } catch (e) {}
+      activeRecordingStreams.delete(rid);
+    }
+    ensureRecordingsDir();
+    const safeBase = path.basename(String(filename || `histofy_rec_${Date.now()}.webm`)).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const finalName = /\.(webm|mp4)$/i.test(safeBase) ? safeBase : `${safeBase}.webm`;
+    const filePath = path.join(RECORDINGS_DIR, finalName);
+    try {
+      const ws = fs.createWriteStream(filePath);
+      ws.on('error', err => {
+        socket.emit('rec:error', { error: err.message });
+      });
+      activeRecordingStreams.set(rid, { stream: ws, filePath, filename: finalName });
+      socket.emit('rec:started', { filename: finalName });
+    } catch (err) {
+      socket.emit('rec:error', { error: err.message });
+    }
+  });
+
+  socket.on('rec:chunk', chunk => {
+    const rid = socket.data && socket.data.roomId;
+    const rec = rid && activeRecordingStreams.get(rid);
+    if (rec && rec.stream && rec.stream.writable) {
+      try { rec.stream.write(Buffer.from(chunk)); } catch (e) {}
+    }
+  });
+
+  socket.on('rec:stop', ({ roomId } = {}) => {
+    const rid = roomId || (socket.data && socket.data.roomId);
+    const rec = rid && activeRecordingStreams.get(rid);
+    if (rec) {
+      activeRecordingStreams.delete(rid);
+      rec.stream.end(() => {
+        try {
+          const st = fs.statSync(rec.filePath);
+          socket.emit('rec:saved', {
+            name: rec.filename,
+            size: st.size >= 1024 * 1024 ? (st.size / (1024 * 1024)).toFixed(2) + ' MB' : Math.max(1, Math.round(st.size / 1024)) + ' KB',
+            time: new Date().toLocaleTimeString(),
+            url: '/recordings/' + encodeURIComponent(rec.filename),
+            isDisk: true
+          });
+        } catch (e) {}
+      });
+    }
+  });
+
   socket.on('host:join-room', ({ roomId, flaggedGpsEmails } = {}) => {
     const rid = roomId || 'room-histofy-01';
     socket.data.role = 'host';
@@ -632,6 +742,10 @@ io.on('connection', socket => {
       if (activeYoutubeChatPollers.has(roomId)) {
         clearInterval(activeYoutubeChatPollers.get(roomId));
         activeYoutubeChatPollers.delete(roomId);
+      }
+      if (activeRecordingStreams.has(roomId)) {
+        try { activeRecordingStreams.get(roomId).stream.end(); } catch (e) {}
+        activeRecordingStreams.delete(roomId);
       }
     }
   });

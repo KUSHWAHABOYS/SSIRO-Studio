@@ -476,6 +476,11 @@
       <main class="sy-left-col">
         <!-- 16:9 LOCKED STAGE -->
         <div id="stageWrapper" class="stage-wrapper">
+          <div id="draftBannerBar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-40 bg-amber-950/95 border border-amber-500/70 rounded-full px-3 py-1 flex items-center gap-2 text-[10px] font-bold text-amber-200 shadow-xl">
+            <span><i class="fa-solid fa-shield-halved mr-1"></i>DRAFT MODE (Safe Preview)</span>
+            <button onclick="commitSafeDraft()" class="px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white">Push Live</button>
+            <button onclick="revertSafeDraft()" class="px-2 py-0.5 rounded-full bg-zinc-700 hover:bg-zinc-600 text-white">Cancel</button>
+          </div>
           <div id="broadcastStage">
             <div id="stageCustomBg"></div>
             <div id="stageCustomOverlay"></div>
@@ -563,8 +568,14 @@
             <button onclick="toggleHostMic()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
               <i id="icoHostMic" class="fa-solid fa-microphone text-emerald-400"></i> Mic
             </button>
+            <button id="btnWhisper" onclick="toggleBroadcastWhisper()" class="hide-sm px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold flex items-center gap-1 hover:border-amber-500" title="Backstage Talkback (केवल गेस्ट सुनेंगे, दर्शक नहीं)">
+              <i id="icoWhisper" class="fa-solid fa-ear-listen text-zinc-400"></i> <span id="lblWhisper">IFB</span>
+            </button>
             <button onclick="toggleHostCam()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
               <i id="icoHostCam" class="fa-solid fa-video-slash text-amber-400"></i> Cam
+            </button>
+            <button id="btnHostScreen" onclick="toggleHostScreenShare()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500" title="अपनी स्क्रीन या टैब शेयर करें">
+              <i id="icoHostScreen" class="fa-solid fa-share-from-square text-emerald-400"></i> Screen
             </button>
             <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
               <i class="fa-solid fa-display text-sky-400"></i> Slides
@@ -573,9 +584,14 @@
               <i class="fa-solid fa-user-plus"></i> Invite
             </button>
           </div>
-          <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400">
-            <i class="fa-solid fa-tv"></i> Monitor
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openDeviceSettingsModal()" class="px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-zinc-200 flex items-center gap-1 hover:border-blue-500" title="Mic / Camera / Quality / TURN Settings">
+              <i class="fa-solid fa-sliders text-sky-400"></i> <span class="hide-sm">Devices</span>
+            </button>
+            <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400">
+              <i class="fa-solid fa-tv"></i> Monitor
+            </button>
+          </div>
         </footer>
       </main>
 
@@ -656,18 +672,53 @@
           <!-- TAB 3: MEDIA & PRESENTATION DECK -->
           <div id="panel_media" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
             <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-              <span class="text-xs font-extrabold">Presentation Slides (16:9)</span>
+              <span class="text-xs font-extrabold">Presentation Slides &amp; PDF</span>
               <label class="text-[10px] font-bold text-blue-400 cursor-pointer hover:underline">
-                + Upload Slide
-                <input type="file" accept="image/*" multiple class="hidden" onchange="uploadDeckSlides(event)" />
+                + Upload Slide / PDF
+                <input type="file" accept="image/*,.pdf" multiple class="hidden" onchange="uploadDeckSlides(event)" />
               </label>
             </div>
+            <div id="pdfLoadStatus" class="hidden text-[10px] text-sky-400 font-semibold"></div>
             <div id="slidesThumbList" class="space-y-1.5"></div>
             <div class="flex gap-1.5 pt-1">
               <button onclick="prevSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold"><i class="fa-solid fa-chevron-left"></i> Prev</button>
               <button onclick="nextSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold">Next <i class="fa-solid fa-chevron-right"></i></button>
             </div>
             <button onclick="setLayout('ppt')" class="w-full py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Present on Stage (PPT)</button>
+
+            <!-- Host Video Clip & Intro Countdown Player -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5 mt-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-purple-400"><i class="fa-solid fa-film mr-1"></i>Video Clip &amp; Intro Countdown</span>
+                <label class="text-[9.5px] font-bold text-purple-300 cursor-pointer hover:underline">
+                  + Video (MP4)
+                  <input type="file" accept="video/*" class="hidden" onchange="uploadHostMediaVideo(event)" />
+                </label>
+              </div>
+              <div id="hostMediaVidStatus" class="text-[9.5px] text-zinc-400 truncate">कोई वीडियो क्लिप लोड नहीं है</div>
+              <div class="grid grid-cols-3 gap-1">
+                <button onclick="toggleHostMediaVideoPlay()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">▶ / ⏸ Clip</button>
+                <button onclick="stopHostMediaVideo()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-red-400">■ Stop</button>
+                <button onclick="startIntroCountdown(30)" class="py-1 rounded bg-purple-600/30 border border-purple-500/40 text-purple-200 text-[9.5px] font-bold">⏳ 30s Intro</button>
+              </div>
+            </div>
+
+            <!-- Background Music (BGM) Player -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>Background Music (BGM)</span>
+                <label class="text-[9.5px] font-bold text-emerald-300 cursor-pointer hover:underline">
+                  + Audio (MP3)
+                  <input type="file" accept="audio/*" class="hidden" onchange="uploadBgmAudio(event)" />
+                </label>
+              </div>
+              <div id="bgmFileName" class="text-[9.5px] text-zinc-400 truncate">कोई बैकग्राउंड म्यूज़िक नहीं</div>
+              <div class="flex items-center gap-2">
+                <button id="btnBgmPlay" onclick="toggleBgmPlayback()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold">▶ Play</button>
+                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.25" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Volume" />
+              </div>
+              <audio id="hostBgmAudioEl" loop class="hidden"></audio>
+            </div>
           </div>
 
           <!-- TAB 4: STYLE, FONTS & MICRO RESIZERS -->
@@ -781,6 +832,31 @@
                 </label>
               </div>
             </div>
+
+            <!-- Host Profile & Brand Strip Editor (Auto-Saved) -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <span class="font-extrabold text-sky-400">Host Profile &amp; UPI Brand Bar</span>
+              <div class="grid grid-cols-2 gap-1">
+                <input id="inpHostName" type="text" value="Rajesh Kushwaha" oninput="updateHostBranding()" placeholder="Host Name" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <input id="inpHostRole" type="text" value="Host & Founder" oninput="updateHostBranding()" placeholder="Host Role" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              </div>
+              <input id="inpStageLogoTxt" type="text" value="THEHISTOFY LIVE" oninput="updateHostBranding()" placeholder="Top-Left Stage Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              <div class="grid grid-cols-3 gap-1">
+                <input id="inpBrandLeft" type="text" value="TheHistoFy" oninput="updateHostBranding()" placeholder="Left Brand" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandCenter" type="text" value="www.thehistofy.com" oninput="updateHostBranding()" placeholder="Website" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandRight" type="text" value="Support: histofy@upi" oninput="updateHostBranding()" placeholder="UPI / CTA" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+              </div>
+            </div>
+
+            <!-- 1-Click Show Presets -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <span class="font-extrabold text-emerald-400">Show Presets (Brand Kits)</span>
+              <div class="flex gap-1">
+                <input id="inpPresetName" type="text" placeholder="Preset name (e.g. Debate Night)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <button onclick="saveShowPreset()" class="px-2 py-1 rounded bg-emerald-600 text-white text-[9.5px] font-bold">Save</button>
+              </div>
+              <div id="showPresetsList" class="space-y-1"></div>
+            </div>
           </div>
 
           <!-- TAB 5: WIDGETS (Scenes, VS Timer, SFX Soundboard) -->
@@ -837,11 +913,14 @@
           <!-- TAB 8: RECORDINGS & 16:9 OUTPUT -->
           <div id="panel_record" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
             <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-              <span class="text-xs font-extrabold">Local Recordings (.webm)</span>
-              <button onclick="openMonitorModal()" class="text-[10px] font-bold text-sky-400 hover:underline">Open Monitor</button>
+              <span class="text-xs font-extrabold">Disk &amp; Local Recordings</span>
+              <div class="flex items-center gap-2">
+                <button onclick="saveVerticalShortsClip()" class="text-[10px] font-bold text-amber-400 hover:underline" title="9:16 Vertical Shorts/Reels Snapshot">9:16 Shorts</button>
+                <button onclick="openMonitorModal()" class="text-[10px] font-bold text-sky-400 hover:underline">Open Monitor</button>
+              </div>
             </div>
             <div class="text-[10px] text-zinc-400 bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)]">
-              16:9 Canvas Compositor records live camera feeds, VS clash, PPT slides, and overlays directly to your PC with ₹0 cloud cost.
+              REC सीधे आपके PC के <code>recordings/</code> फ़ोल्डर में क्रैश-प्रूफ़ .webm सेव करता है (₹0 क्लाउड खर्च)।
             </div>
             <div id="recordingsList" class="space-y-1.5"></div>
           </div>
@@ -1051,17 +1130,70 @@
         </div>
         <button onclick="closeModal('setupGuideModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">समझ गया</button>
       </div>
+      <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] text-zinc-300 space-y-1">
+        <div class="font-bold text-amber-300">कीबोर्ड शॉर्टकट्स (Keyboard Hotkeys):</div>
+        <div class="font-mono text-[9.5px] text-zinc-400">1-7: Layouts (Solo..Edit) • M: Mic • V: Cam • H: Hide Card • ←/→: Slides</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hardware Devices, Quality & TURN Settings Modal -->
+  <div id="deviceModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('deviceModal')">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold text-sky-400"><i class="fa-solid fa-sliders mr-1.5"></i>Devices, Broadcast Quality &amp; TURN</span>
+        <button onclick="closeModal('deviceModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Microphone Input (माइक चुनें)</label>
+          <select id="selMicDevice" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Camera Input (कैमरा चुनें)</label>
+          <select id="selCamDevice" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Live Stream &amp; Recording Quality</label>
+          <select id="selQualityPreset" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none">
+            <option value="1080p30">Full HD 1080p • 30 FPS (Recommended)</option>
+            <option value="720p30">HD 720p • 30 FPS (Slow Internet)</option>
+            <option value="1080p60">Smooth 1080p • 60 FPS (High PC Spec)</option>
+          </select>
+        </div>
+        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+          <label class="text-[10px] font-bold text-amber-300 block">Custom TURN Server (वैकल्पिक — केवल कठिन 4G/फायरवॉल नेटवर्क के लिए)</label>
+          <input id="inpTurnUrl" type="text" oninput="saveHardwarePrefs()" placeholder="turn:your-turn-server:3478" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="inpTurnUser" type="text" oninput="saveHardwarePrefs()" placeholder="TURN Username" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+            <input id="inpTurnPass" type="password" oninput="saveHardwarePrefs()" placeholder="TURN Credential" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-1">
+        <button onclick="refreshDeviceList()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">↻ Refresh Devices</button>
+        <button onclick="applyHardwareChanges(); closeModal('deviceModal')" class="px-4 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Apply &amp; Save</button>
+      </div>
     </div>
   </div>
 
   <script>
     const hostUrlParams = new URLSearchParams(location.search);
-    const RTC_CONFIG = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    };
+    const BASE_ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ];
+
+    function getRtcConfig() {
+      const servers = BASE_ICE_SERVERS.slice();
+      if (app.turnConfig && app.turnConfig.url) {
+        const entry = { urls: app.turnConfig.url };
+        if (app.turnConfig.username) entry.username = app.turnConfig.username;
+        if (app.turnConfig.credential) entry.credential = app.turnConfig.credential;
+        servers.push(entry);
+      }
+      return { iceServers: servers };
+    }
 
     function safeLoadGpsFlags() {
       try {
@@ -1096,10 +1228,22 @@
       mediaRecorder: null,
       recChunks: [],
       recordings: [],
+      diskRecordings: [],
       draftMode: false,
       draftSnapshot: null,
       hostStream: null,
       hostAudioStream: null,
+      hostScreenStream: null,
+      hostMediaVideoUrl: null,
+      hostMediaVideoPlaying: false,
+      introCountdown: { active: false, remaining: 0, timer: null },
+      bgmPlaying: false,
+      bgmVolume: 0.25,
+      whisperMode: false,
+      selectedMicId: '',
+      selectedCamId: '',
+      qualityPreset: '1080p30',
+      turnConfig: { url: '', username: '', credential: '' },
       hostMic: true,
       hostCam: false,
       guestSharedScreen: null,
@@ -1323,6 +1467,30 @@
     }
 
     function buildSlideFrameHTML(s) {
+      if (app.hostScreenStream && app.hostScreenStream.getVideoTracks().length) {
+        return `<div class="w-full h-full bg-black rounded-md border border-sky-500/60 overflow-hidden flex items-center justify-center relative">
+          <video data-host-screen="1" autoplay playsinline muted class="w-full h-full object-contain"></video>
+          <span class="absolute top-2 left-2 bg-sky-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">HOST SCREEN SHARE</span>
+        </div>`;
+      }
+      if (app.hostMediaVideoUrl) {
+        return `<div class="w-full h-full bg-black rounded-md border border-purple-500/60 overflow-hidden flex items-center justify-center relative">
+          <video id="hostStageMediaVid" src="${app.hostMediaVideoUrl}" autoplay loop playsinline class="w-full h-full object-contain"></video>
+          <span class="absolute top-2 left-2 bg-purple-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">VIDEO CLIP</span>
+        </div>`;
+      }
+      if (app.introCountdown && app.introCountdown.active) {
+        const mm = String(Math.floor(app.introCountdown.remaining / 60)).padStart(2, '0');
+        const ss = String(app.introCountdown.remaining % 60).padStart(2, '0');
+        const ttl = document.getElementById('txtBroadcastTitle')?.innerText || 'LIVE SHOW';
+        return `
+          <div class="w-full h-full bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#020617] rounded-md border border-purple-500/50 p-5 flex flex-col items-center justify-center text-center gap-2">
+            <span class="text-[10px] font-mono font-black tracking-widest text-purple-300 uppercase">BROADCAST STARTING SOON</span>
+            <div class="text-4xl sm:text-5xl font-mono font-black text-white tracking-wider">${mm}:${ss}</div>
+            <div class="text-xs font-bold text-emerald-300 max-w-md truncate">${ttl}</div>
+          </div>
+        `;
+      }
       if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
         return `<div class="w-full h-full bg-black rounded-md border border-emerald-600/60 overflow-hidden flex items-center justify-center relative">
           <video data-guest-screen="1" autoplay playsinline muted class="w-full h-full object-contain"></video>
@@ -1353,7 +1521,7 @@
       const isHostLiveCam = c.isHost && app.hostCam && app.hostStream;
       const isGuestLiveCam = !c.isHost && c.cam && c.remoteStream && c.remoteStream.getVideoTracks().length > 0;
       return `
-        <div class="video-tile w-full h-full ${c.mic ? 'speaking' : ''}">
+        <div data-tile-id="${c.id}" class="video-tile w-full h-full ${c.mic ? 'speaking' : ''}">
           <span class="tile-role-badge ${badgeBg}">${badgeLabel}</span>
           <div class="tile-actions-top">
             <button class="tile-act-btn" onclick="event.stopPropagation(); toggleSpotlight('${c.id}')" title="Solo Spotlight">
@@ -1399,6 +1567,20 @@
             v.play().catch(() => {});
           }
         });
+      }
+      if (app.hostScreenStream) {
+        document.querySelectorAll('video[data-host-screen="1"]').forEach(v => {
+          if (v.srcObject !== app.hostScreenStream) {
+            v.srcObject = app.hostScreenStream;
+            v.play().catch(() => {});
+          }
+        });
+      }
+      const mediaVid = document.getElementById('hostStageMediaVid');
+      if (mediaVid) {
+        if (typeof connectMediaElementToMixer === 'function') connectMediaElementToMixer(mediaVid, 'videoClip');
+        if (app.hostMediaVideoPlaying) mediaVid.play().catch(() => {});
+        else mediaVid.pause();
       }
       app.callers.forEach(c => {
         if (!c.isHost && c.remoteStream && c.cam) {
@@ -1660,17 +1842,28 @@
     function renderRecordingsList() {
       const box = document.getElementById('recordingsList');
       if (!box) return;
-      if (!app.recordings.length) {
-        box.innerHTML = '<div class="text-[10px] text-zinc-500 text-center py-4">Click REC or Clip in header to record 16:9 video locally.</div>';
+      const seenDisk = new Set(app.diskRecordings.map(d => d.name));
+      const merged = [
+        ...app.diskRecordings,
+        ...app.recordings.filter(r => !seenDisk.has(r.name))
+      ];
+      if (!merged.length) {
+        box.innerHTML = '<div class="text-[10px] text-zinc-500 text-center py-4">Click REC, Clip, or 9:16 Shorts to save recordings directly on your PC.</div>';
         return;
       }
-      box.innerHTML = app.recordings.map(r => `
-        <div class="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-between text-[10.5px]">
-          <div class="min-w-0 pr-2">
-            <div class="font-bold truncate">${r.name}</div>
+      box.innerHTML = merged.map(r => `
+        <div class="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-between gap-1.5 text-[10.5px]">
+          <div class="min-w-0 pr-1 flex-1">
+            <div class="font-bold truncate flex items-center gap-1">
+              ${r.isDisk ? '<span class="px-1 py-0.2 rounded bg-emerald-600/20 text-emerald-400 text-[8px] font-mono">DISK</span>' : ''}
+              <span class="truncate">${r.name}</span>
+            </div>
             <div class="text-[9px] text-zinc-400 font-mono">${r.size} • ${r.time}</div>
           </div>
-          <a href="${r.url}" download="${r.name}" class="px-2 py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold shrink-0">Save</a>
+          <div class="flex items-center gap-1 shrink-0">
+            <a href="${r.url}" download="${r.name}" class="px-2 py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold">Save</a>
+            ${r.isDisk ? `<button onclick="deleteDiskRecording('${encodeURIComponent(r.name)}')" class="px-1.5 py-1 rounded bg-red-950/60 border border-red-800/50 text-red-400 text-[9.5px]" title="Delete">✕</button>` : ''}
+          </div>
         </div>
       `).join('');
     }
@@ -1936,10 +2129,12 @@
       app.banners.push({ id: 'b_' + Date.now(), text: val });
       inp.value = '';
       renderBanners();
+      if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
     function deleteBanner(id) {
       app.banners = app.banners.filter(x => x.id !== id);
       renderBanners();
+      if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
     function showCitationOnStage() {
       const badge = document.getElementById('citBadgeInp').value.trim() || 'SOURCE';
@@ -1948,6 +2143,7 @@
       if (!quote) return;
       app.activeOverlay = { type: 'citation', badge, source, quote };
       renderHighlightDock();
+      if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
     function clearOverlay() { app.activeOverlay = null; renderHighlightDock(); renderChat(); renderBanners(); }
 
@@ -1957,6 +2153,7 @@
       const chunk = `<span class="mx-6">${val}</span>`;
       track.innerHTML = chunk + chunk + chunk;
       sendHostSignal({ type: 'stage:sync', tickerText: val });
+      if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
 
     function setCssVar(k, v) { document.documentElement.style.setProperty(k, v); }
@@ -1965,7 +2162,7 @@
       const lbl = document.getElementById(labelId);
       if (lbl) lbl.innerText = val + 'px';
     }
-    function setGlobalFont(f) { setCssVar('--stage-font', f); }
+    function setGlobalFont(f) { setCssVar('--stage-font', f); if (app._initialized) saveStudioPrefs(); }
     function randomizeFont() {
       const sel = document.getElementById('selGlobalFont');
       sel.selectedIndex = Math.floor(Math.random() * sel.options.length);
@@ -1978,12 +2175,14 @@
         const match = (k === 'light' && w === 400) || (k === 'bold' && w === 700) || (k === 'black' && w === 900);
         if (b) b.className = match ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
       });
+      if (app._initialized) saveStudioPrefs();
     }
     function toggleFontItalic() {
       const cur = getComputedStyle(document.documentElement).getPropertyValue('--font-style').trim();
       const next = cur === 'italic' ? 'normal' : 'italic';
       setCssVar('--font-style', next);
       document.getElementById('fw_italic').className = next === 'italic' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] italic font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] italic font-bold';
+      if (app._initialized) saveStudioPrefs();
     }
     function applySizePreset(p) {
       const map = { micro: [6, 5, 5, 8.5], small: [8, 6, 6, 10], med: [10, 7.5, 7.5, 11.5], large: [13, 9.5, 9, 13.5] }[p];
@@ -1992,14 +2191,16 @@
       document.getElementById('rngFsRole').value = map[1]; setFontVar('--fs-role', 'valFsRole', map[1]);
       document.getElementById('rngFsBadge').value = map[2]; setFontVar('--fs-badge', 'valFsBadge', map[2]);
       document.getElementById('rngFsOverlay').value = map[3]; setFontVar('--fs-overlay', 'valFsOverlay', map[3]);
+      if (app._initialized) saveStudioPrefs();
     }
     function toggleStageClass(cls, add) { document.getElementById('broadcastStage').classList.toggle(cls, add); }
-    function toggleSmartPushUp(v) { app.smartPushUp = v; renderHighlightDock(); }
+    function toggleSmartPushUp(v) { app.smartPushUp = v; renderHighlightDock(); if (app._initialized) saveStudioPrefs(); }
     function setHlDensity(d) {
       app.hlDensity = d;
       document.getElementById('hlDense_slim').className = d === 'slim' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
       document.getElementById('hlDense_std').className = d === 'std' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
       renderHighlightDock();
+      if (app._initialized) saveStudioPrefs();
     }
     function setHlAlign(a) {
       app.hlAlign = a;
@@ -2007,6 +2208,7 @@
         document.getElementById('hlAlign_' + k).className = k === a ? 'py-1 rounded bg-blue-600 text-white text-[9px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold';
       });
       renderHighlightDock();
+      if (app._initialized) saveStudioPrefs();
     }
     function setHlTheme(t) {
       app.hlTheme = t;
@@ -2014,20 +2216,160 @@
         document.getElementById('hlTheme_' + k).className = k === t ? 'py-1 rounded bg-blue-600 text-white text-[9px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold';
       });
       renderHighlightDock();
+      if (app._initialized) saveStudioPrefs();
     }
 
-    // ==================== SLIDES, SCENES, VS TIMER, SFX ====================
+    // ==================== SLIDES, PDF, VIDEO CLIP, BGM, SCENES, VS TIMER ====================
     function selectSlide(i) { app.slideIdx = i; renderSlidesList(); if (app.layout === 'ppt' || app.layout === 'ppt_strip') renderStage(); }
     function prevSlide() { selectSlide((app.slideIdx - 1 + app.slides.length) % app.slides.length); }
     function nextSlide() { selectSlide((app.slideIdx + 1) % app.slides.length); }
     function toggleQuickSlides() { setLayout(app.layout === 'ppt' ? 'grid' : 'ppt'); }
-    function uploadDeckSlides(ev) {
-      const files = Array.from(ev.target.files || []);
-      files.forEach((f, idx) => {
-        app.slides.push({ tag: 'CUSTOM SLIDE', title: f.name, imgUrl: URL.createObjectURL(f) });
+
+    function loadPdfJsLib() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } else reject(new Error('pdfjsLib unavailable'));
+        };
+        s.onerror = () => reject(new Error('Could not load PDF renderer'));
+        document.head.appendChild(s);
       });
+    }
+
+    async function uploadDeckSlides(ev) {
+      const files = Array.from(ev.target.files || []);
+      const statusEl = document.getElementById('pdfLoadStatus');
+      for (const f of files) {
+        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+        if (isPdf) {
+          if (statusEl) {
+            statusEl.classList.remove('hidden');
+            statusEl.innerText = `PDF प्रोसेस हो रहा है (${f.name})...`;
+          }
+          try {
+            const pdfjs = await loadPdfJsLib();
+            const buf = await f.arrayBuffer();
+            const pdf = await pdfjs.getDocument({ data: buf }).promise;
+            const total = Math.min(pdf.numPages, 40);
+            for (let p = 1; p <= total; p++) {
+              const page = await pdf.getPage(p);
+              const vp = page.getViewport({ scale: 1.5 });
+              const cvs = document.createElement('canvas');
+              cvs.width = vp.width;
+              cvs.height = vp.height;
+              await page.render({ canvasContext: cvs.getContext('2d'), viewport: vp }).promise;
+              app.slides.push({
+                tag: `PDF PAGE ${p}/${total}`,
+                title: `${f.name} (Page ${p})`,
+                imgUrl: cvs.toDataURL('image/jpeg', 0.88)
+              });
+            }
+            if (statusEl) statusEl.innerText = `✅ ${total} PDF स्लाइड्स जुड़ गईं!`;
+            setTimeout(() => statusEl?.classList.add('hidden'), 2500);
+          } catch (err) {
+            if (statusEl) statusEl.innerText = '❌ PDF लोड नहीं हो सका (इंटरनेट या PDF जाँचें)';
+          }
+        } else {
+          app.slides.push({ tag: 'CUSTOM SLIDE', title: f.name, imgUrl: URL.createObjectURL(f) });
+        }
+      }
       if (files.length) selectSlide(app.slides.length - 1);
       renderSlidesList();
+    }
+
+    function uploadHostMediaVideo(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      app.hostMediaVideoUrl = URL.createObjectURL(f);
+      app.hostMediaVideoPlaying = true;
+      const st = document.getElementById('hostMediaVidStatus');
+      if (st) st.innerText = '▶ ' + f.name;
+      if (app.layout !== 'ppt' && app.layout !== 'ppt_strip') setLayout('ppt');
+      else renderStage();
+    }
+
+    function toggleHostMediaVideoPlay() {
+      if (!app.hostMediaVideoUrl) return;
+      app.hostMediaVideoPlaying = !app.hostMediaVideoPlaying;
+      const vid = document.getElementById('hostStageMediaVid');
+      if (vid) {
+        if (app.hostMediaVideoPlaying) vid.play().catch(() => {});
+        else vid.pause();
+      }
+    }
+
+    function stopHostMediaVideo() {
+      app.hostMediaVideoUrl = null;
+      app.hostMediaVideoPlaying = false;
+      if (app.introCountdown.timer) clearInterval(app.introCountdown.timer);
+      app.introCountdown.active = false;
+      const st = document.getElementById('hostMediaVidStatus');
+      if (st) st.innerText = 'कोई वीडियो क्लिप लोड नहीं है';
+      renderStage();
+    }
+
+    function startIntroCountdown(seconds = 30) {
+      if (app.introCountdown.timer) clearInterval(app.introCountdown.timer);
+      app.hostMediaVideoUrl = null;
+      app.introCountdown = { active: true, remaining: seconds, timer: null };
+      if (app.layout !== 'ppt' && app.layout !== 'ppt_strip') setLayout('ppt');
+      else renderStage();
+
+      app.introCountdown.timer = setInterval(() => {
+        if (app.introCountdown.remaining <= 0) {
+          clearInterval(app.introCountdown.timer);
+          app.introCountdown.active = false;
+          playSfx('chime');
+          renderStage();
+          return;
+        }
+        app.introCountdown.remaining--;
+        if (app.layout === 'ppt' || app.layout === 'ppt_strip') renderStage();
+      }, 1000);
+    }
+
+    function uploadBgmAudio(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const aud = document.getElementById('hostBgmAudioEl');
+      if (!aud) return;
+      aud.src = URL.createObjectURL(f);
+      aud.volume = app.bgmVolume;
+      document.getElementById('bgmFileName').innerText = '🎵 ' + f.name;
+      app.bgmPlaying = false;
+      toggleBgmPlayback();
+    }
+
+    function toggleBgmPlayback() {
+      const aud = document.getElementById('hostBgmAudioEl');
+      const btn = document.getElementById('btnBgmPlay');
+      if (!aud || !aud.src) return;
+      ensureAudioMixer();
+      if (typeof connectMediaElementToMixer === 'function') connectMediaElementToMixer(aud, 'bgm');
+      if (!app.bgmPlaying) {
+        aud.volume = app.bgmVolume;
+        aud.play().catch(() => {});
+        app.bgmPlaying = true;
+        if (btn) btn.innerText = '⏸ Pause';
+      } else {
+        aud.pause();
+        app.bgmPlaying = false;
+        if (btn) btn.innerText = '▶ Play';
+      }
+    }
+
+    function setBgmVolume(val) {
+      app.bgmVolume = Number(val);
+      const aud = document.getElementById('hostBgmAudioEl');
+      if (aud) aud.volume = app.bgmVolume;
+      if (audioMixer.mediaNodes && audioMixer.mediaNodes.has('bgm')) {
+        audioMixer.mediaNodes.get('bgm').gain.gain.value = app.bgmVolume;
+      }
     }
 
     function startVsTimer(side, sec) {
@@ -2069,7 +2411,12 @@
       dest: null,
       hostSource: null,
       hostGain: null,
-      guestNodes: new Map()
+      hostAnalyser: null,
+      screenSource: null,
+      screenGain: null,
+      guestNodes: new Map(),
+      mediaNodes: new Map(),
+      meterLoopStarted: false
     };
 
     const canvasAssets = {
@@ -2111,7 +2458,41 @@
           registerMixerGuestStream(c.id, c.remoteAudioStream);
         }
       });
+      if (!audioMixer.meterLoopStarted) {
+        audioMixer.meterLoopStarted = true;
+        startLiveSpeakingDetector();
+      }
       return audioMixer;
+    }
+
+    function connectMediaElementToMixer(el, key) {
+      if (!el || !audioMixer.ctx) return;
+      if (audioMixer.mediaNodes.has(key)) return;
+      try {
+        const source = audioMixer.ctx.createMediaElementSource(el);
+        const gain = audioMixer.ctx.createGain();
+        gain.gain.value = key === 'bgm' ? app.bgmVolume : 0.9;
+        source.connect(gain);
+        gain.connect(audioMixer.masterGain);
+        gain.connect(audioMixer.ctx.destination);
+        audioMixer.mediaNodes.set(key, { source, gain, el });
+      } catch (e) {}
+    }
+
+    function connectScreenAudioToMixer(stream) {
+      if (!audioMixer.ctx || !stream || !stream.getAudioTracks().length) return;
+      try {
+        if (audioMixer.screenSource) {
+          try { audioMixer.screenSource.disconnect(); } catch (e) {}
+        }
+        audioMixer.screenSource = audioMixer.ctx.createMediaStreamSource(stream);
+        if (!audioMixer.screenGain) {
+          audioMixer.screenGain = audioMixer.ctx.createGain();
+          audioMixer.screenGain.connect(audioMixer.masterGain);
+        }
+        audioMixer.screenGain.gain.value = 0.9;
+        audioMixer.screenSource.connect(audioMixer.screenGain);
+      } catch (e) {}
     }
 
     function syncHostAudioToMixer() {
@@ -2125,8 +2506,13 @@
           audioMixer.hostGain = audioMixer.ctx.createGain();
           audioMixer.hostGain.connect(audioMixer.masterGain);
         }
-        audioMixer.hostGain.gain.value = app.hostMic ? 1.0 : 0.0;
+        if (!audioMixer.hostAnalyser) {
+          audioMixer.hostAnalyser = audioMixer.ctx.createAnalyser();
+          audioMixer.hostAnalyser.fftSize = 64;
+        }
+        audioMixer.hostGain.gain.value = (app.hostMic && !app.whisperMode) ? 1.0 : 0.0;
         audioMixer.hostSource.connect(audioMixer.hostGain);
+        audioMixer.hostSource.connect(audioMixer.hostAnalyser);
       } catch (e) {}
     }
 
@@ -2140,17 +2526,20 @@
         }
         const source = audioMixer.ctx.createMediaStreamSource(stream);
         const gain = audioMixer.ctx.createGain();
+        const analyser = audioMixer.ctx.createAnalyser();
+        analyser.fftSize = 64;
         const caller = app.callers.find(c => c.id === guestId);
         gain.gain.value = (caller && caller.onStage && caller.mic) ? 1.0 : 0.0;
         source.connect(gain);
+        source.connect(analyser);
         gain.connect(audioMixer.masterGain);
-        audioMixer.guestNodes.set(guestId, { source, gain, stream });
+        audioMixer.guestNodes.set(guestId, { source, gain, analyser, stream });
       } catch (e) {}
     }
 
     function syncMixerGains() {
       if (audioMixer.hostGain) {
-        audioMixer.hostGain.gain.value = app.hostMic ? 1.0 : 0.0;
+        audioMixer.hostGain.gain.value = (app.hostMic && !app.whisperMode) ? 1.0 : 0.0;
       }
       for (const [guestId, node] of audioMixer.guestNodes.entries()) {
         const c = app.callers.find(x => x.id === guestId);
@@ -2161,6 +2550,32 @@
           node.gain.gain.value = (c.onStage && c.mic) ? 1.0 : 0.0;
         }
       }
+    }
+
+    function startLiveSpeakingDetector() {
+      const buf = new Uint8Array(32);
+      setInterval(() => {
+        app.callers.forEach(c => {
+          const tileEl = document.querySelector(`.video-tile[data-tile-id="${c.id}"]`);
+          if (!c.mic) {
+            c.liveSpeaking = false;
+            if (tileEl) tileEl.classList.remove('speaking');
+            return;
+          }
+          const analyser = c.isHost ? audioMixer.hostAnalyser : audioMixer.guestNodes.get(c.id)?.analyser;
+          if (analyser) {
+            analyser.getByteFrequencyData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) sum += buf[i];
+            const active = (sum / buf.length) > 10;
+            c.liveSpeaking = active;
+            if (tileEl) tileEl.classList.toggle('speaking', active);
+          } else {
+            c.liveSpeaking = true;
+            if (tileEl) tileEl.classList.add('speaking');
+          }
+        });
+      }, 130);
     }
 
     function playSfx(type) {
@@ -2381,6 +2796,46 @@
       ctx.fillStyle = '#050811';
       ctx.fill();
       ctx.clip();
+
+      if (app.hostScreenStream && app.hostScreenStream.getVideoTracks().length) {
+        const hsv = getCanvasVideoForStream('host_screen', app.hostScreenStream);
+        if (hsv) {
+          drawMediaContain(ctx, hsv, x, y, w, h);
+          ctx.restore();
+          return;
+        }
+      }
+
+      const mediaVid = document.getElementById('hostStageMediaVid');
+      if (app.hostMediaVideoUrl && mediaVid && mediaVid.readyState >= 2 && mediaVid.videoWidth > 0) {
+        drawMediaContain(ctx, mediaVid, x, y, w, h);
+        ctx.restore();
+        return;
+      }
+
+      if (app.introCountdown && app.introCountdown.active) {
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, '#0f172a');
+        g.addColorStop(0.5, '#1e1b4b');
+        g.addColorStop(1, '#020617');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        const mm = String(Math.floor(app.introCountdown.remaining / 60)).padStart(2, '0');
+        const ss = String(app.introCountdown.remaining % 60).padStart(2, '0');
+        ctx.fillStyle = '#c084fc';
+        ctx.font = '900 15px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BROADCAST STARTING SOON', x + w / 2, y + h * 0.34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 72px monospace';
+        ctx.fillText(`${mm}:${ss}`, x + w / 2, y + h * 0.52);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '700 20px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', x + w / 2, y + h * 0.7, w - 60);
+        ctx.restore();
+        return;
+      }
 
       if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
         const sv = getCanvasVideoForStream('guest_screen', app.guestSharedScreen);
@@ -2869,6 +3324,32 @@
       return new MediaStream(tracks);
     }
 
+    function getQualitySpecs() {
+      if (app.qualityPreset === '720p30') return { res: 720, fps: 30, bps: 2800000, label: '720p • 30 FPS' };
+      if (app.qualityPreset === '1080p60') return { res: 1080, fps: 60, bps: 5500000, label: '1080p • 60 FPS' };
+      return { res: 1080, fps: 30, bps: 4500000, label: '1080p • 30 FPS' };
+    }
+
+    async function loadDiskRecordings() {
+      try {
+        const r = await fetch('/api/recordings');
+        if (r.ok) {
+          const d = await r.json();
+          if (d && Array.isArray(d.files)) {
+            app.diskRecordings = d.files;
+            renderRecordingsList();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function deleteDiskRecording(encodedName) {
+      try {
+        await fetch('/api/recordings/' + encodedName, { method: 'DELETE' });
+        await loadDiskRecordings();
+      } catch (e) {}
+    }
+
     async function toggleLocalRec() {
       const btn = document.getElementById('btnRecHeader');
       if (!app.isRec) {
@@ -2876,21 +3357,41 @@
           if (app.hostMic && !app.hostAudioStream) {
             await ensureHostAudioStream();
           }
-          const stream = getProgramCompositeStream(30);
+          const q = getQualitySpecs();
+          const stream = getProgramCompositeStream(q.fps);
           app.recChunks = [];
+          const recFilename = `histofy_rec_${Date.now()}.webm`;
+          const useDiskSocket = Boolean(app.socket && app.socket.connected);
+          if (useDiskSocket) {
+            app.socket.emit('rec:start', { roomId: app.roomId, filename: recFilename });
+          }
+
           const mimeType = getSupportedWebmMimeType();
-          app.mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3500000 });
-          app.mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) app.recChunks.push(e.data); };
+          app.mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
+          app.mediaRecorder.ondataavailable = async e => {
+            if (e.data && e.data.size > 0) {
+              if (useDiskSocket && app.socket && app.socket.connected) {
+                const buf = await e.data.arrayBuffer();
+                app.socket.emit('rec:chunk', buf);
+              }
+              if (app.recChunks.length < 300) app.recChunks.push(e.data);
+            }
+          };
           app.mediaRecorder.onstop = () => {
-            const blob = new Blob(app.recChunks, { type: 'video/webm' });
-            const url = URL.createObjectURL(blob);
-            app.recordings.unshift({
-              name: `histofy_rec_${Date.now().toString().slice(-5)}.webm`,
-              size: (blob.size / (1024 * 1024)).toFixed(2) + ' MB',
-              time: new Date().toLocaleTimeString(),
-              url
-            });
-            renderRecordingsList();
+            if (useDiskSocket && app.socket && app.socket.connected) {
+              app.socket.emit('rec:stop', { roomId: app.roomId });
+              setTimeout(loadDiskRecordings, 450);
+            } else {
+              const blob = new Blob(app.recChunks, { type: 'video/webm' });
+              const url = URL.createObjectURL(blob);
+              app.recordings.unshift({
+                name: recFilename,
+                size: (blob.size / (1024 * 1024)).toFixed(2) + ' MB',
+                time: new Date().toLocaleTimeString(),
+                url
+              });
+              renderRecordingsList();
+            }
           };
           app.mediaRecorder.start(1000);
           app.isRec = true;
@@ -2913,6 +3414,45 @@
         size: 'HD 16:9',
         time: new Date().toLocaleTimeString(),
         url
+      });
+      renderRecordingsList();
+      switchTab('record');
+    }
+
+    function saveVerticalShortsClip() {
+      const srcCvs = document.getElementById('programCanvas');
+      if (!srcCvs) return;
+      drawProgramCanvasFrame();
+      const shCvs = document.createElement('canvas');
+      shCvs.width = 1080;
+      shCvs.height = 1920;
+      const sctx = shCvs.getContext('2d');
+      sctx.fillStyle = '#070a11';
+      sctx.fillRect(0, 0, 1080, 1920);
+      // Center-crop 16:9 stage into 9:16 vertical window + top/bottom titles
+      const cropW = Math.round(srcCvs.height * (9 / 16));
+      const cropX = Math.round((srcCvs.width - cropW) / 2);
+      sctx.drawImage(srcCvs, cropX, 0, cropW, srcCvs.height, 0, 260, 1080, 1400);
+      sctx.fillStyle = '#090b11';
+      sctx.fillRect(0, 0, 1080, 260);
+      sctx.fillRect(0, 1660, 1080, 260);
+      sctx.fillStyle = '#ffffff';
+      sctx.font = '900 36px Inter, "Noto Sans Devanagari", sans-serif';
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText(document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE', 540, 100);
+      sctx.fillStyle = '#38bdf8';
+      sctx.font = '700 28px Inter, "Noto Sans Devanagari", sans-serif';
+      sctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', 540, 180, 980);
+      sctx.fillStyle = '#fbbf24';
+      sctx.font = '800 30px Inter, sans-serif';
+      sctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', 540, 1780);
+
+      app.recordings.unshift({
+        name: `histofy_shorts_9x16_${Date.now().toString().slice(-5)}.png`,
+        size: '9:16 Vertical',
+        time: new Date().toLocaleTimeString(),
+        url: shCvs.toDataURL('image/png')
       });
       renderRecordingsList();
       switchTab('record');
@@ -3020,10 +3560,11 @@
 
         try {
           if (app.socket && app.socket.connected) {
-            app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: 30, res: 720 });
-            const stream = getProgramCompositeStream(30);
+            const q = getQualitySpecs();
+            app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: q.fps, res: q.res });
+            const stream = getProgramCompositeStream(q.fps);
             const mimeType = getSupportedWebmMimeType();
-            app.liveMediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3000000 });
+            app.liveMediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
             app.liveMediaRecorder.ondataavailable = async e => {
               if (e.data && e.data.size > 0 && app.isLive && app.socket && app.socket.connected) {
                 const buf = await e.data.arrayBuffer();
@@ -3051,27 +3592,46 @@
         const cnt = document.getElementById('badgeActiveDestCount').innerText;
         btn.className = 'px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
         btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
-        if (healthEl) healthEl.innerText = '1080p • 30 FPS';
+        if (healthEl) healthEl.innerText = getQualitySpecs().label;
       }
     }
 
     function toggleSafeDraft() {
-      app.draftMode = !app.draftMode;
-      const btn = document.getElementById('btnSafeDraft');
-      const lbl = document.getElementById('txtDraftLabel');
-      if (app.draftMode) {
+      if (!app.draftMode) {
+        app.draftMode = true;
         app.draftSnapshot = {
           layout: app.layout,
           slideIdx: app.slideIdx,
           activeOverlay: app.activeOverlay ? Object.assign({}, app.activeOverlay) : null
         };
-        btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/70 text-amber-300 border border-amber-600/60 flex items-center gap-1';
-        lbl.innerText = 'Draft ON';
+        document.getElementById('btnSafeDraft').className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/70 text-amber-300 border border-amber-600/60 flex items-center gap-1';
+        document.getElementById('txtDraftLabel').innerText = 'Draft ON';
+        document.getElementById('draftBannerBar')?.classList.remove('hidden');
       } else {
-        app.draftSnapshot = null;
-        btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1';
-        lbl.innerText = 'Draft';
+        commitSafeDraft();
       }
+    }
+
+    function commitSafeDraft() {
+      app.draftMode = false;
+      app.draftSnapshot = null;
+      document.getElementById('btnSafeDraft').className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1';
+      document.getElementById('txtDraftLabel').innerText = 'Draft';
+      document.getElementById('draftBannerBar')?.classList.add('hidden');
+      saveStudioPrefs();
+    }
+
+    function revertSafeDraft() {
+      if (app.draftSnapshot) {
+        app.layout = app.draftSnapshot.layout;
+        app.slideIdx = app.draftSnapshot.slideIdx;
+        app.activeOverlay = app.draftSnapshot.activeOverlay;
+        syncLayoutButtons();
+        renderStage();
+        renderHighlightDock();
+        renderSlidesList();
+      }
+      commitSafeDraft();
     }
 
     function toggleTheme() {
@@ -3086,10 +3646,14 @@
       if (gl) gl.innerText = n;
     }
 
-    async function ensureHostAudioStream() {
-      if (app.hostAudioStream && app.hostAudioStream.getAudioTracks().length) return app.hostAudioStream;
+    async function ensureHostAudioStream(forceRestart) {
+      if (!forceRestart && app.hostAudioStream && app.hostAudioStream.getAudioTracks().length) return app.hostAudioStream;
       try {
-        app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        if (forceRestart && app.hostAudioStream) {
+          app.hostAudioStream.getTracks().forEach(t => t.stop());
+        }
+        const audioConstraint = app.selectedMicId ? { deviceId: { exact: app.selectedMicId } } : true;
+        app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
         app.hostAudioStream.getAudioTracks().forEach(t => { t.enabled = app.hostMic; });
         syncHostAudioToMixer();
         await syncHostTracksToAllPeers();
@@ -3099,13 +3663,20 @@
       }
     }
 
-    async function toggleHostCam() {
-      if (!app.hostCam) {
+    async function toggleHostCam(forceRestart) {
+      if (!app.hostCam || forceRestart) {
         try {
-          app.hostStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          if (app.hostStream) app.hostStream.getTracks().forEach(t => t.stop());
+          const q = getQualitySpecs();
+          const videoConstraint = {
+            width: { ideal: q.res >= 1080 ? 1920 : 1280 },
+            height: { ideal: q.res >= 1080 ? 1080 : 720 }
+          };
+          if (app.selectedCamId) videoConstraint.deviceId = { exact: app.selectedCamId };
+          app.hostStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
           app.hostCam = true;
           document.getElementById('icoHostCam').className = 'fa-solid fa-video text-emerald-400';
-        } catch (e) { app.hostCam = false; }
+        } catch (e) { if (!forceRestart) app.hostCam = false; }
       } else {
         if (app.hostStream) app.hostStream.getTracks().forEach(t => t.stop());
         app.hostStream = null;
@@ -3117,6 +3688,279 @@
       await syncHostTracksToAllPeers();
       sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: app.isLive });
       renderStage();
+    }
+
+    async function toggleHostScreenShare() {
+      const btn = document.getElementById('btnHostScreen');
+      const ico = document.getElementById('icoHostScreen');
+      if (!app.hostScreenStream) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true });
+          app.hostScreenStream = stream;
+          stream.getVideoTracks()[0].onended = () => stopHostScreenShare();
+          ensureAudioMixer();
+          connectScreenAudioToMixer(stream);
+          if (btn) btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1.5';
+          if (ico) ico.className = 'fa-solid fa-stop text-white';
+          if (app.layout !== 'ppt' && app.layout !== 'ppt_strip') setLayout('ppt');
+          else renderStage();
+        } catch (e) {}
+      } else {
+        stopHostScreenShare();
+      }
+    }
+
+    function stopHostScreenShare() {
+      if (app.hostScreenStream) {
+        app.hostScreenStream.getTracks().forEach(t => t.stop());
+        app.hostScreenStream = null;
+      }
+      const btn = document.getElementById('btnHostScreen');
+      const ico = document.getElementById('icoHostScreen');
+      if (btn) btn.className = 'px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500';
+      if (ico) ico.className = 'fa-solid fa-share-from-square text-emerald-400';
+      renderStage();
+    }
+
+    function toggleBroadcastWhisper() {
+      app.whisperMode = !app.whisperMode;
+      const btn = document.getElementById('btnWhisper');
+      const ico = document.getElementById('icoWhisper');
+      const lbl = document.getElementById('lblWhisper');
+      if (app.whisperMode) {
+        if (btn) btn.className = 'hide-sm px-2 py-1.5 rounded-lg bg-amber-600 text-white text-[10.5px] font-bold flex items-center gap-1';
+        if (ico) ico.className = 'fa-solid fa-ear-listen text-white';
+        if (lbl) lbl.innerText = 'IFB ON';
+      } else {
+        if (btn) btn.className = 'hide-sm px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold flex items-center gap-1 hover:border-amber-500';
+        if (ico) ico.className = 'fa-solid fa-ear-listen text-zinc-400';
+        if (lbl) lbl.innerText = 'IFB';
+      }
+      syncMixerGains();
+    }
+
+    async function openDeviceSettingsModal() {
+      openModal('deviceModal');
+      await refreshDeviceList();
+    }
+
+    async function refreshDeviceList() {
+      const micSel = document.getElementById('selMicDevice');
+      const camSel = document.getElementById('selCamDevice');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !micSel || !camSel) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter(d => d.kind === 'audioinput');
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        micSel.innerHTML = `<option value="">Default Microphone</option>` + mics.map((m, i) => `<option value="${m.deviceId}">${m.label || 'Microphone ' + (i + 1)}</option>`).join('');
+        camSel.innerHTML = `<option value="">Default Camera</option>` + cams.map((c, i) => `<option value="${c.deviceId}">${c.label || 'Camera ' + (i + 1)}</option>`).join('');
+        micSel.value = app.selectedMicId || '';
+        camSel.value = app.selectedCamId || '';
+      } catch (e) {}
+    }
+
+    function saveHardwarePrefs() {
+      app.selectedMicId = document.getElementById('selMicDevice')?.value || '';
+      app.selectedCamId = document.getElementById('selCamDevice')?.value || '';
+      app.qualityPreset = document.getElementById('selQualityPreset')?.value || '1080p30';
+      app.turnConfig = {
+        url: document.getElementById('inpTurnUrl')?.value.trim() || '',
+        username: document.getElementById('inpTurnUser')?.value.trim() || '',
+        credential: document.getElementById('inpTurnPass')?.value.trim() || ''
+      };
+      try {
+        localStorage.setItem('histofy_hardware_prefs', JSON.stringify({
+          selectedMicId: app.selectedMicId,
+          selectedCamId: app.selectedCamId,
+          qualityPreset: app.qualityPreset,
+          turnConfig: app.turnConfig
+        }));
+      } catch (e) {}
+      const healthEl = document.getElementById('txtStreamHealth');
+      if (healthEl && !app.isLive) healthEl.innerText = getQualitySpecs().label;
+    }
+
+    function loadHardwarePrefs() {
+      try {
+        const raw = localStorage.getItem('histofy_hardware_prefs');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.selectedMicId) app.selectedMicId = p.selectedMicId;
+        if (p.selectedCamId) app.selectedCamId = p.selectedCamId;
+        if (p.qualityPreset) {
+          app.qualityPreset = p.qualityPreset;
+          const qEl = document.getElementById('selQualityPreset');
+          if (qEl) qEl.value = p.qualityPreset;
+        }
+        if (p.turnConfig) {
+          app.turnConfig = p.turnConfig;
+          if (document.getElementById('inpTurnUrl')) document.getElementById('inpTurnUrl').value = p.turnConfig.url || '';
+          if (document.getElementById('inpTurnUser')) document.getElementById('inpTurnUser').value = p.turnConfig.username || '';
+          if (document.getElementById('inpTurnPass')) document.getElementById('inpTurnPass').value = p.turnConfig.credential || '';
+        }
+        const healthEl = document.getElementById('txtStreamHealth');
+        if (healthEl && !app.isLive) healthEl.innerText = getQualitySpecs().label;
+      } catch (e) {}
+    }
+
+    async function applyHardwareChanges() {
+      saveHardwarePrefs();
+      if (app.hostAudioStream) await ensureHostAudioStream(true);
+      if (app.hostCam) await toggleHostCam(true);
+    }
+
+    function updateHostBranding(skipSave) {
+      const name = document.getElementById('inpHostName')?.value.trim() || 'Rajesh Kushwaha';
+      const role = document.getElementById('inpHostRole')?.value.trim() || 'Host & Founder';
+      const logo = document.getElementById('inpStageLogoTxt')?.value.trim() || 'THEHISTOFY LIVE';
+      const bLeft = document.getElementById('inpBrandLeft')?.value.trim() || 'TheHistoFy';
+      const bCenter = document.getElementById('inpBrandCenter')?.value.trim() || 'www.thehistofy.com';
+      const bRight = document.getElementById('inpBrandRight')?.value.trim() || 'Support: histofy@upi';
+
+      const hc = app.callers.find(c => c.isHost);
+      if (hc) {
+        hc.name = name;
+        hc.role = role;
+        hc.initials = name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'HK';
+      }
+      const logoEl = document.getElementById('txtStageLogo');
+      if (logoEl) logoEl.innerText = logo;
+      const bl = document.getElementById('txtBrandLeft');
+      if (bl) bl.innerHTML = `<i class="fa-brands fa-youtube text-red-500 mr-1"></i>${bLeft}`;
+      const bc = document.getElementById('txtBrandCenter');
+      if (bc) bc.innerText = bCenter;
+      const br = document.getElementById('txtBrandRight');
+      if (br) br.innerText = bRight;
+
+      renderStage();
+      renderTray();
+      if (!skipSave) saveStudioPrefs();
+    }
+
+    function saveStudioPrefs() {
+      try {
+        const prefs = {
+          title: document.getElementById('txtBroadcastTitle')?.innerText || '',
+          hostName: document.getElementById('inpHostName')?.value || '',
+          hostRole: document.getElementById('inpHostRole')?.value || '',
+          stageLogo: document.getElementById('inpStageLogoTxt')?.value || '',
+          brandLeft: document.getElementById('inpBrandLeft')?.value || '',
+          brandCenter: document.getElementById('inpBrandCenter')?.value || '',
+          brandRight: document.getElementById('inpBrandRight')?.value || '',
+          tickerText: document.getElementById('tickerTextInp')?.value || '',
+          banners: app.banners,
+          citBadge: document.getElementById('citBadgeInp')?.value || '',
+          citSource: document.getElementById('citSourceInp')?.value || '',
+          citQuote: document.getElementById('citQuoteInp')?.value || '',
+          font: document.getElementById('selGlobalFont')?.value || '',
+          hlAlign: app.hlAlign,
+          hlTheme: app.hlTheme,
+          hlDensity: app.hlDensity,
+          smartPushUp: app.smartPushUp,
+          isLightTheme: document.documentElement.classList.contains('theme-light')
+        };
+        localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
+      } catch (e) {}
+    }
+
+    function loadStudioPrefs() {
+      try {
+        const raw = localStorage.getItem('histofy_studio_prefs_v1');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.title && document.getElementById('txtBroadcastTitle')) document.getElementById('txtBroadcastTitle').innerText = p.title;
+        if (p.hostName && document.getElementById('inpHostName')) document.getElementById('inpHostName').value = p.hostName;
+        if (p.hostRole && document.getElementById('inpHostRole')) document.getElementById('inpHostRole').value = p.hostRole;
+        if (p.stageLogo && document.getElementById('inpStageLogoTxt')) document.getElementById('inpStageLogoTxt').value = p.stageLogo;
+        if (p.brandLeft && document.getElementById('inpBrandLeft')) document.getElementById('inpBrandLeft').value = p.brandLeft;
+        if (p.brandCenter && document.getElementById('inpBrandCenter')) document.getElementById('inpBrandCenter').value = p.brandCenter;
+        if (p.brandRight && document.getElementById('inpBrandRight')) document.getElementById('inpBrandRight').value = p.brandRight;
+        if (p.tickerText && document.getElementById('tickerTextInp')) document.getElementById('tickerTextInp').value = p.tickerText;
+        if (Array.isArray(p.banners) && p.banners.length) app.banners = p.banners;
+        if (p.citBadge && document.getElementById('citBadgeInp')) document.getElementById('citBadgeInp').value = p.citBadge;
+        if (p.citSource && document.getElementById('citSourceInp')) document.getElementById('citSourceInp').value = p.citSource;
+        if (p.citQuote && document.getElementById('citQuoteInp')) document.getElementById('citQuoteInp').value = p.citQuote;
+        if (p.font && document.getElementById('selGlobalFont')) {
+          document.getElementById('selGlobalFont').value = p.font;
+          setGlobalFont(p.font);
+        }
+        if (p.hlAlign) setHlAlign(p.hlAlign);
+        if (p.hlTheme) setHlTheme(p.hlTheme);
+        if (p.hlDensity) setHlDensity(p.hlDensity);
+        if (typeof p.smartPushUp === 'boolean') {
+          app.smartPushUp = p.smartPushUp;
+          const chk = document.getElementById('chkPushUp');
+          if (chk) chk.checked = p.smartPushUp;
+        }
+        if (p.isLightTheme && !document.documentElement.classList.contains('theme-light')) {
+          toggleTheme();
+        }
+        updateHostBranding(true);
+      } catch (e) {}
+    }
+
+    function getSavedShowPresets() {
+      try { return JSON.parse(localStorage.getItem('histofy_show_presets') || '[]'); } catch (e) { return []; }
+    }
+
+    function saveShowPreset() {
+      const inp = document.getElementById('inpPresetName');
+      const name = inp?.value.trim();
+      if (!name) return;
+      saveStudioPrefs();
+      const current = JSON.parse(localStorage.getItem('histofy_studio_prefs_v1') || '{}');
+      const list = getSavedShowPresets().filter(p => p.name !== name);
+      list.unshift({ name, data: current });
+      try { localStorage.setItem('histofy_show_presets', JSON.stringify(list)); } catch (e) {}
+      if (inp) inp.value = '';
+      renderShowPresets();
+    }
+
+    function loadShowPreset(name) {
+      const found = getSavedShowPresets().find(p => p.name === name);
+      if (!found || !found.data) return;
+      try { localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(found.data)); } catch (e) {}
+      loadStudioPrefs();
+      updateTickerText(document.getElementById('tickerTextInp')?.value || '');
+      renderBanners();
+      renderHighlightDock();
+    }
+
+    function deleteShowPreset(name) {
+      const list = getSavedShowPresets().filter(p => p.name !== name);
+      try { localStorage.setItem('histofy_show_presets', JSON.stringify(list)); } catch (e) {}
+      renderShowPresets();
+    }
+
+    function renderShowPresets() {
+      const box = document.getElementById('showPresetsList');
+      if (!box) return;
+      const list = getSavedShowPresets();
+      if (!list.length) {
+        box.innerHTML = '<div class="text-[9.5px] text-zinc-500">कोई सेव किया हुआ शो प्रीसेट नहीं है</div>';
+        return;
+      }
+      box.innerHTML = list.map(p => `
+        <div class="flex items-center justify-between gap-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]">
+          <button onclick="loadShowPreset('${p.name.replace(/'/g, "\\'")}')" class="flex-1 text-left font-bold truncate hover:text-emerald-400">${p.name}</button>
+          <button onclick="deleteShowPreset('${p.name.replace(/'/g, "\\'")}')" class="text-zinc-500 hover:text-red-400 px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function setupKeyboardShortcuts() {
+      window.addEventListener('keydown', ev => {
+        const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        const map = { '1': 'solo', '2': 'duo', '3': 'vs', '4': 'grid', '5': 'ppt', '6': 'ppt_strip', '7': 'edit' };
+        if (map[ev.key]) { setLayout(map[ev.key]); return; }
+        if (ev.key === 'm' || ev.key === 'M') { toggleHostMic(); return; }
+        if (ev.key === 'v' || ev.key === 'V') { toggleHostCam(); return; }
+        if (ev.key === 'h' || ev.key === 'H') { clearOverlay(); return; }
+        if (ev.key === 'ArrowLeft' && (app.layout === 'ppt' || app.layout === 'ppt_strip')) { prevSlide(); return; }
+        if (ev.key === 'ArrowRight' && (app.layout === 'ppt' || app.layout === 'ppt_strip')) { nextSlide(); return; }
+      });
     }
 
     function toggleHostMic() { toggleCallerMic('c_host'); }
@@ -3160,6 +4004,7 @@
       const v = document.getElementById('inpEditTitle').value.trim();
       if (v) document.getElementById('txtBroadcastTitle').innerText = v;
       closeModal('titleModal');
+      if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
     function uploadStageBg(ev) {
       const f = ev.target.files?.[0];
@@ -3326,7 +4171,7 @@
 
     async function createHostPeerForGuest(guestId) {
       cleanupGuestPeer(guestId);
-      const pc = new RTCPeerConnection(RTC_CONFIG);
+      const pc = new RTCPeerConnection(getRtcConfig());
       const audioEl = document.createElement('audio');
       audioEl.autoplay = true;
       audioEl.playsInline = true;
@@ -3530,6 +4375,7 @@
           hostRole: hostCaller ? hostCaller.role : 'Host & Founder',
           hostCamOn: app.hostCam,
           hostMicOn: app.hostMic,
+          turnConfig: app.turnConfig && app.turnConfig.url ? app.turnConfig : null,
           tickerText: document.getElementById('tickerTextInp')?.value || ''
         });
         sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails });
@@ -3649,6 +4495,7 @@
             hostRole: hostCaller ? hostCaller.role : 'Host & Founder',
             hostCamOn: app.hostCam,
             hostMicOn: app.hostMic,
+            turnConfig: app.turnConfig && app.turnConfig.url ? app.turnConfig : null,
             tickerText: document.getElementById('tickerTextInp')?.value || ''
           });
           if (data && Array.isArray(data.existingGuests) && data.existingGuests.length) {
@@ -3675,13 +4522,18 @@
         });
         app.socket.on('stream:stopped', () => {
           const el = document.getElementById('txtStreamHealth');
-          if (el && !app.isLive) el.innerText = '1080p • 30 FPS';
+          if (el && !app.isLive) el.innerText = getQualitySpecs().label;
+        });
+        app.socket.on('rec:saved', () => {
+          loadDiskRecordings();
         });
       }
     }
 
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
+      loadHardwarePrefs();
+      loadStudioPrefs();
       try {
         const savedTunnel = localStorage.getItem('histofy_tunnel_origin') || '';
         if (savedTunnel && document.getElementById('invTunnelInp')) {
@@ -3704,8 +4556,12 @@
       renderBanners();
       renderSlidesList();
       renderGuestsInspector();
+      renderShowPresets();
       renderRecordingsList();
+      loadDiskRecordings();
+      setupKeyboardShortcuts();
       initHostSignaling();
+      app._initialized = true;
     });
   </script>
   <div id="remoteAudioBin" class="hidden"></div>

@@ -10,9 +10,10 @@
 
 - **Host Broadcast Cockpit (`host_studio.html`):**
   - सटीक 16:9 स्टेज (`Solo`, `Duo`, `VS` + 5 एम्ब्लम + टर्न टाइमर, `Grid`, `PPT`, `PPT Strip`, `Edit Stage`)
-  - ज़ीरो-स्ट्रेच **Smart Push-Up** ओवरले (कमेंट्स, Super Chat, बैनर, कस्टम Citation कार्ड)
-  - 8 साइडबार टैब्स (`Chat`, `Banners`, `Media`, `Style`, `Widgets`, `Notes`, `Guests`, `Record`)
-  - **16:9 Program Canvas Compositor + Web Audio Mixer:** कैमरा, गेस्ट ऑडियो, SFX साउंडबोर्ड, स्लाइड्स, टिकर और ओवरले को जोड़कर सीधे `.webm` रिकॉर्डिंग और लाइव स्ट्रीम भेजता है।
+  - **Host Screen Share (`Screen`)**, **IFB Whisper Talkback** (केवल गेस्ट से निजी बातचीत), **Safe Draft (Push Live / Cancel)**, और **Keyboard Hotkeys (`1-7`, `M`, `V`, `H`, `←/→`)**
+  - **Devices, Quality & TURN Settings:** माइक/कैमरा डिवाइस पिकर, `1080p 30FPS` / `720p 30FPS` / `1080p 60FPS` स्विच, और वैकल्पिक Custom TURN सर्वर
+  - **Media & Branding:** `.pdf` व इमेज स्लाइड्स, MP4 वीडियो क्लिप प्लेयर, 30s इंट्रो काउंटडाउन, BGM म्यूज़िक प्लेयर, 1-क्लिक **Show Presets**, तथा Host नाम व UPI/वेबसाइट बार का लाइव एडिटर (ऑटो-सेव के साथ)
+  - **16:9 Program Canvas Compositor + Web Audio Mixer + क्रैश-प्रूफ़ डिस्क रिकॉर्डिंग:** `REC` सीधे PC के `recordings/` फ़ोल्डर में `.webm` सेव करता है, साथ में **9:16 Vertical Shorts** क्लिप एक्सपोर्ट भी उपलब्ध है।
 - **Guest Experience (`index.html`):**
   - आसान 3-फ़ील्ड जॉइन स्क्रीन, Green Room माइक मीटर, लाइव वेबकैम / स्क्रीन शेयर / स्लाइड्स अपलोड, और होस्ट के साथ प्राइवेट चैट।
 - **Multi-Destination RTMP Engine (`server.js`):**

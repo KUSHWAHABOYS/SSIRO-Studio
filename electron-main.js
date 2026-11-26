@@ -2,9 +2,11 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { app, BrowserWindow, session, desktopCapturer, shell, ipcMain } = require('electron');
-const { startServer, server } = require('./server');
-
 const PORT = Number(process.env.PORT || 3000);
+if (!process.env.HISTOFY_DATA_DIR) {
+  process.env.HISTOFY_DATA_DIR = app.getPath('userData');
+}
+const { startServer, server } = require('./server');
 const LICENSE_SECRET = process.env.HISTOFY_LICENSE_SECRET || 'THEHISTOFY-STUDIO-PRO-LOCAL-SALT-2026';
 
 function isLicenseGateEnabled() {
