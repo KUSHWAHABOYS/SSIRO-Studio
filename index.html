@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -113,7 +113,7 @@
 
       <!-- Join Studio Button -->
       <button onclick="completeGoogleAuth()" class="w-full bg-white hover:bg-zinc-100 active:scale-[0.99] text-zinc-900 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-3 shadow-lg transition">
-        <i class="fa-brands fa-google text-red-600 text-base"></i>
+        <i class="fa-solid fa-right-to-bracket text-blue-600 text-base"></i>
         <span>Continue to Studio</span>
       </button>
 
@@ -216,7 +216,7 @@
   </section>
 
   <!-- ==================== STEP 3: RESPONSIVE LIVE GUEST STUDIO ==================== -->
-  <section id="step3Studio" class="hidden h-[100dvh] w-screen overflow-hidden flex flex-col md:flex-row bg-[#090a0f]">
+  <section id="step3Studio" class="hidden h-[100dvh] w-screen overflow-hidden flex flex-col lg:flex-row bg-[#090a0f]">
 
     <!-- LEFT COLUMN (Mobile: Full Width Stacked | PC: ~68% Left Flex-1) -->
     <div class="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
@@ -242,7 +242,7 @@
       </header>
 
       <!-- 2. STRICT 16:9 LOCKED BROADCAST STAGE -->
-      <div id="studioStageWrapper" class="shrink-0 md:flex-1 md:min-h-0 w-full bg-[#06070a] flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden">
+      <div id="studioStageWrapper" class="shrink-0 lg:flex-1 lg:min-h-0 w-full bg-[#06070a] flex flex-col items-center justify-center p-2 lg:p-4 overflow-hidden">
         
         <!-- 16:9 Canvas (Mobile: w-full aspect-video | Desktop: ResizeObserver mathematical lock) -->
         <div id="studioBroadcastStage" class="relative w-full aspect-video bg-black rounded-lg border border-zinc-800 shadow-2xl overflow-hidden flex flex-col shrink-0">
@@ -292,7 +292,7 @@
       </div>
 
       <!-- 3. MOBILE CHAT AREA (Visible ONLY on Mobile < 768px) -->
-      <div id="mobileChatMount" class="flex-1 min-h-0 flex flex-col md:hidden border-t border-zinc-800 bg-[#12131a] overflow-hidden">
+      <div id="mobileChatMount" class="flex-1 min-h-0 flex flex-col lg:hidden border-t border-zinc-800 bg-[#12131a] overflow-hidden">
         <!-- Chat UI is dynamically mounted here on mobile, or in right sidebar on desktop -->
       </div>
 
@@ -341,7 +341,7 @@
     </div>
 
     <!-- RIGHT SIDEBAR (PC / Desktop >= 768px ONLY, Fixed 360px) -->
-    <aside id="desktopChatMount" class="hidden md:flex md:w-[360px] md:min-w-[360px] md:max-w-[360px] shrink-0 h-full flex-col border-l border-zinc-800 bg-[#12131a] overflow-hidden">
+    <aside id="desktopChatMount" class="hidden lg:flex lg:w-[360px] lg:min-w-[360px] lg:max-w-[360px] shrink-0 h-full flex-col border-l border-zinc-800 bg-[#12131a] overflow-hidden">
       <!-- Chat UI mounted here on Desktop -->
     </aside>
 
@@ -1356,7 +1356,7 @@
       let lastW = 0, lastH = 0, rafId = 0;
       const resize = () => {
         rafId = 0;
-        if (window.innerWidth < 768) {
+        if (window.innerWidth < 1024) {
           lastW = 0;
           lastH = 0;
           stage.style.width = '100%';
@@ -1401,7 +1401,7 @@
       if (!tpl || !mobMount || !deskMount) return;
 
       const placeChat = () => {
-        const isDesktop = window.innerWidth >= 768;
+        const isDesktop = window.innerWidth >= 1024;
         const target = isDesktop ? deskMount : mobMount;
         const other = isDesktop ? mobMount : deskMount;
 

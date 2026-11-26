@@ -80,7 +80,7 @@ function createLicensePromptWindow() {
     }
   });
 
-  const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><style>
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>
     body{margin:0;font-family:system-ui,sans-serif;background:#090b11;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh}
     .card{width:380px;background:#10131e;border:1px solid #23293e;border-radius:12px;padding:20px}
     h2{margin:0 0 8px;font-size:16px;color:#60a5fa}
@@ -89,16 +89,16 @@ function createLicensePromptWindow() {
     button{width:100%;padding:10px;border-radius:8px;border:0;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}
     .err{color:#f87171;font-size:12px;margin-top:8px;min-height:16px}
   </style></head><body><div class="card">
-    <h2>TheHistoFy Studio Pro — लाइसेंस सक्रिय करें</h2>
-    <p>कृपया अपनी लाइसेंस कुंजी (License Key) दर्ज करें:</p>
+    <h2>TheHistoFy Studio Pro — Activate License</h2>
+    <p>Enter your studio license key:</p>
     <input id="k" placeholder="HISTOFY-XXXX-XXXX-XXXX" />
-    <button onclick="activate()">सक्रिय करें</button>
+    <button onclick="activate()">Activate</button>
     <div id="e" class="err"></div>
   </div><script>
     const { ipcRenderer } = require('electron');
     async function activate(){
       const ok = await ipcRenderer.invoke('activate-license', document.getElementById('k').value);
-      if(!ok) document.getElementById('e').innerText = 'अमान्य लाइसेंस कुंजी (Invalid License Key)';
+      if(!ok) document.getElementById('e').innerText = 'Invalid License Key';
     }
   </script></body></html>`;
 

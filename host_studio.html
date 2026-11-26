@@ -285,6 +285,16 @@
     .dense-col .tile-avatar-circle { width: clamp(22px, 34%, 38px); font-size: 11px; }
     .dense-col .tile-act-btn { width: 17px; height: 17px; font-size: 8px; }
 
+    /* Ultra-Compact Mode for narrow phone tiles (Grid 4-up / small strip) */
+    .mini-tile .tile-lower-third { bottom: 2px; left: 2px; right: 2px; gap: 2px; }
+    .mini-tile .lt-inner { padding: 0.5px 4px; border-left-width: 2px; max-width: calc(100% - 14px); }
+    .mini-tile .lt-name { font-size: 8.5px; line-height: 1.05; }
+    .mini-tile .lt-role { display: none !important; }
+    .mini-tile .tile-avatar-circle { width: clamp(16px, 24%, 20px); font-size: 8px; border-width: 1px; }
+    .mini-tile .tile-role-badge { display: none !important; }
+    .mini-tile .tile-actions-top { top: 2px; right: 2px; gap: 2px; }
+    .mini-tile .tile-act-btn { width: 14px; height: 14px; font-size: 7px; border-radius: 3px; }
+
     /* Animated 3-bar VU Meter */
     @keyframes vuBarA { 0%, 100% { height: 3px; } 50% { height: 10px; } }
     @keyframes vuBarB { 0%, 100% { height: 5px; } 50% { height: 12px; } }
@@ -407,7 +417,7 @@
     /* Backstage Caller Tray */
     .sy-backstage-tray {
       flex-shrink: 0; background: var(--bg-base); border-top: 1px solid var(--border-subtle);
-      padding: 5px 10px; display: flex; align-items: center; gap: 7px; overflow-x: auto;
+      padding: 8px 10px 5px; display: flex; align-items: center; gap: 7px; overflow-x: auto;
     }
     .bs-card {
       width: 96px; height: 74px; flex-shrink: 0; border-radius: 7px;
@@ -491,18 +501,18 @@
       .sy-bottom-dock { overflow-x: auto; padding: 0 8px; gap: 6px; }
       .sy-bottom-dock > div { flex-shrink: 0; }
     }
-    @media (max-width: 768px) {
+    @media (max-width: 900px) {
       .sy-body { flex-direction: column; }
       .sy-left-col { flex: 0 0 auto; width: 100%; }
-      .stage-wrapper { flex: 0 0 auto; height: clamp(185px, 33dvh, 270px); padding: 4px 6px; }
+      .stage-wrapper { flex: 0 0 auto; height: clamp(190px, 34dvh, 275px); padding: 4px 6px; }
       .sy-header { height: 42px; padding: 0 6px; gap: 5px; }
       .sy-header .hide-sm { display: none !important; }
-      #txtBroadcastTitle { max-width: 105px !important; font-size: 11px !important; }
+      #txtBroadcastTitle { max-width: 115px !important; font-size: 11px !important; }
       .sy-layout-strip { padding: 3px 6px; gap: 4px; }
       .sy-lay-btn { padding: 3px 6.5px; font-size: 9.5px; }
-      .sy-backstage-tray { padding: 4px 6px; gap: 5px; }
-      .bs-card { width: 78px; height: 62px; padding: 3px 4px; }
-      .sy-bottom-dock { height: 42px; padding: 0 6px; justify-content: flex-start; gap: 5px; }
+      .sy-backstage-tray { padding: 8px 6px 5px; gap: 5px; }
+      .bs-card { width: 78px; height: 60px; padding: 3px 4px; }
+      .sy-bottom-dock { height: 42px; padding: 0 6px; justify-content: center; gap: 5px; }
       .sy-bottom-dock > div:first-child { display: none; }
       .sy-bottom-dock .hide-sm { display: none; }
       .sy-right-wrap {
@@ -535,6 +545,28 @@
         max-width: 96vw !important; max-height: 90dvh !important; overflow-y: auto; padding: 12px;
       }
     }
+    @media (min-width: 540px) and (max-width: 900px) {
+      .stage-wrapper { height: clamp(260px, 40dvh, 415px); padding: 6px 10px; }
+      #txtBroadcastTitle { max-width: 190px !important; font-size: 12px !important; }
+    }
+    @media (max-width: 520px) {
+      .hide-xs { display: none !important; }
+      .sy-header { gap: 3px; padding: 0 5px; }
+      .sy-header > div { gap: 3px !important; }
+      .sy-header button { padding: 3px 5px !important; font-size: 9.5px !important; }
+      #txtBroadcastTitle { max-width: 48px !important; font-size: 10px !important; }
+      #btnGoLive { padding: 3px 6px !important; font-size: 9.5px !important; }
+      .sy-bottom-dock { gap: 4px; padding: 0 4px; }
+      .sy-bottom-dock button { padding: 5px 7px !important; font-size: 10px !important; }
+      .sy-rail {
+        display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 2px; padding: 3px 4px; overflow: hidden;
+      }
+      .rail-btn {
+        width: 100%; min-width: 0; height: 38px; padding: 2px 1px; font-size: 7.2px;
+      }
+      .rail-btn i { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -556,9 +588,9 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btnGlobalStopAudio" onclick="stopAllStudioAudio()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center gap-1 shrink-0" title="Stop BGM, meme audio & clips">
           <i class="fa-solid fa-volume-xmark text-[9.5px]"></i>
-          <span id="lblGlobalAudioState">Stop Sound</span>
+          <span id="lblGlobalAudioState" class="hide-xs">Stop Sound</span>
         </button>
-        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1 shrink-0">
+        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="hide-xs px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-shield-halved text-[9px]"></i>
           <span id="txtDraftLabel">Draft</span>
         </button>
@@ -572,16 +604,16 @@
           <i class="fa-solid fa-gear text-[10px]"></i>
           <span class="hide-sm">Settings</span>
         </button>
-        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1 shrink-0" title="Quick Setup Guide">
+        <button onclick="openModal('setupGuideModal')" class="hide-xs px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1 shrink-0" title="Quick Setup Guide">
           <i class="fa-solid fa-circle-question text-[10px]"></i>
           <span class="hide-sm">Guide</span>
         </button>
-        <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px] shrink-0" title="Toggle Theme">
+        <button onclick="toggleTheme()" class="hide-xs w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px] shrink-0" title="Toggle Theme">
           <i id="icoTheme" class="fa-solid fa-sun"></i>
         </button>
         <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-tower-broadcast text-sky-400 text-[9px]"></i>
-          <span>Dest</span>
+          <span class="hide-xs">Dest</span>
           <span id="badgeActiveDestCount" class="px-1 rounded bg-blue-600/30 text-blue-400 font-mono text-[9px]">1</span>
         </button>
         <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-blue-600 hover:bg-blue-500 text-white shadow shrink-0">
@@ -717,10 +749,10 @@
               <i id="icoHostCam" class="fa-solid fa-video-slash text-amber-400"></i> Cam
             </button>
             <button id="btnHostScreen" onclick="toggleHostScreenShare()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500" title="Share Screen or Tab">
-              <i id="icoHostScreen" class="fa-solid fa-share-from-square text-emerald-400"></i> Screen
+              <i id="icoHostScreen" class="fa-solid fa-share-from-square text-emerald-400"></i> <span class="hide-xs">Screen</span>
             </button>
-            <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
-              <i class="fa-solid fa-display text-sky-400"></i> Slides
+            <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500" title="Toggle Slides">
+              <i class="fa-solid fa-display text-sky-400"></i> <span class="hide-xs">Slides</span>
             </button>
             <button onclick="openModal('inviteModal')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1.5">
               <i class="fa-solid fa-user-plus"></i> Invite
@@ -730,8 +762,8 @@
             <button onclick="openDeviceSettingsModal()" class="px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-zinc-200 flex items-center gap-1 hover:border-blue-500" title="Devices, Quality & TURN">
               <i class="fa-solid fa-sliders text-sky-400"></i> <span class="hide-sm">Devices</span>
             </button>
-            <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400">
-              <i class="fa-solid fa-tv"></i> Monitor
+            <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400" title="Monitor">
+              <i class="fa-solid fa-tv"></i> <span class="hide-xs">Monitor</span>
             </button>
           </div>
         </footer>
@@ -1388,7 +1420,7 @@
   <div id="monitorModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('monitorModal')">
     <div class="modal-box max-w-2xl space-y-2.5">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-tv mr-1.5"></i>16:9 Live Program Canvas Output (1280×720)</span>
+        <span id="txtMonitorTitle" class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-tv mr-1.5"></i>16:9 Live Program Canvas Output (1920×1080)</span>
         <button onclick="closeModal('monitorModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <canvas id="programCanvas" width="1280" height="720" class="w-full aspect-video bg-black rounded-lg border border-[var(--border-subtle)]"></canvas>
@@ -1765,6 +1797,7 @@
       selectedMicId: '',
       selectedCamId: '',
       qualityPreset: '1080p30',
+      hostToken: '',
       turnConfig: { url: '', username: '', credential: '' },
       hostMic: true,
       hostCam: false,
@@ -1888,8 +1921,13 @@
         tw = Math.floor(th * ratio);
       }
       callerTiles.forEach(t => {
-        t.style.width = Math.max(28, Math.floor(tw)) + 'px';
-        t.style.height = Math.max(22, Math.floor(th)) + 'px';
+        const w = Math.max(28, Math.floor(tw));
+        const h = Math.max(22, Math.floor(th));
+        t.style.width = w + 'px';
+        t.style.height = h + 'px';
+        const mini = w < 175 || h < 105;
+        t.classList.toggle('mini-tile', mini);
+        t.querySelector('.video-tile')?.classList.toggle('mini-tile', mini);
       });
     }
 
@@ -1926,10 +1964,15 @@
       }
 
       tiles.forEach(el => {
+        const w = Math.max(40, best.w);
+        const h = Math.max(24, best.h);
         el.style.flexShrink = '0';
-        el.style.width = Math.max(40, best.w) + 'px';
-        el.style.height = Math.max(24, best.h) + 'px';
+        el.style.width = w + 'px';
+        el.style.height = h + 'px';
         el.style.aspectRatio = shapeCss;
+        const mini = w < 175 || h < 105;
+        el.classList.toggle('mini-tile', mini);
+        el.querySelector('.video-tile')?.classList.toggle('mini-tile', mini);
       });
     }
 
@@ -1954,10 +1997,15 @@
           th = ch;
           tw = Math.floor(th * ratio);
         }
+        const w = Math.max(28, tw);
+        const h = Math.max(20, th);
         box.style.flexShrink = '0';
-        box.style.width = Math.max(28, tw) + 'px';
-        box.style.height = Math.max(20, th) + 'px';
+        box.style.width = w + 'px';
+        box.style.height = h + 'px';
         box.style.aspectRatio = shapeCss;
+        const mini = w < 175 || h < 105;
+        box.classList.toggle('mini-tile', mini);
+        box.querySelector('.video-tile')?.classList.toggle('mini-tile', mini);
       });
     }
 
@@ -2271,6 +2319,13 @@
         app.vsMode = 'custom';
         const img = new Image();
         img.onload = () => { canvasAssets.vsLogoImg = img; drawProgramCanvasFrame(); };
+        img.onerror = () => {
+          canvasAssets.vsLogoImg = null;
+          app.vsCustomImgUrl = '';
+          app.vsMode = 'sword';
+          syncLayoutButtons();
+          saveStudioPrefs();
+        };
         img.src = url;
       } else {
         canvasAssets.vsLogoImg = null;
@@ -2973,7 +3028,45 @@
       if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
 
-    function setCssVar(k, v) { document.documentElement.style.setProperty(k, v); }
+    const cachedCanvasTheme = {
+      stageFont: "'Poppins', 'Noto Sans Devanagari', sans-serif",
+      hlFont: "'Noto Sans Devanagari', 'Inter', sans-serif",
+      tickerFont: "'Noto Sans Devanagari', 'Inter', sans-serif",
+      citFont: "'Noto Serif Devanagari', 'Lora', serif",
+      fontWeight: 600,
+      ringColor: '#10b981',
+      brandColor: '#2563eb',
+      hlBg: '#0c111e',
+      hlAccent: '#2563eb',
+      hlText: '#ffffff',
+      citBg: '#0b1120',
+      citAccent: '#f59e0b',
+      citText: '#ffffff'
+    };
+
+    function refreshCanvasThemeCache() {
+      try {
+        const cs = getComputedStyle(document.documentElement);
+        cachedCanvasTheme.stageFont = cs.getPropertyValue('--stage-font').trim() || "'Poppins', 'Noto Sans Devanagari', sans-serif";
+        cachedCanvasTheme.hlFont = cs.getPropertyValue('--hl-font').trim() || cachedCanvasTheme.stageFont;
+        cachedCanvasTheme.tickerFont = cs.getPropertyValue('--ticker-font').trim() || cachedCanvasTheme.stageFont;
+        cachedCanvasTheme.citFont = cs.getPropertyValue('--cit-font').trim() || cachedCanvasTheme.stageFont;
+        cachedCanvasTheme.fontWeight = Number(cs.getPropertyValue('--font-weight') || 600) || 600;
+        cachedCanvasTheme.ringColor = cs.getPropertyValue('--ring-color').trim() || '#10b981';
+        cachedCanvasTheme.brandColor = cs.getPropertyValue('--brand-color').trim() || '#2563eb';
+        cachedCanvasTheme.hlBg = cs.getPropertyValue('--hl-bg').trim() || '#0c111e';
+        cachedCanvasTheme.hlAccent = cs.getPropertyValue('--hl-accent').trim() || '#2563eb';
+        cachedCanvasTheme.hlText = cs.getPropertyValue('--hl-text').trim() || '#ffffff';
+        cachedCanvasTheme.citBg = cs.getPropertyValue('--cit-bg').trim() || '#0b1120';
+        cachedCanvasTheme.citAccent = cs.getPropertyValue('--cit-accent').trim() || '#f59e0b';
+        cachedCanvasTheme.citText = cs.getPropertyValue('--cit-text').trim() || '#ffffff';
+      } catch (e) {}
+    }
+
+    function setCssVar(k, v) {
+      document.documentElement.style.setProperty(k, v);
+      refreshCanvasThemeCache();
+    }
     function setFontVar(cssVar, labelId, val) {
       setCssVar(cssVar, val + 'px');
       const lbl = document.getElementById(labelId);
@@ -2995,10 +3088,11 @@
     ];
 
     function getCanvasFontStr(cssVar, weight, px) {
-      const cs = getComputedStyle(document.documentElement);
-      const rawFam = (cs.getPropertyValue(cssVar || '--stage-font') || '').trim();
-      const fam = rawFam || "'Poppins', 'Noto Sans Devanagari', sans-serif";
-      const w = Number(weight || cs.getPropertyValue('--font-weight') || 600);
+      let fam = cachedCanvasTheme.stageFont;
+      if (cssVar === '--hl-font') fam = cachedCanvasTheme.hlFont;
+      else if (cssVar === '--ticker-font') fam = cachedCanvasTheme.tickerFont;
+      else if (cssVar === '--cit-font') fam = cachedCanvasTheme.citFont;
+      const w = Number(weight || cachedCanvasTheme.fontWeight || 600);
       return `${w} ${px}px ${fam}`;
     }
 
@@ -3566,7 +3660,13 @@
 
     function connectMediaElementToMixer(el, key) {
       if (!el || !audioMixer.ctx) return;
-      if (audioMixer.mediaNodes.has(key)) return;
+      const existing = audioMixer.mediaNodes.get(key);
+      if (existing) {
+        if (existing.el === el) return;
+        try { existing.source.disconnect(); } catch (e) {}
+        try { existing.gain.disconnect(); } catch (e) {}
+        audioMixer.mediaNodes.delete(key);
+      }
       try {
         const source = audioMixer.ctx.createMediaElementSource(el);
         const gain = audioMixer.ctx.createGain();
@@ -3653,7 +3753,25 @@
 
     function startLiveSpeakingDetector() {
       const buf = new Uint8Array(32);
+      let idleCleared = false;
       setInterval(() => {
+        if (!audioMixer.hostAnalyser && audioMixer.guestNodes.size === 0 && app.manualDuckUntil <= Date.now() && !app.bgmPlaying) {
+          if (!idleCleared) {
+            app.callers.forEach(c => {
+              const tileEl = document.querySelector(`.video-tile[data-tile-id="${c.id}"]`);
+              if (c.mic) {
+                c.liveSpeaking = true;
+                if (tileEl) tileEl.classList.add('speaking');
+              } else {
+                c.liveSpeaking = false;
+                if (tileEl) tileEl.classList.remove('speaking');
+              }
+            });
+            idleCleared = true;
+          }
+          return;
+        }
+        idleCleared = false;
         let anyRealVoiceActive = (app.manualDuckUntil > Date.now());
         app.callers.forEach(c => {
           const tileEl = document.querySelector(`.video-tile[data-tile-id="${c.id}"]`);
@@ -3983,7 +4101,7 @@
       // Tile border / Speaking ring
       ctx.save();
       drawRoundedRectPath(ctx, x, y, w, h, 10);
-      ctx.strokeStyle = c.mic ? (getComputedStyle(document.documentElement).getPropertyValue('--ring-color').trim() || '#10b981') : 'rgba(255,255,255,0.16)';
+      ctx.strokeStyle = c.mic ? cachedCanvasTheme.ringColor : 'rgba(255,255,255,0.16)';
       ctx.lineWidth = c.mic ? 4 : 2;
       ctx.stroke();
       ctx.restore();
@@ -4151,15 +4269,14 @@
 
     function drawOverlayOnCanvas(ctx, W, yTop, H_avail) {
       if (!app.activeOverlay) return 0;
-      const cs = getComputedStyle(document.documentElement);
-      const hlBg = cs.getPropertyValue('--hl-bg').trim() || '#0c111e';
-      const hlAccent = cs.getPropertyValue('--hl-accent').trim() || '#2563eb';
-      const hlText = cs.getPropertyValue('--hl-text').trim() || '#ffffff';
+      const hlBg = cachedCanvasTheme.hlBg;
+      const hlAccent = cachedCanvasTheme.hlAccent;
+      const hlText = cachedCanvasTheme.hlText;
 
       if (app.activeOverlay.type === 'citation') {
-        const citBg = cs.getPropertyValue('--cit-bg').trim() || '#0b1120';
-        const citAccent = cs.getPropertyValue('--cit-accent').trim() || '#f59e0b';
-        const citText = cs.getPropertyValue('--cit-text').trim() || '#ffffff';
+        const citBg = cachedCanvasTheme.citBg;
+        const citAccent = cachedCanvasTheme.citAccent;
+        const citText = cachedCanvasTheme.citText;
         const boxH = 92;
         const boxW = Math.round((W - 48) * 0.96);
         const x = Math.round((W - boxW) / 2);
@@ -4271,11 +4388,28 @@
       return 0;
     }
 
+    function syncProgramCanvasResolution() {
+      const cvs = document.getElementById('programCanvas');
+      if (!cvs) return 1;
+      const specs = typeof getQualitySpecs === 'function' ? getQualitySpecs() : { res: 1080 };
+      const targetW = specs.res >= 1080 ? 1920 : 1280;
+      const targetH = specs.res >= 1080 ? 1080 : 720;
+      if (cvs.width !== targetW || cvs.height !== targetH) {
+        cvs.width = targetW;
+        cvs.height = targetH;
+      }
+      const mTitle = document.getElementById('txtMonitorTitle');
+      if (mTitle) mTitle.innerHTML = `<i class="fa-solid fa-tv mr-1.5"></i>16:9 Live Program Canvas Output (${targetW}×${targetH})`;
+      return targetW / 1280;
+    }
+
     function drawProgramCanvasFrame() {
       const cvs = document.getElementById('programCanvas');
       if (!cvs) return;
+      const scale = syncProgramCanvasResolution();
       const ctx = cvs.getContext('2d');
-      const W = cvs.width, H = cvs.height;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const W = 1280, H = 720;
 
       // 1. Background (Custom Stage BG or default radial gradient)
       if (canvasAssets.bgImg && canvasAssets.bgImg.complete && canvasAssets.bgImg.naturalWidth > 0) {
@@ -4526,10 +4660,11 @@
 
     let canvasTickCounter = 0;
     setInterval(() => {
+      if (document.hidden && !app.isRec && !app.isLive) return;
       canvasTickCounter++;
       const monitorOpen = !document.getElementById('monitorModal')?.classList.contains('hidden');
       const highFps = app.isRec || app.isLive || monitorOpen;
-      if (highFps || canvasTickCounter % 7 === 0) {
+      if (highFps || canvasTickCounter % 15 === 0) {
         drawProgramCanvasFrame();
       }
     }, 33);
@@ -4569,7 +4704,7 @@
 
     async function loadDiskRecordings() {
       try {
-        const r = await fetch('/api/recordings');
+        const r = await fetch('/api/recordings', { headers: getHostAuthHeaders() });
         if (r.ok) {
           const d = await r.json();
           if (d && Array.isArray(d.files)) {
@@ -4582,7 +4717,7 @@
 
     async function deleteDiskRecording(encodedName) {
       try {
-        await fetch('/api/recordings/' + encodedName, { method: 'DELETE' });
+        await fetch('/api/recordings/' + encodedName, { method: 'DELETE', headers: getHostAuthHeaders() });
         await loadDiskRecordings();
       } catch (e) {}
     }
@@ -4874,6 +5009,7 @@
     function toggleTheme() {
       const isLight = document.documentElement.classList.toggle('theme-light');
       document.getElementById('icoTheme').className = isLight ? 'fa-solid fa-moon text-indigo-600' : 'fa-solid fa-sun text-amber-400';
+      refreshCanvasThemeCache();
     }
 
     function syncDestCount() {
@@ -5023,6 +5159,7 @@
       } catch (e) {}
       const healthEl = document.getElementById('txtStreamHealth');
       if (healthEl && !app.isLive) healthEl.innerText = getQualitySpecs().label;
+      if (typeof syncProgramCanvasResolution === 'function') syncProgramCanvasResolution();
     }
 
     function loadHardwarePrefs() {
@@ -5937,6 +6074,14 @@
       if (lbl && labelText) lbl.innerText = String(labelText).slice(0, 18);
       const img = new Image();
       img.onload = () => { canvasAssets.bgImg = img; drawProgramCanvasFrame(); };
+      img.onerror = () => {
+        if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
+        canvasAssets.bgImg = null;
+        app.persistedBgUrl = '';
+        app.selectedBgId = '';
+        if (lbl) lbl.innerText = 'Studio Gradient';
+        saveStudioPrefs();
+      };
       img.src = url;
     }
 
@@ -5949,6 +6094,12 @@
       }
       const img = new Image();
       img.onload = () => { canvasAssets.overlayImg = img; drawProgramCanvasFrame(); };
+      img.onerror = () => {
+        if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
+        canvasAssets.overlayImg = null;
+        app.persistedOverlayUrl = '';
+        saveStudioPrefs();
+      };
       img.src = url;
     }
 
@@ -6362,17 +6513,24 @@
       window.location.reload();
     }
 
+    function getHostAuthHeaders(extra) {
+      const h = Object.assign({}, extra || {});
+      if (app.hostToken) h['x-host-token'] = app.hostToken;
+      return h;
+    }
+
     async function checkHostPinStatus(enforceGate) {
       try {
-        const r = await fetch('/api/security/host-pin');
+        const r = await fetch('/api/security/host-pin', { headers: getHostAuthHeaders() });
         const d = await r.json();
         const st = document.getElementById('txtHostPinStatus');
         if (st) {
-          st.innerText = d.hasPin ? '🔒 Host PIN Active' : '🔓 No PIN Set';
+          st.innerText = d.hasPin ? (d.authenticated ? '🔓 Host PIN Active (Unlocked)' : '🔒 Host PIN Active') : '🔓 No PIN Set';
         }
-        if (enforceGate && d.hasPin) {
-          const unlocked = sessionStorage.getItem('histofy_pin_ok') === '1';
-          if (!unlocked) document.getElementById('hostPinLockOverlay')?.classList.remove('hidden');
+        if (enforceGate && d.hasPin && !d.authenticated) {
+          document.getElementById('hostPinLockOverlay')?.classList.remove('hidden');
+        } else if (d.authenticated || !d.hasPin) {
+          document.getElementById('hostPinLockOverlay')?.classList.add('hidden');
         }
       } catch (e) {}
     }
@@ -6384,7 +6542,7 @@
       try {
         const r = await fetch('/api/security/host-pin', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ currentPin: cur, pin: nw })
         });
         const d = await r.json();
@@ -6392,11 +6550,17 @@
           if (st) st.innerText = 'Error: ' + (d.error || 'PIN update failed');
           return;
         }
+        if (d.token) app.hostToken = d.token;
+        else if (!nw) app.hostToken = '';
         if (nw) sessionStorage.setItem('histofy_pin_ok', '1');
         else sessionStorage.removeItem('histofy_pin_ok');
         document.getElementById('inpCurHostPin').value = '';
         document.getElementById('inpNewHostPin').value = '';
         if (st) st.innerText = d.hasPin ? '✅ Host PIN saved' : '🔓 Host PIN removed';
+        if (app.socket) {
+          app.socket.auth = { hostToken: app.hostToken };
+          app.socket.disconnect().connect();
+        }
       } catch (e) {}
     }
 
@@ -6411,8 +6575,17 @@
         });
         const d = await r.json();
         if (d && d.valid) {
+          if (d.token) app.hostToken = d.token;
           sessionStorage.setItem('histofy_pin_ok', '1');
           document.getElementById('hostPinLockOverlay')?.classList.add('hidden');
+          if (errEl) errEl.innerText = '';
+          if (app.socket) {
+            app.socket.auth = { hostToken: app.hostToken };
+            app.socket.disconnect().connect();
+          }
+          loadDiskRecordings();
+          loadMemesVault();
+          checkHostPinStatus(false);
         } else if (errEl) {
           errEl.innerText = 'Incorrect PIN';
         }
@@ -6876,11 +7049,12 @@
 
       // 2. Socket.io signaling server
       if (typeof window.io === 'function') {
-        app.socket = window.io({ transports: ['websocket', 'polling'] });
+        app.socket = window.io({ transports: ['websocket', 'polling'], auth: { hostToken: app.hostToken || '' } });
         app.socket.on('connect', () => {
           app.socket.emit('host:join-room', {
             roomId: app.roomId,
-            flaggedGpsEmails: app.flaggedGpsEmails
+            flaggedGpsEmails: app.flaggedGpsEmails,
+            hostToken: app.hostToken || ''
           });
         });
         app.socket.on('host:joined', data => {
@@ -6984,6 +7158,8 @@
       loadMemesVault();
       loadOnlineMemeSettings();
       populateSettingsFontDropdowns();
+      refreshCanvasThemeCache();
+      syncProgramCanvasResolution();
       checkHostPinStatus(true);
       updateGlobalAudioIndicator();
       renderRecordingsList();

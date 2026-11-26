@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const { spawn } = require('child_process');
@@ -125,6 +126,8 @@ function ensureAssetsDir() {
 }
 
 const PIN_CONFIG_FILE = path.join(ASSETS_DIR, 'host_security.json');
+const validHostTokens = new Set();
+
 function readHostPin() {
   if (process.env.HOST_ACCESS_PIN) return String(process.env.HOST_ACCESS_PIN).trim();
   try {
@@ -137,9 +140,80 @@ function readHostPin() {
 }
 function saveHostPin(pin) {
   ensureAssetsDir();
+  validHostTokens.clear();
   try {
     fs.writeFileSync(PIN_CONFIG_FILE, JSON.stringify({ pin: String(pin || '').trim() }));
   } catch (e) {}
+}
+function issueHostSessionToken() {
+  const token = crypto.randomBytes(24).toString('hex');
+  if (validHostTokens.size > 100) {
+    validHostTokens.delete(validHostTokens.values().next().value);
+  }
+  validHostTokens.add(token);
+  return token;
+}
+function parseCookieToken(cookieHeader) {
+  const raw = String(cookieHeader || '');
+  const m = raw.match(/(?:^|;\s*)histofy_host_token=([a-f0-9]+)/i);
+  return m ? m[1] : '';
+}
+function isTokenValidForReq(req) {
+  const pin = readHostPin();
+  if (!pin) return true;
+  const token = String((req.headers && req.headers['x-host-token']) || parseCookieToken(req.headers && req.headers.cookie) || '');
+  return Boolean(token && validHostTokens.has(token));
+}
+function requireHostAuth(req, res, next) {
+  if (isTokenValidForReq(req)) return next();
+  return res.status(401).json({ ok: false, error: 'Host authentication required' });
+}
+function isHostSocketAuthorized(socket) {
+  const pin = readHostPin();
+  if (!pin) return true;
+  const authTok = socket.handshake && socket.handshake.auth && socket.handshake.auth.hostToken;
+  const cookieTok = parseCookieToken(socket.handshake && socket.handshake.headers && socket.handshake.headers.cookie);
+  const tok = String(authTok || cookieTok || '');
+  return Boolean(tok && validHostTokens.has(tok));
+}
+function isBlockedRemoteUrl(urlStr) {
+  let parsed;
+  try { parsed = new URL(String(urlStr || '').trim()); } catch (e) { return { blocked: true, reason: 'Invalid URL' }; }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    return { blocked: true, reason: 'Only http/https URLs allowed' };
+  }
+  const hostLow = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    hostLow === 'localhost' ||
+    hostLow === '::1' ||
+    hostLow === '0.0.0.0' ||
+    hostLow.endsWith('.local') ||
+    hostLow.startsWith('127.') ||
+    hostLow.startsWith('10.') ||
+    hostLow.startsWith('192.168.') ||
+    hostLow.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostLow) ||
+    /^(fc|fd|fe80:)/i.test(hostLow)
+  ) {
+    return { blocked: true, reason: 'Local or private network URLs are not allowed' };
+  }
+  return { blocked: false, parsed };
+}
+function stopFfmpegRoom(rid) {
+  const rec = rid && activeFfmpegProcesses.get(rid);
+  if (!rec) return;
+  activeFfmpegProcesses.delete(rid);
+  const proc = rec.proc || rec;
+  try {
+    if (proc.stdin && !proc.stdin.destroyed) proc.stdin.end();
+  } catch (e) {}
+  const killTimer = setTimeout(() => {
+    try {
+      if (!proc.killed) proc.kill('SIGKILL');
+    } catch (e) {}
+  }, 2500);
+  if (typeof killTimer.unref === 'function') killTimer.unref();
+  proc.once('close', () => clearTimeout(killTimer));
 }
 
 function getOrCreateRoom(roomId) {
@@ -315,7 +389,7 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });
 });
 
-app.get('/api/system-status', (req, res) => {
+app.get('/api/system-status', requireHostAuth, (req, res) => {
   res.json({
     ok: true,
     port: PORT,
@@ -327,7 +401,7 @@ app.get('/api/system-status', (req, res) => {
   });
 });
 
-app.get('/api/recordings', (req, res) => {
+app.get('/api/recordings', requireHostAuth, (req, res) => {
   ensureRecordingsDir();
   try {
     const files = fs.readdirSync(RECORDINGS_DIR)
@@ -354,7 +428,7 @@ app.get('/api/recordings', (req, res) => {
   }
 });
 
-app.get('/recordings/:name', (req, res) => {
+app.get('/recordings/:name', requireHostAuth, (req, res) => {
   const safeName = path.basename(String(req.params.name || ''));
   if (!safeName || !/\.(webm|mp4|png)$/i.test(safeName)) {
     return res.status(400).send('Invalid file name');
@@ -364,7 +438,7 @@ app.get('/recordings/:name', (req, res) => {
   res.sendFile(full);
 });
 
-app.delete('/api/recordings/:name', (req, res) => {
+app.delete('/api/recordings/:name', requireHostAuth, (req, res) => {
   const safeName = path.basename(String(req.params.name || ''));
   if (!safeName || !/\.(webm|mp4|png)$/i.test(safeName)) {
     return res.status(400).json({ ok: false, error: 'Invalid file name' });
@@ -387,7 +461,7 @@ function classifyMemeKind(filename) {
 
 const MEME_EXT_RE = /\.(mp3|wav|ogg|m4a|aac|mp4|webm|gif|webp|png|jpg|jpeg)$/i;
 
-app.get('/api/memes', (req, res) => {
+app.get('/api/memes', requireHostAuth, (req, res) => {
   ensureMemesDir();
   try {
     const items = fs.readdirSync(MEMES_DIR)
@@ -422,7 +496,7 @@ app.get('/memes/:name', (req, res) => {
   res.sendFile(full);
 });
 
-app.post('/api/memes/upload', (req, res) => {
+app.post('/api/memes/upload', requireHostAuth, (req, res) => {
   ensureMemesDir();
   try {
     const { filename, dataUrl } = req.body || {};
@@ -453,20 +527,16 @@ app.post('/api/memes/upload', (req, res) => {
   }
 });
 
-app.post('/api/memes/import-url', async (req, res) => {
+app.post('/api/memes/import-url', requireHostAuth, async (req, res) => {
   ensureMemesDir();
   try {
     const { url, title } = req.body || {};
     if (!url) return res.status(400).json({ ok: false, error: 'URL is required' });
-    let parsed;
-    try { parsed = new URL(String(url).trim()); } catch (e) { return res.status(400).json({ ok: false, error: 'Invalid URL' }); }
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return res.status(400).json({ ok: false, error: 'Only http/https URLs allowed' });
+    const chk = isBlockedRemoteUrl(url);
+    if (chk.blocked) {
+      return res.status(400).json({ ok: false, error: chk.reason });
     }
-    const hostLow = parsed.hostname.toLowerCase();
-    if (hostLow === 'localhost' || hostLow === '127.0.0.1' || hostLow.startsWith('192.168.') || hostLow.startsWith('10.')) {
-      return res.status(400).json({ ok: false, error: 'Local network URLs cannot be imported' });
-    }
+    const parsed = chk.parsed;
 
     const fetchFn = await getFetchInstance();
     const controller = new AbortController();
@@ -520,7 +590,7 @@ app.post('/api/memes/import-url', async (req, res) => {
   }
 });
 
-app.delete('/api/memes/:name', (req, res) => {
+app.delete('/api/memes/:name', requireHostAuth, (req, res) => {
   const safeName = path.basename(String(req.params.name || ''));
   if (!safeName) return res.status(400).json({ ok: false });
   const full = path.join(MEMES_DIR, safeName);
@@ -530,7 +600,7 @@ app.delete('/api/memes/:name', (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/memes/fetch-online', async (req, res) => {
+app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
   try {
     const { query, provider, apiKey, feedUrl } = req.body || {};
     const q = String(query || '').trim();
@@ -539,7 +609,9 @@ app.post('/api/memes/fetch-online', async (req, res) => {
 
     // 1. Custom JSON Feed URL (User-managed or community curated meme feed)
     if (provider === 'custom' && feedUrl) {
-      const r = await fetchFn(feedUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+      const chk = isBlockedRemoteUrl(feedUrl);
+      if (chk.blocked) return res.status(400).json({ ok: false, error: chk.reason });
+      const r = await fetchFn(chk.parsed.toString(), { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
       if (!r.ok) return res.status(r.status).json({ ok: false, error: `Feed HTTP ${r.status}` });
       const data = await r.json();
       const arr = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
@@ -719,7 +791,7 @@ app.get('/api/telemetry/client-info', async (req, res) => {
 // -------------------- PERMANENT STUDIO ASSETS & SECURITY PIN APIs --------------------
 const ASSET_EXT_RE = /\.(png|jpg|jpeg|webp|svg|gif)$/i;
 
-app.get('/api/assets', (req, res) => {
+app.get('/api/assets', requireHostAuth, (req, res) => {
   ensureAssetsDir();
   try {
     const items = fs.readdirSync(ASSETS_DIR)
@@ -756,7 +828,7 @@ app.get('/assets/:name', (req, res) => {
   res.sendFile(full);
 });
 
-app.post('/api/assets/upload', (req, res) => {
+app.post('/api/assets/upload', requireHostAuth, (req, res) => {
   ensureAssetsDir();
   try {
     const { filename, dataUrl, category } = req.body || {};
@@ -784,7 +856,7 @@ app.post('/api/assets/upload', (req, res) => {
   }
 });
 
-app.delete('/api/assets/:name', (req, res) => {
+app.delete('/api/assets/:name', requireHostAuth, (req, res) => {
   const safeName = path.basename(String(req.params.name || ''));
   if (!safeName) return res.status(400).json({ ok: false });
   const full = path.join(ASSETS_DIR, safeName);
@@ -798,25 +870,37 @@ app.get('/api/security/host-pin', (req, res) => {
   const pin = readHostPin();
   const ip = extractClientIp(req);
   const isLocal = ip === '127.0.0.1' || ip === '::1';
-  res.json({ ok: true, hasPin: Boolean(pin), isLocal });
+  res.json({ ok: true, hasPin: Boolean(pin), authenticated: isTokenValidForReq(req), isLocal });
 });
 
 app.post('/api/security/host-pin', (req, res) => {
   const { pin, currentPin } = req.body || {};
   const existing = readHostPin();
-  if (existing && String(currentPin || '').trim() !== existing) {
+  if (existing && String(currentPin || '').trim() !== existing && !isTokenValidForReq(req)) {
     return res.status(403).json({ ok: false, error: 'Current Host PIN is incorrect' });
   }
   const cleanNew = String(pin || '').trim().slice(0, 12);
   saveHostPin(cleanNew);
-  res.json({ ok: true, hasPin: Boolean(cleanNew) });
+  if (cleanNew) {
+    const token = issueHostSessionToken();
+    res.setHeader('Set-Cookie', `histofy_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
+    return res.json({ ok: true, hasPin: true, token });
+  }
+  res.setHeader('Set-Cookie', 'histofy_host_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  res.json({ ok: true, hasPin: false });
 });
 
 app.post('/api/security/verify-pin', (req, res) => {
   const existing = readHostPin();
   if (!existing) return res.json({ ok: true, valid: true });
   const provided = String((req.body && req.body.pin) || '').trim();
-  res.json({ ok: true, valid: provided === existing });
+  const valid = provided === existing;
+  if (valid) {
+    const token = issueHostSessionToken();
+    res.setHeader('Set-Cookie', `histofy_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
+    return res.json({ ok: true, valid: true, token });
+  }
+  res.json({ ok: true, valid: false });
 });
 
 app.get('/host', (req, res) => {
@@ -960,7 +1044,7 @@ function extractYouTubeVideoId(raw) {
 }
 
 // YouTube Live Chat Polling Endpoint (Direct YouTube Data API v3 integration)
-app.post('/api/youtube/connect-chat', async (req, res) => {
+app.post('/api/youtube/connect-chat', requireHostAuth, async (req, res) => {
   try {
     const { videoId: rawVideoId, apiKey, roomId } = req.body || {};
     const videoId = extractYouTubeVideoId(rawVideoId);
@@ -1002,7 +1086,7 @@ app.post('/api/youtube/connect-chat', async (req, res) => {
   }
 });
 
-app.post('/api/youtube/disconnect-chat', (req, res) => {
+app.post('/api/youtube/disconnect-chat', requireHostAuth, (req, res) => {
   const targetRoomId = (req.body && req.body.roomId) || 'room-histofy-01';
   if (activeYoutubeChatPollers.has(targetRoomId)) {
     clearInterval(activeYoutubeChatPollers.get(targetRoomId));
@@ -1093,16 +1177,14 @@ io.on('connection', socket => {
 
   // FFmpeg Multi-RTMP Streaming Bridge (Encode Once -> Push to YouTube + FB + X via tee)
   socket.on('stream:start', ({ roomId, targets, fps, res, forceCpu } = {}) => {
+    if (!isHostSocketAuthorized(socket)) {
+      socket.emit('stream:error', { error: 'Host authorization required' });
+      return;
+    }
     const rid = roomId || 'room-histofy-01';
     socket.data.roomId = rid;
     // Clean up any stale FFmpeg process for this room
-    if (activeFfmpegProcesses.has(rid)) {
-      try {
-        const oldProc = activeFfmpegProcesses.get(rid);
-        if (oldProc && oldProc.stdin) oldProc.stdin.end();
-      } catch (e) {}
-      activeFfmpegProcesses.delete(rid);
-    }
+    stopFfmpegRoom(rid);
 
     if (!Array.isArray(targets) || targets.length === 0) {
       socket.emit('stream:error', { error: 'No RTMP destinations selected.' });
@@ -1225,18 +1307,17 @@ io.on('connection', socket => {
   });
 
   socket.on('stream:stop', ({ roomId } = {}) => {
+    if (!isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId);
-    if (rid && activeFfmpegProcesses.has(rid)) {
-      try {
-        const proc = activeFfmpegProcesses.get(rid);
-        if (proc && proc.stdin) proc.stdin.end();
-      } catch (e) {}
-      activeFfmpegProcesses.delete(rid);
-    }
+    stopFfmpegRoom(rid);
   });
 
   // Crash-Proof Disk Recording (streams chunks directly to recordings/ folder on PC)
   socket.on('rec:start', ({ roomId, filename } = {}) => {
+    if (!isHostSocketAuthorized(socket)) {
+      socket.emit('rec:error', { error: 'Host authorization required' });
+      return;
+    }
     const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
     socket.data.roomId = rid;
     if (activeRecordingStreams.has(rid)) {
@@ -1291,6 +1372,10 @@ io.on('connection', socket => {
   });
 
   socket.on('host:join-room', ({ roomId, flaggedGpsEmails } = {}) => {
+    if (!isHostSocketAuthorized(socket)) {
+      socket.emit('host:auth-required', { required: true });
+      return;
+    }
     const rid = roomId || 'room-histofy-01';
     socket.data.role = 'host';
     socket.data.roomId = rid;
@@ -1325,6 +1410,7 @@ io.on('connection', socket => {
   });
 
   socket.on('poll:config', ({ roomId, visible, question, optA, optB } = {}) => {
+    if (socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
     const room = getOrCreateRoom(rid);
     if (typeof visible === 'boolean') room.poll.visible = visible;
@@ -1335,6 +1421,7 @@ io.on('connection', socket => {
   });
 
   socket.on('poll:reset', ({ roomId } = {}) => {
+    if (socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
     const room = getOrCreateRoom(rid);
     room.poll.voters.clear();
@@ -1444,13 +1531,7 @@ io.on('connection', socket => {
       socket.to(roomId).emit('studio:signal', { type: 'guest:leave', from: 'guest', roomId, guestId });
     } else if (role === 'host' && room.hostSocketId === socket.id) {
       room.hostSocketId = null;
-      if (activeFfmpegProcesses.has(roomId)) {
-        try { 
-          const proc = activeFfmpegProcesses.get(roomId);
-          if (proc && proc.stdin) proc.stdin.end(); 
-        } catch (e) {}
-        activeFfmpegProcesses.delete(roomId);
-      }
+      stopFfmpegRoom(roomId);
       if (activeYoutubeChatPollers.has(roomId)) {
         clearInterval(activeYoutubeChatPollers.get(roomId));
         activeYoutubeChatPollers.delete(roomId);
