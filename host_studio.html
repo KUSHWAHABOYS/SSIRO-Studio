@@ -1612,6 +1612,7 @@
         sendHostSignal({ type: 'host:stage', targetId: c.id, onStage: c.onStage });
         syncGuestAudioElement(c.id);
       }
+      if (typeof syncMixerGains === 'function') syncMixerGains();
       renderStage();
       renderTray();
     }
@@ -1633,6 +1634,7 @@
         sendHostSignal({ type: 'host:mute', targetId: c.id, micOn: c.mic });
         syncGuestAudioElement(c.id);
       }
+      if (typeof syncMixerGains === 'function') syncMixerGains();
       renderStage();
       renderTray();
     }
@@ -1978,12 +1980,118 @@
       else if (s === 'panel') { clearOverlay(); setLayout('grid'); }
     }
 
+    // ==================== WEB AUDIO MIXER & FULL 16:9 CANVAS COMPOSITOR ====================
+    const audioMixer = {
+      ctx: null,
+      masterGain: null,
+      dest: null,
+      hostSource: null,
+      hostGain: null,
+      guestNodes: new Map()
+    };
+
+    const canvasAssets = {
+      bgImg: null,
+      overlayImg: null,
+      slideImgs: new Map(),
+      hiddenVideos: new Map()
+    };
+
+    function ensureAudioMixer() {
+      if (audioMixer.ctx) {
+        if (audioMixer.ctx.state === 'suspended') {
+          audioMixer.ctx.resume().catch(() => {});
+        }
+        return audioMixer;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      const ctx = new AC();
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 1.0;
+      const dest = ctx.createMediaStreamDestination();
+      masterGain.connect(dest);
+
+      // Keep audio stream continuously clocked even when everyone is muted
+      const silentOsc = ctx.createOscillator();
+      const silentGain = ctx.createGain();
+      silentGain.gain.value = 0.00001;
+      silentOsc.connect(silentGain);
+      silentGain.connect(masterGain);
+      silentOsc.start();
+
+      audioMixer.ctx = ctx;
+      audioMixer.masterGain = masterGain;
+      audioMixer.dest = dest;
+      syncHostAudioToMixer();
+      app.callers.forEach(c => {
+        if (!c.isHost && c.remoteAudioStream) {
+          registerMixerGuestStream(c.id, c.remoteAudioStream);
+        }
+      });
+      return audioMixer;
+    }
+
+    function syncHostAudioToMixer() {
+      if (!audioMixer.ctx || !app.hostAudioStream || !app.hostAudioStream.getAudioTracks().length) return;
+      try {
+        if (audioMixer.hostSource) {
+          try { audioMixer.hostSource.disconnect(); } catch (e) {}
+        }
+        audioMixer.hostSource = audioMixer.ctx.createMediaStreamSource(app.hostAudioStream);
+        if (!audioMixer.hostGain) {
+          audioMixer.hostGain = audioMixer.ctx.createGain();
+          audioMixer.hostGain.connect(audioMixer.masterGain);
+        }
+        audioMixer.hostGain.gain.value = app.hostMic ? 1.0 : 0.0;
+        audioMixer.hostSource.connect(audioMixer.hostGain);
+      } catch (e) {}
+    }
+
+    function registerMixerGuestStream(guestId, stream) {
+      if (!stream || !stream.getAudioTracks().length) return;
+      if (!audioMixer.ctx) return;
+      try {
+        const old = audioMixer.guestNodes.get(guestId);
+        if (old && old.source) {
+          try { old.source.disconnect(); } catch (e) {}
+        }
+        const source = audioMixer.ctx.createMediaStreamSource(stream);
+        const gain = audioMixer.ctx.createGain();
+        const caller = app.callers.find(c => c.id === guestId);
+        gain.gain.value = (caller && caller.onStage && caller.mic) ? 1.0 : 0.0;
+        source.connect(gain);
+        gain.connect(audioMixer.masterGain);
+        audioMixer.guestNodes.set(guestId, { source, gain, stream });
+      } catch (e) {}
+    }
+
+    function syncMixerGains() {
+      if (audioMixer.hostGain) {
+        audioMixer.hostGain.gain.value = app.hostMic ? 1.0 : 0.0;
+      }
+      for (const [guestId, node] of audioMixer.guestNodes.entries()) {
+        const c = app.callers.find(x => x.id === guestId);
+        if (!c) {
+          try { node.source.disconnect(); } catch (e) {}
+          audioMixer.guestNodes.delete(guestId);
+        } else {
+          node.gain.gain.value = (c.onStage && c.mic) ? 1.0 : 0.0;
+        }
+      }
+    }
+
     function playSfx(type) {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const mx = ensureAudioMixer();
+        const ctx = mx ? mx.ctx : new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (mx && mx.masterGain) gain.connect(mx.masterGain);
+
         if (type === 'ding') {
           osc.frequency.setValueAtTime(920, ctx.currentTime);
           osc.frequency.exponentialRampToValueAtTime(1680, ctx.currentTime + 0.25);
@@ -2005,82 +2113,692 @@
       } catch (e) {}
     }
 
-    // ==================== 16:9 CANVAS COMPOSITOR & LOCAL RECORDING ====================
+    function getCanvasVideoForStream(key, stream) {
+      if (!stream || !stream.getVideoTracks().length) return null;
+      let vid = canvasAssets.hiddenVideos.get(key);
+      if (!vid) {
+        vid = document.createElement('video');
+        vid.muted = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        canvasAssets.hiddenVideos.set(key, vid);
+      }
+      if (vid.srcObject !== stream) {
+        vid.srcObject = stream;
+        vid.play().catch(() => {});
+      }
+      return (vid.readyState >= 2 && vid.videoWidth > 0) ? vid : null;
+    }
+
+    function getCachedSlideImage(url) {
+      if (!url) return null;
+      let img = canvasAssets.slideImgs.get(url);
+      if (!img) {
+        img = new Image();
+        img.src = url;
+        canvasAssets.slideImgs.set(url, img);
+      }
+      return (img.complete && img.naturalWidth > 0) ? img : null;
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function drawMediaCover(ctx, media, x, y, w, h) {
+      const mw = media.videoWidth || media.naturalWidth;
+      const mh = media.videoHeight || media.naturalHeight;
+      if (!mw || !mh) return;
+      const targetRatio = w / h;
+      const srcRatio = mw / mh;
+      let sx = 0, sy = 0, sw = mw, sh = mh;
+      if (srcRatio > targetRatio) {
+        sw = mh * targetRatio;
+        sx = (mw - sw) / 2;
+      } else {
+        sh = mw / targetRatio;
+        sy = (mh - sh) / 2;
+      }
+      ctx.drawImage(media, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function drawMediaContain(ctx, media, x, y, w, h) {
+      const mw = media.videoWidth || media.naturalWidth;
+      const mh = media.videoHeight || media.naturalHeight;
+      if (!mw || !mh) return;
+      const scale = Math.min(w / mw, h / mh);
+      const dw = mw * scale;
+      const dh = mh * scale;
+      ctx.drawImage(media, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    }
+
+    function wrapCanvasLines(ctx, text, maxW, maxLines) {
+      const words = String(text || '').split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        const test = cur ? (cur + ' ' + word) : word;
+        if (ctx.measureText(test).width > maxW && cur) {
+          lines.push(cur);
+          cur = word;
+          if (lines.length >= maxLines) break;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur && lines.length < maxLines) lines.push(cur);
+      return lines;
+    }
+
+    function drawCallerTileOnCanvas(ctx, c, x, y, w, h, vsBadge) {
+      ctx.save();
+      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      ctx.fillStyle = '#0e121e';
+      ctx.fill();
+      ctx.clip();
+
+      const liveVid = c.isHost
+        ? (app.hostCam && app.hostStream ? getCanvasVideoForStream('host', app.hostStream) : null)
+        : (c.cam && c.remoteStream ? getCanvasVideoForStream(c.id, c.remoteStream) : null);
+
+      if (liveVid) {
+        drawMediaCover(ctx, liveVid, x, y, w, h);
+      } else {
+        const avGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+        avGrad.addColorStop(0, c.isHost ? '#2563eb' : '#059669');
+        avGrad.addColorStop(1, c.isHost ? '#1d4ed8' : '#0f766e');
+        const radius = Math.max(22, Math.min(w, h) * 0.21);
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, radius, 0, Math.PI * 2);
+        ctx.fillStyle = avGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.round(radius * 0.72)}px Inter, "Noto Sans Devanagari", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.initials || 'HS', x + w / 2, y + h / 2);
+      }
+
+      const showBadges = document.getElementById('chkBadges')?.checked !== false;
+      const showRoleSub = document.getElementById('chkRoleSub')?.checked !== false;
+      if (showBadges) {
+        const bText = vsBadge || (c.isHost ? 'HOST' : 'GUEST');
+        const bBg = vsBadge === 'B' ? '#dc2626' : (c.isHost || vsBadge === 'A' ? '#2563eb' : '#059669');
+        drawRoundedRectPath(ctx, x + 10, y + 10, Math.max(48, bText.length * 10 + 18), 22, 5);
+        ctx.fillStyle = bBg;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bText, x + 10 + Math.max(48, bText.length * 10 + 18) / 2, y + 21);
+      }
+
+      // Lower-third bar
+      const ltH = showRoleSub ? 44 : 28;
+      const ltY = y + h - ltH - 10;
+      ctx.font = `700 17px Inter, "Noto Sans Devanagari", sans-serif`;
+      const nameW = ctx.measureText(c.name || '').width;
+      ctx.font = `600 12px Inter, "Noto Sans Devanagari", sans-serif`;
+      const roleW = showRoleSub ? ctx.measureText(c.role || '').width : 0;
+      const boxW = Math.min(w - 46, Math.max(120, Math.max(nameW, roleW) + 26));
+
+      ctx.fillStyle = 'rgba(7,9,15,0.86)';
+      ctx.fillRect(x + 10, ltY, boxW, ltH);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(x + 10, ltY, 4, ltH);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 17px Inter, "Noto Sans Devanagari", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(c.name || '', x + 22, showRoleSub ? ltY + 15 : ltY + ltH / 2, boxW - 18);
+
+      if (showRoleSub) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `500 12px Inter, "Noto Sans Devanagari", sans-serif`;
+        ctx.fillText(c.role || '', x + 22, ltY + 33, boxW - 18);
+      }
+
+      // Mic active/muted indicator bottom-right
+      if (!c.mic) {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('MUTED', x + w - 12, y + h - 22);
+      }
+      ctx.restore();
+
+      // Tile border / Speaking ring
+      ctx.save();
+      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      ctx.strokeStyle = c.mic ? (getComputedStyle(document.documentElement).getPropertyValue('--ring-color').trim() || '#10b981') : 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = c.mic ? 4 : 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSlideBoxOnCanvas(ctx, x, y, w, h) {
+      ctx.save();
+      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      ctx.fillStyle = '#050811';
+      ctx.fill();
+      ctx.clip();
+
+      if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
+        const sv = getCanvasVideoForStream('guest_screen', app.guestSharedScreen);
+        if (sv) {
+          drawMediaContain(ctx, sv, x, y, w, h);
+          ctx.restore();
+          return;
+        }
+      }
+
+      const s = app.slides[app.slideIdx] || app.slides[0];
+      if (s && s.imgUrl) {
+        const img = getCachedSlideImage(s.imgUrl);
+        if (img) {
+          drawMediaContain(ctx, img, x, y, w, h);
+          ctx.restore();
+          return;
+        }
+      }
+
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, '#0e172a');
+      grad.addColorStop(0.55, '#0b101d');
+      grad.addColorStop(1, '#060911');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      if (s) {
+        ctx.fillStyle = '#60a5fa';
+        ctx.font = '700 14px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(s.tag || 'PRESENTATION', x + 28, y + 24, w - 56);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 32px Inter, "Noto Sans Devanagari", sans-serif';
+        const titleLines = wrapCanvasLines(ctx, s.title || '', w - 56, 3);
+        let cy = y + h * 0.32;
+        titleLines.forEach(line => {
+          ctx.fillText(line, x + 28, cy);
+          cy += 40;
+        });
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = '600 20px Inter, "Noto Sans Devanagari", sans-serif';
+        const subText = s.sub || (Array.isArray(s.points) ? s.points.join(' • ') : '');
+        const subLines = wrapCanvasLines(ctx, subText, w - 56, 3);
+        subLines.forEach(line => {
+          ctx.fillText(line, x + 28, cy + 6);
+          cy += 28;
+        });
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText('TheHistoFy Presentation Deck', x + 28, y + h - 32);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${app.slideIdx + 1} / ${app.slides.length}`, x + w - 28, y + h - 32);
+      }
+      ctx.restore();
+
+      ctx.save();
+      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      ctx.strokeStyle = 'rgba(148,163,184,0.3)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawVsEmblemOnCanvas(ctx, cx, cy, style) {
+      ctx.save();
+      if (style === 'diamond') {
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#2563eb';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.fillRect(-32, -32, 64, 64);
+        ctx.strokeRect(-32, -32, 64, 64);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', 0, 0);
+      } else if (style === 'cyber') {
+        drawRoundedRectPath(ctx, cx - 36, cy - 36, 72, 72, 10);
+        ctx.fillStyle = '#030712';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = '#10b981';
+        ctx.font = '900 26px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', cx, cy);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+        const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, 38);
+        if (style === 'fire') {
+          g.addColorStop(0, '#f59e0b');
+          g.addColorStop(1, '#dc2626');
+        } else if (style === 'shield') {
+          g.addColorStop(0, '#1e293b');
+          g.addColorStop(1, '#090d16');
+        } else {
+          g.addColorStop(0, '#ef4444');
+          g.addColorStop(1, '#991b1b');
+        }
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = style === 'shield' ? '#f59e0b' : '#fef08a';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = style === 'shield' ? '#fbbf24' : '#ffffff';
+        ctx.font = 'italic 900 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', cx, cy);
+      }
+      ctx.restore();
+    }
+
+    function drawOverlayOnCanvas(ctx, W, yTop, H_avail) {
+      if (!app.activeOverlay) return 0;
+      const cs = getComputedStyle(document.documentElement);
+      const hlBg = cs.getPropertyValue('--hl-bg').trim() || '#0c111e';
+      const hlAccent = cs.getPropertyValue('--hl-accent').trim() || '#2563eb';
+      const hlText = cs.getPropertyValue('--hl-text').trim() || '#ffffff';
+
+      if (app.activeOverlay.type === 'citation') {
+        const citBg = cs.getPropertyValue('--cit-bg').trim() || '#0b1120';
+        const citAccent = cs.getPropertyValue('--cit-accent').trim() || '#f59e0b';
+        const citText = cs.getPropertyValue('--cit-text').trim() || '#ffffff';
+        const boxH = 92;
+        const boxW = Math.round((W - 48) * 0.96);
+        const x = Math.round((W - boxW) / 2);
+        const y = yTop - boxH;
+
+        ctx.save();
+        drawRoundedRectPath(ctx, x, y, boxW, boxH, 10);
+        ctx.fillStyle = citBg;
+        ctx.fill();
+        ctx.strokeStyle = citAccent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = citAccent;
+        ctx.fillRect(x, y, 7, boxH);
+
+        drawRoundedRectPath(ctx, x + 20, y + 10, 145, 22, 4);
+        ctx.fillStyle = citAccent;
+        ctx.fill();
+        ctx.fillStyle = '#000000';
+        ctx.font = '900 12px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(app.activeOverlay.badge || 'SOURCE', x + 92, y + 21, 138);
+
+        ctx.fillStyle = citText;
+        ctx.globalAlpha = 0.8;
+        ctx.font = '600 13px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(app.activeOverlay.source || '', x + boxW - 18, y + 21, boxW - 200);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = citText;
+        ctx.font = '700 18px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.textAlign = 'left';
+        const lines = wrapCanvasLines(ctx, `"${app.activeOverlay.quote || ''}"`, boxW - 44, 2);
+        lines.forEach((ln, idx) => ctx.fillText(ln, x + 20, y + 48 + idx * 24));
+        ctx.restore();
+        return boxH + 10;
+      }
+
+      if (app.activeOverlay.type === 'comment') {
+        const c = app.chat.find(x => x.id === app.activeOverlay.id);
+        if (!c) return 0;
+        const boxH = 74;
+        const boxW = app.hlAlign === 'full' ? (W - 48) : Math.round((W - 48) * 0.78);
+        const x = app.hlAlign === 'center' ? Math.round((W - boxW) / 2) : (app.hlAlign === 'right' ? W - 24 - boxW : 24);
+        const y = yTop - boxH;
+
+        ctx.save();
+        drawRoundedRectPath(ctx, x, y, boxW, boxH, 10);
+        ctx.fillStyle = hlBg;
+        ctx.fill();
+        ctx.fillStyle = hlAccent;
+        ctx.fillRect(x, y, 7, boxH);
+
+        ctx.beginPath();
+        ctx.arc(x + 40, y + boxH / 2, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((c.author || 'V').slice(0, 2).toUpperCase(), x + 40, y + boxH / 2);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 14px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(c.author || '', x + 74, y + 22);
+        if (c.isSc && c.amount) {
+          const aw = ctx.measureText(c.author || '').width;
+          drawRoundedRectPath(ctx, x + 84 + aw, y + 12, 66, 20, 4);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.font = '900 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(c.amount, x + 117 + aw, y + 22);
+        }
+
+        ctx.fillStyle = hlText;
+        ctx.font = '700 19px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(c.text || '', x + 74, y + 50, boxW - 92);
+        ctx.restore();
+        return boxH + 10;
+      }
+
+      if (app.activeOverlay.type === 'banner') {
+        const boxH = 56;
+        const boxW = app.hlAlign === 'full' ? (W - 48) : Math.round((W - 48) * 0.78);
+        const x = app.hlAlign === 'center' ? Math.round((W - boxW) / 2) : (app.hlAlign === 'right' ? W - 24 - boxW : 24);
+        const y = yTop - boxH;
+
+        ctx.save();
+        drawRoundedRectPath(ctx, x, y, boxW, boxH, 10);
+        ctx.fillStyle = hlBg;
+        ctx.fill();
+        ctx.fillStyle = hlAccent;
+        ctx.fillRect(x, y, 7, boxH);
+        ctx.fillStyle = hlText;
+        ctx.font = '800 20px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(app.activeOverlay.text || '', x + 22, y + boxH / 2, boxW - 40);
+        ctx.restore();
+        return boxH + 10;
+      }
+      return 0;
+    }
+
     function drawProgramCanvasFrame() {
       const cvs = document.getElementById('programCanvas');
       if (!cvs) return;
       const ctx = cvs.getContext('2d');
       const W = cvs.width, H = cvs.height;
 
-      const grad = ctx.createRadialGradient(W * 0.8, 0, 50, W * 0.5, H * 0.5, W);
-      grad.addColorStop(0, '#182135');
-      grad.addColorStop(1, '#070a11');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      // 1. Background (Custom Stage BG or default radial gradient)
+      if (canvasAssets.bgImg && canvasAssets.bgImg.complete && canvasAssets.bgImg.naturalWidth > 0) {
+        drawMediaCover(ctx, canvasAssets.bgImg, 0, 0, W, H);
+      } else {
+        const grad = ctx.createRadialGradient(W * 0.8, 0, 50, W * 0.5, H * 0.5, W);
+        grad.addColorStop(0, '#182135');
+        grad.addColorStop(1, '#070a11');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
 
+      const bottomBrandH = 26;
+      const tickerH = 34;
+      const dockBottomY = H - bottomBrandH - tickerH - 8;
+
+      // 2. Measure Overlay Dock height for Zero-Stretch Smart Push-Up
+      let overlayUsedH = 0;
+      if (app.activeOverlay && app.smartPushUp) {
+        overlayUsedH = app.activeOverlay.type === 'citation' ? 102 : (app.activeOverlay.type === 'comment' ? 84 : 66);
+      }
+
+      // 3. Video Zone Bounds
+      const padX = 24;
+      const topY = 48;
+      const botY = dockBottomY - overlayUsedH;
+      const zoneW = W - padX * 2;
+      const zoneH = Math.max(120, botY - topY);
       const onStage = app.callers.filter(c => c.onStage);
-      const cols = onStage.length <= 1 ? 1 : 2;
-      const rows = Math.max(1, Math.ceil(onStage.length / cols));
-      const pad = 28, topM = 46, botM = 74;
-      const cellW = (W - pad * (cols + 1)) / cols;
-      const cellH = (H - topM - botM - pad * (rows - 1)) / rows;
+      const ratio = getShapeRatio();
 
-      onStage.forEach((c, idx) => {
-        const r = Math.floor(idx / cols), col = idx % cols;
-        const x = pad + col * (cellW + pad);
-        const y = topM + r * (cellH + pad);
-        ctx.fillStyle = '#0e121e';
-        ctx.fillRect(x, y, cellW, cellH);
-        ctx.strokeStyle = c.mic ? '#10b981' : '#334155';
-        ctx.lineWidth = c.mic ? 4 : 2;
-        ctx.strokeRect(x, y, cellW, cellH);
+      // 4. Layout Compositing
+      if (onStage.length) {
+        if (app.spotlightId) {
+          const sp = onStage.find(c => c.id === app.spotlightId) || onStage[0];
+          let tw = Math.min(zoneW, zoneH * ratio);
+          let th = tw / ratio;
+          drawCallerTileOnCanvas(ctx, sp, padX + (zoneW - tw) / 2, topY + (zoneH - th) / 2, tw, th);
+        } else if (app.layout === 'edit') {
+          const sorted = [...onStage].sort((a, b) => (a.box?.z || 2) - (b.box?.z || 2));
+          sorted.forEach(c => {
+            const bx = padX + ((c.box?.x || 4) / 100) * zoneW;
+            const by = topY + ((c.box?.y || 8) / 100) * zoneH;
+            const bw = ((c.box?.w || 44) / 100) * zoneW;
+            const bh = ((c.box?.h || 42) / 100) * zoneH;
+            drawCallerTileOnCanvas(ctx, c, bx, by, bw, bh);
+          });
+        } else if (app.layout === 'vs' && onStage.length >= 2) {
+          const sq = Math.min(zoneH, (zoneW - 16) / 2);
+          const totalW = sq * 2 + 16;
+          const sx = padX + (zoneW - totalW) / 2;
+          const sy = topY + (zoneH - sq) / 2;
+          drawCallerTileOnCanvas(ctx, onStage[0], sx, sy, sq, sq, 'A');
+          drawCallerTileOnCanvas(ctx, onStage[1], sx + sq + 16, sy, sq, sq, 'B');
+          drawVsEmblemOnCanvas(ctx, padX + zoneW / 2, sy + sq / 2, app.vsStyle);
+        } else if (app.layout === 'ppt') {
+          const splitFrac = (app.pptSplit || 72) / 100;
+          const slideW = Math.round((zoneW - 14) * splitFrac);
+          const colW = zoneW - 14 - slideW;
+          drawSlideBoxOnCanvas(ctx, padX, topY, slideW, zoneH);
 
-        ctx.beginPath();
-        ctx.arc(x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) * 0.18, 0, Math.PI * 2);
-        ctx.fillStyle = c.isHost ? '#2563eb' : '#059669';
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 34px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(c.initials, x + cellW / 2, y + cellH / 2);
+          const others = onStage.slice(0, 4);
+          const gap = 8;
+          const maxCellH = (zoneH - gap * (others.length - 1)) / others.length;
+          others.forEach((c, i) => {
+            let tw = Math.min(colW, maxCellH * ratio);
+            let th = tw / ratio;
+            const tx = padX + slideW + 14 + (colW - tw) / 2;
+            const ty = topY + i * (maxCellH + gap) + (maxCellH - th) / 2;
+            drawCallerTileOnCanvas(ctx, c, tx, ty, tw, th);
+          });
+        } else if (app.layout === 'ppt_strip') {
+          const stripH = Math.round(zoneH * 0.24);
+          const slideH = zoneH - stripH - 12;
+          drawSlideBoxOnCanvas(ctx, padX, topY, zoneW, slideH);
 
-        ctx.fillStyle = 'rgba(7,9,15,0.88)';
-        ctx.fillRect(x + 12, y + cellH - 46, 220, 34);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 18px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(c.name, x + 22, y + cellH - 28);
-      });
+          const gap = 12;
+          const maxPerW = (zoneW - gap * (onStage.length - 1)) / onStage.length;
+          let tw = Math.min(maxPerW, stripH * ratio);
+          let th = tw / ratio;
+          const rowW = onStage.length * tw + (onStage.length - 1) * gap;
+          const rx = padX + (zoneW - rowW) / 2;
+          const ry = topY + slideH + 12 + (stripH - th) / 2;
+          onStage.forEach((c, i) => {
+            drawCallerTileOnCanvas(ctx, c, rx + i * (tw + gap), ry, tw, th);
+          });
+        } else {
+          const list = app.layout === 'duo' ? onStage.slice(0, 2) : (app.layout === 'solo' ? [onStage[0]] : onStage);
+          const n = list.length;
+          const gap = 16;
+          let best = { w: 0, h: 0, cols: 1 };
+          for (let cols = 1; cols <= Math.min(n, 3); cols++) {
+            const rows = Math.ceil(n / cols);
+            const maxW = (zoneW - (cols - 1) * gap) / cols;
+            const maxH = (zoneH - (rows - 1) * gap) / rows;
+            const tw = Math.min(maxW, maxH * ratio);
+            const th = tw / ratio;
+            if (tw * th > best.w * best.h) best = { w: tw, h: th, cols };
+          }
+          const rows = Math.ceil(n / best.cols);
+          const totalH = rows * best.h + (rows - 1) * gap;
+          const startY = topY + (zoneH - totalH) / 2;
+          list.forEach((c, idx) => {
+            const r = Math.floor(idx / best.cols);
+            const col = idx % best.cols;
+            const itemsInRow = r === rows - 1 ? (n - r * best.cols) : best.cols;
+            const rowW = itemsInRow * best.w + (itemsInRow - 1) * gap;
+            const startX = padX + (zoneW - rowW) / 2;
+            drawCallerTileOnCanvas(ctx, c, startX + col * (best.w + gap), startY + r * (best.h + gap), best.w, best.h);
+          });
+        }
+      }
 
-      // Top Logo Pill
+      // 5. Render Active Overlay (Comment / Banner / Citation Card)
+      drawOverlayOnCanvas(ctx, W, dockBottomY, dockBottomY - topY);
+
+      // 6. Custom PNG Overlay Frame
+      if (canvasAssets.overlayImg && canvasAssets.overlayImg.complete && canvasAssets.overlayImg.naturalWidth > 0) {
+        ctx.drawImage(canvasAssets.overlayImg, 0, 0, W, H);
+      }
+
+      // 7. Top-Left Logo Pill
+      const logoText = document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE';
+      ctx.font = '800 13px Inter, sans-serif';
+      const logoW = Math.max(150, ctx.measureText(logoText).width + 44);
+      drawRoundedRectPath(ctx, 18, 12, logoW, 26, 6);
       ctx.fillStyle = 'rgba(8,10,16,0.88)';
-      ctx.fillRect(16, 12, 165, 24);
+      ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(28, 24, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(32, 25, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px Inter, sans-serif';
-      ctx.fillText('THEHISTOFY LIVE', 40, 24);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(logoText, 44, 25);
 
-      // Bottom Ticker
+      // VS Turn Timer Top-Right (if active)
+      if (app.vsTimer && app.vsTimer.active) {
+        const tmTxt = `${document.getElementById('txtVsActiveSide')?.innerText || 'SIDE A'}  ${document.getElementById('txtVsClock')?.innerText || '02:00'}`;
+        drawRoundedRectPath(ctx, W - 158, 12, 140, 26, 6);
+        ctx.fillStyle = 'rgba(8,10,16,0.92)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245,158,11,0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '800 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(tmTxt, W - 88, 25);
+      }
+
+      // 8. Bottom UPI / Branding Bar
+      const stripY = H - tickerH - bottomBrandH;
+      ctx.fillStyle = 'rgba(0,0,0,0.95)';
+      ctx.fillRect(0, stripY, W, bottomBrandH);
+      ctx.font = '700 13px Inter, "Noto Sans Devanagari", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#e4e4e7';
+      ctx.textAlign = 'left';
+      ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'TheHistoFy', 18, stripY + bottomBrandH / 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.textAlign = 'center';
+      ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thehistofy.com', W / 2, stripY + bottomBrandH / 2);
+      ctx.fillStyle = '#fcd34d';
+      ctx.textAlign = 'right';
+      ctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', W - 18, stripY + bottomBrandH / 2);
+
+      // 9. Animated LIVE WIRE Ticker
+      const tkY = H - tickerH;
       ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(0, H - 34, W, 34);
+      ctx.fillRect(0, tkY, W, tickerH);
+
+      const rawTicker = document.getElementById('tickerTextInp')?.value || 'TheHistoFy Studio Pro';
+      ctx.font = '700 16px Inter, "Noto Sans Devanagari", sans-serif';
+      const loopChunk = rawTicker + '   •   ';
+      const chunkW = Math.max(200, ctx.measureText(loopChunk).width);
+      const speedPxPerSec = 90;
+      const offset = ((performance.now() / 1000) * speedPxPerSec) % chunkW;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(112, tkY, W - 120, tickerH);
+      ctx.clip();
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 15px Inter, sans-serif';
-      ctx.fillText('LIVE WIRE  •  TheHistoFy Studio Pro', 18, H - 17);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let tx = 114 - offset; tx < W; tx += chunkW) {
+        ctx.fillText(loopChunk, tx, tkY + tickerH / 2);
+      }
+      ctx.restore();
+
+      drawRoundedRectPath(ctx, 10, tkY + 5, 92, tickerH - 10, 4);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.fillStyle = '#f87171';
+      ctx.font = '900 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LIVE WIRE', 56, tkY + tickerH / 2);
     }
 
-    setInterval(drawProgramCanvasFrame, 250);
+    let canvasTickCounter = 0;
+    setInterval(() => {
+      canvasTickCounter++;
+      const monitorOpen = !document.getElementById('monitorModal')?.classList.contains('hidden');
+      const highFps = app.isRec || app.isLive || monitorOpen;
+      if (highFps || canvasTickCounter % 7 === 0) {
+        drawProgramCanvasFrame();
+      }
+    }, 33);
 
-    function toggleLocalRec() {
+    function getSupportedWebmMimeType() {
+      const candidates = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      for (const m of candidates) {
+        if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+          return m;
+        }
+      }
+      return 'video/webm';
+    }
+
+    function getProgramCompositeStream(fps = 30) {
+      drawProgramCanvasFrame();
+      const cvs = document.getElementById('programCanvas');
+      const videoStream = cvs.captureStream(fps);
+      const mx = ensureAudioMixer();
+      const tracks = [...videoStream.getVideoTracks()];
+      if (mx && mx.dest && mx.dest.stream) {
+        tracks.push(...mx.dest.stream.getAudioTracks());
+      }
+      return new MediaStream(tracks);
+    }
+
+    async function toggleLocalRec() {
       const btn = document.getElementById('btnRecHeader');
       if (!app.isRec) {
         try {
-          const cvs = document.getElementById('programCanvas');
-          const stream = cvs.captureStream(30);
+          if (app.hostMic && !app.hostAudioStream) {
+            await ensureHostAudioStream();
+          }
+          const stream = getProgramCompositeStream(30);
           app.recChunks = [];
-          app.mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-          app.mediaRecorder.ondataavailable = e => { if (e.data.size) app.recChunks.push(e.data); };
+          const mimeType = getSupportedWebmMimeType();
+          app.mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3500000 });
+          app.mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) app.recChunks.push(e.data); };
           app.mediaRecorder.onstop = () => {
             const blob = new Blob(app.recChunks, { type: 'video/webm' });
             const url = URL.createObjectURL(blob);
@@ -2092,12 +2810,12 @@
             });
             renderRecordingsList();
           };
-          app.mediaRecorder.start();
+          app.mediaRecorder.start(1000);
           app.isRec = true;
           btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
         } catch (e) {}
       } else {
-        if (app.mediaRecorder) app.mediaRecorder.stop();
+        if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop();
         app.isRec = false;
         btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
       }
@@ -2171,6 +2889,7 @@
       try {
         app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         app.hostAudioStream.getAudioTracks().forEach(t => { t.enabled = app.hostMic; });
+        syncHostAudioToMixer();
         await syncHostTracksToAllPeers();
         return app.hostAudioStream;
       } catch (e) {
@@ -2243,16 +2962,24 @@
     function uploadStageBg(ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
+      const objUrl = URL.createObjectURL(f);
       const el = document.getElementById('stageCustomBg');
-      el.style.backgroundImage = `url('${URL.createObjectURL(f)}')`;
+      el.style.backgroundImage = `url('${objUrl}')`;
       el.style.display = 'block';
+      const img = new Image();
+      img.onload = () => { canvasAssets.bgImg = img; drawProgramCanvasFrame(); };
+      img.src = objUrl;
     }
     function uploadStageOverlay(ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
+      const objUrl = URL.createObjectURL(f);
       const el = document.getElementById('stageCustomOverlay');
-      el.style.backgroundImage = `url('${URL.createObjectURL(f)}')`;
+      el.style.backgroundImage = `url('${objUrl}')`;
       el.style.display = 'block';
+      const img = new Image();
+      img.onload = () => { canvasAssets.overlayImg = img; drawProgramCanvasFrame(); };
+      img.src = objUrl;
     }
     function saveHostNotes(v) { try { localStorage.setItem('histofy_host_notes', v); } catch (e) {} }
     function connectYtChatApi() { closeModal('ytSyncModal'); }
@@ -2318,6 +3045,7 @@
         app.guestSharedScreen = null;
         app.guestSharedScreenOwner = null;
       }
+      if (typeof syncMixerGains === 'function') syncMixerGains();
     }
 
     async function createHostPeerForGuest(guestId) {
