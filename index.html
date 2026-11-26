@@ -296,6 +296,18 @@
         <!-- Chat UI is dynamically mounted here on mobile, or in right sidebar on desktop -->
       </div>
 
+      <!-- GUEST LIVE DEBATE POLL BAR (Shown when Host starts Live Poll) -->
+      <div id="guestPollBar" class="hidden shrink-0 bg-[#0d1324] border-t border-sky-500/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
+        <div class="min-w-0 flex-1">
+          <div class="text-[9px] font-bold text-sky-400 uppercase tracking-wider">🔴 LIVE DEBATE POLL • <span id="gPollTot">0 Votes</span></div>
+          <div id="gPollQ" class="text-[11px] font-bold text-white truncate">Live Poll</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="castGuestPollVote('A')" class="px-2.5 py-1 rounded-lg bg-sky-700/80 hover:bg-sky-600 text-white text-[10px] font-bold border border-sky-400/40"><span id="gPollOptA">1. A</span> (<span id="gPollPctA">0%</span>)</button>
+          <button onclick="castGuestPollVote('B')" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[10px] font-bold border border-rose-400/40"><span id="gPollOptB">2. B</span> (<span id="gPollPctB">0%</span>)</button>
+        </div>
+      </div>
+
       <!-- 4. BOTTOM THUMB-FRIENDLY CONTROL BAR -->
       <footer class="h-[64px] shrink-0 bg-[#12131a] border-t border-zinc-800 px-1.5 sm:px-4 flex items-center justify-around sm:justify-center gap-1 sm:gap-3 z-20 overflow-x-auto">
         
@@ -594,6 +606,7 @@
               if (state.step >= 2) announceGuestToHost();
             });
             state.socket.on('studio:signal', data => handleHostSignal(data));
+            state.socket.on('poll:update', p => renderGuestPollBar(p));
           }
         };
         if (typeof window.io === 'function') {
@@ -721,6 +734,35 @@
         } else {
           state.pendingIce.push(msg.candidate);
         }
+      }
+    }
+
+    function renderGuestPollBar(p) {
+      const bar = document.getElementById('guestPollBar');
+      if (!bar) return;
+      if (!p || !p.visible) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      const tot = Number(p.votesA || 0) + Number(p.votesB || 0);
+      const pctA = tot > 0 ? Math.round((p.votesA / tot) * 100) : 0;
+      const pctB = tot > 0 ? (100 - pctA) : 0;
+      document.getElementById('gPollTot').innerText = `${tot} Real Votes`;
+      document.getElementById('gPollQ').innerText = p.question || 'Live Poll';
+      document.getElementById('gPollOptA').innerText = '1. ' + (p.optA || 'A');
+      document.getElementById('gPollOptB').innerText = '2. ' + (p.optB || 'B');
+      document.getElementById('gPollPctA').innerText = pctA + '%';
+      document.getElementById('gPollPctB').innerText = pctB + '%';
+    }
+
+    function castGuestPollVote(side) {
+      if (state.socket && state.socket.connected) {
+        state.socket.emit('poll:cast', {
+          roomId: state.roomId,
+          voterId: 'guest_' + (state.guestId || 'anon'),
+          name: state.name || 'Guest',
+          side,
+          source: 'guest'
+        });
+        showToast('Vote submitted!');
       }
     }
 

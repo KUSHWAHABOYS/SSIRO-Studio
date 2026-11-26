@@ -149,10 +149,68 @@ function getOrCreateRoom(roomId) {
       flaggedGpsEmails: [],
       guests: new Map(),
       liveChatId: null,
-      nextPageToken: null
+      nextPageToken: null,
+      poll: {
+        visible: false,
+        question: 'क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?',
+        optA: 'हाँ, बिल्कुल',
+        optB: 'और शोध ज़रूरी',
+        votesA: 0,
+        votesB: 0,
+        chatVotes: 0,
+        webVotes: 0,
+        voters: new Map(),
+        lastVoterText: ''
+      }
     });
   }
   return rooms.get(roomId);
+}
+
+function serializeRoomPoll(room) {
+  const p = room.poll;
+  return {
+    visible: Boolean(p.visible),
+    question: p.question,
+    optA: p.optA,
+    optB: p.optB,
+    votesA: p.votesA,
+    votesB: p.votesB,
+    chatVotes: p.chatVotes,
+    webVotes: p.webVotes,
+    total: p.votesA + p.votesB,
+    lastVoterText: p.lastVoterText || ''
+  };
+}
+
+function castRoomVote(room, voterKey, side, source, voterName) {
+  if (!room || !room.poll) return { changed: false };
+  const cleanSide = String(side || '').toUpperCase();
+  if (cleanSide !== 'A' && cleanSide !== 'B') return { changed: false };
+  const p = room.poll;
+  const key = String(voterKey || ('anon_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
+  const existing = p.voters.get(key);
+  if (existing && existing.side === cleanSide) {
+    return { changed: false, state: serializeRoomPoll(room) };
+  }
+  const cleanName = String(voterName || 'Viewer').trim().slice(0, 28) || 'Viewer';
+  const cleanSource = source === 'yt' ? 'yt' : (source === 'guest' ? 'guest' : 'web');
+  p.voters.set(key, { side: cleanSide, source: cleanSource, name: cleanName });
+
+  let a = 0, b = 0, chatV = 0, webV = 0;
+  for (const v of p.voters.values()) {
+    if (v.side === 'A') a++;
+    else if (v.side === 'B') b++;
+    if (v.source === 'yt') chatV++;
+    else webV++;
+  }
+  p.votesA = a;
+  p.votesB = b;
+  p.chatVotes = chatV;
+  p.webVotes = webV;
+  const srcTag = cleanSource === 'yt' ? 'YouTube Chat' : (cleanSource === 'guest' ? 'Guest' : 'Web Link');
+  p.lastVoterText = `${cleanName} (${srcTag}) → ${cleanSide === 'A' ? p.optA : p.optB}`;
+  return { changed: true, state: serializeRoomPoll(room) };
 }
 
 function extractClientIp(socketOrReq) {
@@ -772,6 +830,122 @@ app.get('/join/:roomId', (req, res) => {
   res.redirect(`/index.html?room=${roomId}&server=${serverOrigin}`);
 });
 
+app.get('/api/poll/:roomId', (req, res) => {
+  const rid = String(req.params.roomId || 'room-histofy-01');
+  const room = getOrCreateRoom(rid);
+  res.json({ ok: true, poll: serializeRoomPoll(room) });
+});
+
+app.post('/api/poll/vote', (req, res) => {
+  const { roomId, voterId, name, side } = req.body || {};
+  const rid = String(roomId || 'room-histofy-01');
+  const room = getOrCreateRoom(rid);
+  const ip = extractClientIp(req);
+  const key = String(voterId || ('web_' + ip)).slice(0, 80);
+  const resVote = castRoomVote(room, key, side, 'web', name || 'Audience');
+  if (resVote.changed) {
+    io.to(rid).emit('poll:update', resVote.state);
+  }
+  res.json({ ok: true, poll: resVote.state || serializeRoomPoll(room) });
+});
+
+app.get('/vote/:roomId', (req, res) => {
+  const rid = String(req.params.roomId || 'room-histofy-01').replace(/[^a-zA-Z0-9_-]/g, '');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(`<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TheHistoFy Live Audience Poll</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif; background: #070a12; color: #f8fafc; min-height: 100dvh; }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-[#101522] border border-slate-700/70 rounded-2xl p-5 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+        <span class="text-xs font-bold tracking-wider text-sky-400">THEHISTOFY LIVE POLL</span>
+      </div>
+      <span id="txtTotalVotes" class="text-xs font-mono text-emerald-400 font-bold">0 Votes</span>
+    </div>
+    <h1 id="txtPollQuestion" class="text-base sm:text-lg font-bold leading-snug text-white">पोल लोड हो रहा है...</h1>
+    <input id="inpVoterName" type="text" placeholder="आपका नाम (वैकल्पिक)" class="w-full bg-[#090c16] border border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-sky-500" />
+    <div class="space-y-2.5">
+      <button id="btnVoteA" onclick="sendVote('A')" class="w-full text-left p-3.5 rounded-xl bg-[#0b1324] hover:bg-[#111d36] border border-sky-500/40 transition active:scale-[0.99] space-y-1.5">
+        <div class="flex justify-between items-center font-bold text-sm">
+          <span id="lblOptA">Option A</span>
+          <span id="pctOptA" class="text-sky-400">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barOptA" class="h-full bg-sky-500 transition-all duration-300" style="width:0%"></div></div>
+      </button>
+      <button id="btnVoteB" onclick="sendVote('B')" class="w-full text-left p-3.5 rounded-xl bg-[#0b1324] hover:bg-[#111d36] border border-rose-500/40 transition active:scale-[0.99] space-y-1.5">
+        <div class="flex justify-between items-center font-bold text-sm">
+          <span id="lblOptB">Option B</span>
+          <span id="pctOptB" class="text-rose-400">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barOptB" class="h-full bg-rose-500 transition-all duration-300" style="width:0%"></div></div>
+      </button>
+    </div>
+    <div id="txtVoteStatus" class="text-xs text-center text-emerald-400 min-h-[18px]">अपना वोट चुनने के लिए ऊपर टैप करें</div>
+  </div>
+  <script>
+    const roomId = ${JSON.stringify(rid)};
+    let voterId = '';
+    try {
+      voterId = localStorage.getItem('histofy_voter_id') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+      localStorage.setItem('histofy_voter_id', voterId);
+    } catch (e) { voterId = 'v_' + Math.random().toString(36).slice(2, 8); }
+    let mySide = '';
+    try { mySide = localStorage.getItem('histofy_voted_' + roomId) || ''; } catch (e) {}
+
+    function renderPoll(p) {
+      if (!p) return;
+      document.getElementById('txtPollQuestion').innerText = p.question || 'Live Poll';
+      document.getElementById('lblOptA').innerText = '1️⃣ ' + (p.optA || 'Option A');
+      document.getElementById('lblOptB').innerText = '2️⃣ ' + (p.optB || 'Option B');
+      const tot = p.votesA + p.votesB;
+      const pctA = tot > 0 ? Math.round((p.votesA / tot) * 100) : 0;
+      const pctB = tot > 0 ? (100 - pctA) : 0;
+      document.getElementById('pctOptA').innerText = pctA + '% (' + p.votesA + ')';
+      document.getElementById('pctOptB').innerText = pctB + '% (' + p.votesB + ')';
+      document.getElementById('barOptA').style.width = pctA + '%';
+      document.getElementById('barOptB').style.width = pctB + '%';
+      document.getElementById('txtTotalVotes').innerText = tot + ' Real Votes';
+      document.getElementById('btnVoteA').style.borderColor = mySide === 'A' ? '#38bdf8' : 'rgba(56,189,248,0.35)';
+      document.getElementById('btnVoteB').style.borderColor = mySide === 'B' ? '#fb7185' : 'rgba(244,63,94,0.35)';
+    }
+
+    async function sendVote(side) {
+      const name = document.getElementById('inpVoterName').value.trim() || 'Viewer';
+      mySide = side;
+      try { localStorage.setItem('histofy_voted_' + roomId, side); } catch (e) {}
+      const r = await fetch('/api/poll/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, voterId, name, side })
+      });
+      const d = await r.json();
+      if (d && d.poll) renderPoll(d.poll);
+      document.getElementById('txtVoteStatus').innerText = '✅ आपका वोट दर्ज हो गया है!';
+    }
+
+    fetch('/api/poll/' + encodeURIComponent(roomId)).then(r => r.json()).then(d => d && renderPoll(d.poll));
+    if (typeof io === 'function') {
+      const sock = io({ transports: ['websocket', 'polling'] });
+      sock.on('connect', () => sock.emit('poll:subscribe', { roomId }));
+      sock.on('poll:update', p => renderPoll(p));
+    }
+  </script>
+</body>
+</html>`);
+});
+
 function extractYouTubeVideoId(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -890,6 +1064,19 @@ function startYtChatPoller(roomId) {
             roomId,
             comment: commentObj
           });
+
+          // Auto-parse Real YouTube Live Chat Poll Keywords (#1 / 1 / #A vs #2 / 2 / #B)
+          const rawTxt = String(commentObj.text || '').trim();
+          let ytSide = '';
+          if (/^(?:#|vote\s+)?(?:1|a)(?:\b|[\s.!]|$)/i.test(rawTxt)) ytSide = 'A';
+          else if (/^(?:#|vote\s+)?(?:2|b)(?:\b|[\s.!]|$)/i.test(rawTxt)) ytSide = 'B';
+          if (ytSide && room.poll && room.poll.visible) {
+            const vKey = 'yt_' + (author.channelId || author.displayName || msg.id);
+            const resVote = castRoomVote(room, vKey, ytSide, 'yt', author.displayName || 'YouTube Viewer');
+            if (resVote.changed) {
+              io.to(roomId).emit('poll:update', resVote.state);
+            }
+          }
         });
       }
     } catch (e) {}
@@ -1116,7 +1303,8 @@ io.on('connection', socket => {
     socket.emit('host:joined', {
       roomId: rid,
       socketId: socket.id,
-      existingGuests: Array.from(room.guests.values())
+      existingGuests: Array.from(room.guests.values()),
+      poll: serializeRoomPoll(room)
     });
     socket.to(rid).emit('studio:signal', { type: 'host:hello', from: 'host', roomId: rid });
     if (room.flaggedGpsEmails.length) {
@@ -1126,6 +1314,45 @@ io.on('connection', socket => {
         roomId: rid,
         emails: room.flaggedGpsEmails
       });
+    }
+  });
+
+  socket.on('poll:subscribe', ({ roomId } = {}) => {
+    const rid = roomId || 'room-histofy-01';
+    socket.join(rid);
+    const room = getOrCreateRoom(rid);
+    socket.emit('poll:update', serializeRoomPoll(room));
+  });
+
+  socket.on('poll:config', ({ roomId, visible, question, optA, optB } = {}) => {
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const room = getOrCreateRoom(rid);
+    if (typeof visible === 'boolean') room.poll.visible = visible;
+    if (typeof question === 'string' && question.trim()) room.poll.question = question.trim();
+    if (typeof optA === 'string' && optA.trim()) room.poll.optA = optA.trim();
+    if (typeof optB === 'string' && optB.trim()) room.poll.optB = optB.trim();
+    io.to(rid).emit('poll:update', serializeRoomPoll(room));
+  });
+
+  socket.on('poll:reset', ({ roomId } = {}) => {
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const room = getOrCreateRoom(rid);
+    room.poll.voters.clear();
+    room.poll.votesA = 0;
+    room.poll.votesB = 0;
+    room.poll.chatVotes = 0;
+    room.poll.webVotes = 0;
+    room.poll.lastVoterText = '';
+    io.to(rid).emit('poll:update', serializeRoomPoll(room));
+  });
+
+  socket.on('poll:cast', ({ roomId, voterId, name, side, source } = {}) => {
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const room = getOrCreateRoom(rid);
+    const key = voterId || ('sock_' + socket.id);
+    const resVote = castRoomVote(room, key, side, source || 'web', name || 'Participant');
+    if (resVote.changed) {
+      io.to(rid).emit('poll:update', resVote.state);
     }
   });
 
