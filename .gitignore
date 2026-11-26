@@ -2,6 +2,7 @@ node_modules/
 dist/
 recordings/
 memes/
+assets/
 .env
 *.log
 .DS_Store

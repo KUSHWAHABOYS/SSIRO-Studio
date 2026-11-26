@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800;900&family=Cinzel:wght@700;900&family=Teko:wght@500;600;700&family=Yatra+One&family=Rozha+One&family=Montserrat:wght@600;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Hind:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
@@ -21,8 +21,11 @@
       --text-muted: #94a3b8;
       --text-dim: #64748b;
       --brand-color: #2563eb;
-      --stage-font: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
-      --font-weight: 700;
+      --ui-font: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+      --stage-font: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif;
+      --hl-font: 'Hind', 'Noto Sans Devanagari', system-ui, sans-serif;
+      --ticker-font: 'Noto Sans Devanagari', 'Hind', system-ui, sans-serif;
+      --font-weight: 600;
       --font-style: normal;
       --fs-name: 8.5px;
       --fs-role: 6.5px;
@@ -37,7 +40,7 @@
       --cit-bg: #0b1120;
       --cit-accent: #f59e0b;
       --cit-text: #ffffff;
-      --cit-font: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+      --cit-font: 'Noto Serif Devanagari', 'Lora', serif;
       --cit-fs: 10.5px;
       --cit-w: 96%;
     }
@@ -55,8 +58,13 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
       background: var(--bg-base); color: var(--text-main);
-      font-family: var(--stage-font);
+      font-family: var(--ui-font);
     }
+    #broadcastStage { font-family: var(--stage-font); }
+    #stageBottomStrip, #stageTickerWrap { font-family: var(--ticker-font); }
+    .hide-stage-logo #stageLogoPill { display: none !important; }
+    .hide-brand-bar #stageBottomStrip { display: none !important; }
+    .hide-ticker #stageTickerWrap { display: none !important; }
 
     /* Scrollbars */
     ::-webkit-scrollbar { width: 4px; height: 4px; }
@@ -155,6 +163,7 @@
       animation: slideInSide 0.2s ease-out;
       border-radius: var(--hl-radius);
       color: var(--hl-text);
+      font-family: var(--hl-font);
       font-size: var(--fs-overlay);
       line-height: 1.25;
       max-width: 100%;
@@ -451,13 +460,63 @@
       box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7);
     }
 
-    /* Responsive Mobile Layout */
-    @media (max-width: 860px) {
+    /* Smooth Fluid Responsive Adaptation: Desktop, Tablet & Phone */
+    .sy-header, .sy-bottom-dock, .sy-layout-strip, .sy-backstage-tray, .sy-rail {
+      scrollbar-width: none;
+    }
+    .sy-header::-webkit-scrollbar, .sy-bottom-dock::-webkit-scrollbar, .sy-layout-strip::-webkit-scrollbar, .sy-backstage-tray::-webkit-scrollbar, .sy-rail::-webkit-scrollbar {
+      display: none;
+    }
+    @media (max-width: 1080px) {
+      .sy-right-wrap { width: clamp(265px, 34vw, 310px); }
+      .sy-header { overflow-x: auto; padding: 0 8px; gap: 6px; }
+      .sy-header > div { flex-shrink: 0; }
+      .sy-bottom-dock { overflow-x: auto; padding: 0 8px; gap: 6px; }
+      .sy-bottom-dock > div { flex-shrink: 0; }
+    }
+    @media (max-width: 768px) {
       .sy-body { flex-direction: column; }
-      .sy-left-col { flex: 0 0 auto; }
-      .stage-wrapper { padding: 4px 6px; max-height: 36dvh; }
-      .sy-right-wrap { width: 100%; flex: 1; min-height: 0; border-left: 0; border-top: 1px solid var(--border-subtle); }
-      .sy-header .hide-sm { display: none; }
+      .sy-left-col { flex: 0 0 auto; width: 100%; }
+      .stage-wrapper { flex: 0 0 auto; height: clamp(185px, 33dvh, 270px); padding: 4px 6px; }
+      .sy-header { height: 42px; padding: 0 6px; gap: 5px; }
+      .sy-header .hide-sm { display: none !important; }
+      #txtBroadcastTitle { max-width: 105px !important; font-size: 11px !important; }
+      .sy-layout-strip { padding: 3px 6px; gap: 4px; }
+      .sy-lay-btn { padding: 3px 6.5px; font-size: 9.5px; }
+      .sy-backstage-tray { padding: 4px 6px; gap: 5px; }
+      .bs-card { width: 78px; height: 62px; padding: 3px 4px; }
+      .sy-bottom-dock { height: 42px; padding: 0 6px; justify-content: flex-start; gap: 5px; }
+      .sy-bottom-dock > div:first-child { display: none; }
+      .sy-bottom-dock .hide-sm { display: none; }
+      .sy-right-wrap {
+        width: 100% !important; max-width: 100% !important;
+        flex: 1 1 0%; min-height: 0;
+        border-left: 0; border-top: 1px solid var(--border-subtle);
+        flex-direction: column;
+      }
+      .sy-drawer { flex: 1 1 0%; min-height: 0; padding: 8px; }
+      .sy-rail {
+        width: 100%; height: 46px; flex-shrink: 0;
+        border-left: 0; border-top: 1px solid var(--border-subtle);
+        flex-direction: row; align-items: center; justify-content: space-between;
+        padding: 3px 6px; gap: 4px; overflow-x: auto; overflow-y: hidden;
+      }
+      .rail-btn {
+        width: auto; min-width: 52px; height: 38px; flex-shrink: 0;
+        padding: 3px 6px; font-size: 8px;
+      }
+      #stagePollOverlay {
+        width: auto; max-width: 48%; top: 24px; left: 6px; padding: 4px 6px;
+      }
+      #stageMemeOverlay {
+        top: 24px; right: 6px; max-width: 44%; max-height: 55%;
+      }
+      #stageMemeOverlay img, #stageMemeOverlay video {
+        min-width: 64px; min-height: 48px; max-width: 135px; max-height: 88px;
+      }
+      .modal-box {
+        max-width: 96vw !important; max-height: 90dvh !important; overflow-y: auto; padding: 12px;
+      }
     }
   </style>
 </head>
@@ -478,29 +537,37 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1">
+        <button id="btnGlobalStopAudio" onclick="stopAllStudioAudio()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center gap-1" title="बैकग्राउंड म्यूज़िक, मीम ऑडियो और क्लिप तुरंत बंद करें">
+          <i class="fa-solid fa-volume-xmark text-[9.5px]"></i>
+          <span id="lblGlobalAudioState">Stop Sound</span>
+        </button>
+        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1">
           <i class="fa-solid fa-shield-halved text-[9px]"></i>
           <span id="txtDraftLabel">Draft</span>
         </button>
-        <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1">
+        <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1">
           <span id="recDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC
         </button>
-        <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1">
+        <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-bold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1">
           <i class="fa-solid fa-scissors text-[9px]"></i> Clip
         </button>
-        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1" title="कैसे इस्तेमाल करें (Setup Guide)">
+        <button onclick="openSettingsModal()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-emerald-300 flex items-center gap-1" title="पूरे सॉफ्टवेयर की मास्टर सेटिंग्स और फॉन्ट्स">
+          <i class="fa-solid fa-gear text-[10px]"></i>
+          <span class="hide-sm">सेटिंग्स</span>
+        </button>
+        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1" title="कैसे इस्तेमाल करें (Setup Guide)">
           <i class="fa-solid fa-circle-question text-[10px]"></i>
           <span class="hide-sm">गाइड</span>
         </button>
         <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px]" title="Toggle Dark/Light Theme">
           <i id="icoTheme" class="fa-solid fa-sun"></i>
         </button>
-        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1">
+        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1">
           <i class="fa-solid fa-tower-broadcast text-sky-400 text-[9px]"></i>
           <span>Dest</span>
           <span id="badgeActiveDestCount" class="px-1 rounded bg-blue-600/30 text-blue-400 font-mono text-[9px]">1</span>
         </button>
-        <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow">
+        <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-blue-600 hover:bg-blue-500 text-white shadow">
           Go Live (<span id="txtGoLiveCount">1</span>)
         </button>
       </div>
@@ -832,13 +899,19 @@
                 <div id="onlineMemeResultsList" class="space-y-1 max-h-32 overflow-y-auto"></div>
               </div>
 
+              <!-- Active Audio Meme Playback Bar -->
+              <div id="activeAudioMemeBar" class="hidden flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-amber-950/70 border border-amber-600/50 text-[9px] text-amber-200">
+                <span id="txtActiveAudioMeme" class="truncate font-semibold">🔊 ऑडियो मीम चल रहा है...</span>
+                <button onclick="stopAllStudioAudio()" class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">⏹ रोकें</button>
+              </div>
+
               <!-- Vault Filter + Saved List -->
               <div class="flex items-center justify-between gap-1 pt-0.5">
                 <div class="flex gap-1 text-[8.5px] font-bold">
                   <button onclick="setMemeFilter('all')" id="mf_all" class="px-1.5 py-0.5 rounded bg-blue-600 text-white">All</button>
                   <button onclick="setMemeFilter('audio')" id="mf_audio" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">Audio</button>
                   <button onclick="setMemeFilter('video')" id="mf_video" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">Video</button>
-                  <button onclick="setMemeFilter('gif')" id="mf_gif" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">GIF</button>
+                  <button onclick="setMemeFilter('gif')" id="mf_gif" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">GIF/Pic</button>
                 </div>
                 <button onclick="stopStageMemeOverlay()" class="px-1.5 py-0.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[8.5px] font-bold">⏹ Stop Meme</button>
               </div>
@@ -860,27 +933,34 @@
               </label>
             </div>
 
-            <!-- Fonts & Micro Resizers -->
+            <!-- Fonts & Clean Stylish Typography -->
             <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold">Fonts &amp; Micro Resizers</span>
-                <button onclick="randomizeFont()" class="px-2 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">🎲 Random</button>
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-semibold">स्टाइलिश हिंदी-English फ़ॉन्ट्स</span>
+                <div class="flex gap-1">
+                  <button onclick="openSettingsModal('fonts')" class="px-1.5 py-0.5 rounded bg-blue-600/25 border border-blue-500/40 text-sky-300 text-[9px] font-semibold">⚙️ एरिया फ़ॉन्ट</button>
+                  <button onclick="randomizeFont()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-semibold">🎲</button>
+                </div>
               </div>
               <select id="selGlobalFont" onchange="setGlobalFont(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none">
-                <option value="'Inter', 'Noto Sans Devanagari', sans-serif">Inter + Devanagari</option>
-                <option value="'Noto Sans Devanagari', sans-serif">Noto Sans Devanagari (हिंदी)</option>
-                <option value="'Cinzel', serif">Cinzel (Historic Regal)</option>
-                <option value="'Teko', sans-serif">Teko (Bold Headline)</option>
-                <option value="'Rozha One', serif">Rozha One (हिंदी हेडिंग)</option>
-                <option value="'Yatra One', cursive">Yatra One (क्लासिक हिंदी)</option>
-                <option value="'Montserrat', sans-serif">Montserrat (TV News)</option>
-                <option value="'Oswald', sans-serif">Oswald (Broadcast)</option>
+                <option value="'Noto Sans Devanagari', 'Inter', sans-serif">Noto Sans Devanagari + Inter (क्लीन स्टैंडर्ड)</option>
+                <option value="'Poppins', 'Noto Sans Devanagari', sans-serif">Poppins + Devanagari (मॉडर्न यूट्यूब)</option>
+                <option value="'Hind', sans-serif">Hind (प्रो न्यूज़ व डॉक्यूमेंट्री)</option>
+                <option value="'Mukta', sans-serif">Mukta (सॉफ्ट पॉडकास्ट स्टाइल)</option>
+                <option value="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif">Plus Jakarta Sans (लग्ज़री मिनिमल)</option>
+                <option value="'Outfit', 'Noto Sans Devanagari', sans-serif">Outfit (स्टाइलिश जियोमेट्रिक)</option>
+                <option value="'Rajdhani', 'Noto Sans Devanagari', sans-serif">Rajdhani (शार्प टेक व एनालिसिस)</option>
+                <option value="'DM Sans', 'Noto Sans Devanagari', sans-serif">DM Sans (साफ़ और हल्का)</option>
+                <option value="'Manrope', 'Noto Sans Devanagari', sans-serif">Manrope (सलीकेदार मॉडर्न)</option>
+                <option value="'Baloo 2', 'Noto Sans Devanagari', sans-serif">Baloo 2 (फ़्रेंडली राउंडेड)</option>
+                <option value="'Noto Serif Devanagari', 'Lora', serif">Noto Serif Devanagari (क्लासिक हेरिटेज)</option>
+                <option value="'Tiro Devanagari Hindi', 'Lora', serif">Tiro Devanagari (इतिहास बुक स्टाइल)</option>
               </select>
               <div class="grid grid-cols-4 gap-1">
-                <button id="fw_light" onclick="setFontWeight(400)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">Light</button>
-                <button id="fw_bold" onclick="setFontWeight(700)" class="py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold">Bold</button>
-                <button id="fw_black" onclick="setFontWeight(900)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">Black</button>
-                <button id="fw_italic" onclick="toggleFontItalic()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] italic font-bold">Italic</button>
+                <button id="fw_light" onclick="setFontWeight(400)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-normal">Regular</button>
+                <button id="fw_med" onclick="setFontWeight(500)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-medium">Medium</button>
+                <button id="fw_semi" onclick="setFontWeight(600)" class="py-1 rounded bg-blue-600 text-white text-[9px] font-semibold">SemiBold</button>
+                <button id="fw_bold" onclick="setFontWeight(700)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Clean Bold</button>
               </div>
               <div class="grid grid-cols-4 gap-1">
                 <button onclick="applySizePreset('micro')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold hover:border-blue-500">Micro</button>
@@ -1382,6 +1462,177 @@
         <button onclick="refreshDeviceList()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">↻ Refresh Devices</button>
         <button onclick="applyHardwareChanges(); closeModal('deviceModal')" class="px-4 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Apply &amp; Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Master Software Settings Modal (All Controls in One Place) -->
+  <div id="settingsModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('settingsModal')">
+    <div class="modal-box max-w-2xl space-y-3 max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 shrink-0">
+        <span class="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i>TheHistoFy Studio Pro — मास्टर सेटिंग्स (All Studio Controls)</span>
+        <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white px-2">✕</button>
+      </div>
+
+      <!-- Settings Section Tabs -->
+      <div class="flex gap-1 overflow-x-auto pb-1 border-b border-[var(--border-subtle)] shrink-0 text-[10px] font-semibold">
+        <button onclick="switchSettingsTab('fonts')" id="stab_fonts" class="px-2.5 py-1 rounded bg-blue-600 text-white whitespace-nowrap">🔤 फ़ॉन्ट व लुक</button>
+        <button onclick="switchSettingsTab('audio')" id="stab_audio" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">🎙️ ऑडियो व डकिंग</button>
+        <button onclick="switchSettingsTab('stage')" id="stab_stage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">📺 स्टेज व ब्रॉडकास्ट</button>
+        <button onclick="switchSettingsTab('storage')" id="stab_storage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">💾 PC स्टोरेज व बैकअप</button>
+        <button onclick="switchSettingsTab('security')" id="stab_security" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">🔒 सुरक्षा व शॉर्टकट</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto pr-1 space-y-3 text-xs">
+        <!-- TAB 1: FONTS & PER-AREA TYPOGRAPHY -->
+        <div id="spanel_fonts" class="space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sky-400">पूरे सॉफ्टवेयर का मुख्य फ़ॉन्ट (Global App UI)</span>
+              <button onclick="applyFontToAllAreas()" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold">सभी जगह यही लागू करें</button>
+            </div>
+            <select id="setUiFont" onchange="setAreaFont('--ui-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="font-bold text-emerald-400">हर हिस्से के अलग-अलग फ़ॉन्ट (Per-Area Fonts — Live &amp; Recording में भी)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">स्टेज, नाम पट्टी व लोगो (Stage &amp; Lower-Third)</label>
+                <select id="setStageFont" onchange="setAreaFont('--stage-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">कमेंट, सुपर चैट व बैनर (Highlight Cards)</label>
+                <select id="setHlFont" onchange="setAreaFont('--hl-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">ब्रेकिंग न्यूज़ व UPI पट्टी (Ticker Bar)</label>
+                <select id="setTickerFont" onchange="setAreaFont('--ticker-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">प्रमाण व श्लोक कार्ड (Citation Card)</label>
+                <select id="setCitFont" onchange="setAreaFont('--cit-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
+              <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                <span>मुख्य थीम रंग (Brand Accent):</span>
+                <input id="inpSettingsAccent" type="color" value="#2563eb" oninput="setCssVar('--brand-color', this.value); saveStudioPrefs();" class="w-6 h-5 bg-transparent border-0" />
+              </label>
+              <button onclick="toggleTheme()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-semibold">🌙 / ☀️ Dark-Light बदलें</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: AUDIO & DUCKING -->
+        <div id="spanel_audio" class="hidden space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300">बैकग्राउंड म्यूज़िक व ऑडियो कंट्रोल</span>
+              <button onclick="stopAllStudioAudio()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold">🔇 सभी ऑडियो तुरंत बंद करें</button>
+            </div>
+            <p class="text-[10.5px] text-zinc-400">कोई भी BGM, ऑडियो मीम या वीडियो क्लिप चल रहा हो, तो ऊपर <b>Stop Sound</b> या यहाँ से 1 क्लिक में बंद कर सकते हैं।</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer text-[11px]">
+                <input id="chkMicEcho" type="checkbox" checked onchange="saveStudioPrefs()" class="accent-blue-500" />
+                <span>Echo Cancellation (गूँज रोकें)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer text-[11px]">
+                <input id="chkMicNoise" type="checkbox" checked onchange="saveStudioPrefs()" class="accent-blue-500" />
+                <span>Noise Suppression (शोर कम करें)</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="openDeviceSettingsModal()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-[10.5px] font-bold">🎙️ माइक व कैमरा डिवाइस बदलें</button>
+              <button onclick="triggerDuckTest()" class="px-3 py-1.5 rounded bg-amber-900/60 border border-amber-700/50 text-amber-200 text-[10.5px] font-bold">Auto-Ducking टेस्ट करें</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: STAGE & BROADCAST VISIBILITY -->
+        <div id="spanel_stage" class="hidden space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="font-bold text-sky-400">स्टेज एलिमेंट्स ऑन/ऑफ़ (DOM + YouTube Live Canvas दोनों पर)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+              <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
+                <input id="chkShowStageLogo" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
+                <span>ऊपर LIVE लोगो</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
+                <input id="chkShowBrandBar" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
+                <span>नीचे UPI ब्रांड बार</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
+                <input id="chkShowTickerBar" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
+                <span>LIVE WIRE पट्टी</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="closeModal('settingsModal'); openModal('destModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">📡 Stream Keys (RTMP)</button>
+              <button onclick="closeModal('settingsModal'); openModal('monitorModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">📺 16:9 Live Preview</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: PERMANENT PC ASSETS & JSON BACKUP -->
+        <div id="spanel_storage" class="hidden space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-emerald-400">PC पर सेव किए बैकग्राउंड, फ़्रेम व इमेज लाइब्रेरी (Permanent Disk)</span>
+              <label class="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer">
+                + PC में इमेज सेव करें
+                <input type="file" accept="image/*" class="hidden" onchange="uploadAssetToPc(event, 'graphic')" />
+              </label>
+            </div>
+            <div id="txtPcFolderPaths" class="text-[9.5px] font-mono text-zinc-400 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] break-all">लोड हो रहा है...</div>
+            <div id="pcAssetsVaultList" class="space-y-1 max-h-36 overflow-y-auto"></div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="font-bold text-sky-400">सॉफ्टवेयर सेटिंग्स बैकअप और रिस्टोर (Export / Import)</div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportAllSettingsJson()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10.5px] font-bold">⬇ Settings Backup (.json)</button>
+              <label class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold cursor-pointer hover:border-blue-500">
+                📂 Restore Backup (.json)
+                <input type="file" accept="application/json,.json" class="hidden" onchange="importAllSettingsJson(event)" />
+              </label>
+              <button onclick="resetAllStudioPrefs()" class="px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[10.5px] font-bold">↺ डिफ़ॉल्ट रीसेट</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: HOST SECURITY PIN & HOTKEYS -->
+        <div id="spanel_security" class="hidden space-y-2.5">
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="font-bold text-amber-300">🔒 Host Panel सुरक्षा PIN (Tunnel लिंक पर अनजान लोगों से बचाव)</div>
+            <p class="text-[10px] text-zinc-400">यदि आप बाहर के मेहमानों को लिंक भेजते हैं, तो आप /host पैनल के लिए एक सुरक्षा PIN सेट कर सकते हैं (खाली रखने पर बिना PIN खुलेगा)।</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <input id="inpCurHostPin" type="password" placeholder="मौजूदा PIN (यदि पहले सेट हो)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+              <input id="inpNewHostPin" type="password" placeholder="नया PIN (खाली = PIN हटाएँ)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+              <button onclick="saveHostSecurityPin()" class="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">PIN सेव करें</button>
+            </div>
+            <div id="txtHostPinStatus" class="text-[10px] text-zinc-400">स्थिति जांच हो रही है...</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] space-y-1">
+            <div class="font-bold text-sky-400">कीबोर्ड शॉर्टकट्स (Desktop)</div>
+            <div class="font-mono text-[10px] text-zinc-300">1-7: लेआउट बदलें • M: Mic • V: Camera • H: कार्ड छुपाएँ • ← / →: स्लाइड आगे/पीछे</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1 border-t border-[var(--border-subtle)] shrink-0">
+        <button onclick="closeModal('settingsModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">हो गया (Close)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Host PIN Lock Gate (Shown ONLY if user enabled Host PIN) -->
+  <div id="hostPinLockOverlay" class="hidden fixed inset-0 z-[100] bg-[#070a11]/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-2xl space-y-3 text-center">
+      <div class="w-11 h-11 mx-auto rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400"><i class="fa-solid fa-lock text-lg"></i></div>
+      <h2 class="text-sm font-bold">Host Studio लॉक है (PIN दर्ज करें)</h2>
+      <input id="inpUnlockHostPin" type="password" placeholder="Host PIN डालें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-center text-sm outline-none focus:border-blue-500" onkeydown="if(event.key==='Enter') unlockHostPanel()" />
+      <div id="txtUnlockPinErr" class="text-[11px] text-red-400 min-h-[16px]"></div>
+      <button onclick="unlockHostPanel()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">अनलॉक करें</button>
     </div>
   </div>
 
@@ -2388,27 +2639,132 @@
       const lbl = document.getElementById(labelId);
       if (lbl) lbl.innerText = val + 'px';
     }
-    function setGlobalFont(f) { setCssVar('--stage-font', f); if (app._initialized) saveStudioPrefs(); }
+    const STUDIO_FONT_CATALOG = [
+      { label: "Noto Sans Devanagari + Inter (क्लीन स्टैंडर्ड)", value: "'Noto Sans Devanagari', 'Inter', sans-serif" },
+      { label: "Poppins + Devanagari (मॉडर्न यूट्यूब)", value: "'Poppins', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Hind (प्रो न्यूज़ व डॉक्यूमेंट्री)", value: "'Hind', sans-serif" },
+      { label: "Mukta (सॉफ्ट पॉडकास्ट स्टाइल)", value: "'Mukta', sans-serif" },
+      { label: "Plus Jakarta Sans (लग्ज़री मिनिमल)", value: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Outfit (स्टाइलिश जियोमेट्रिक)", value: "'Outfit', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Rajdhani (शार्प टेक व एनालिसिस)", value: "'Rajdhani', 'Noto Sans Devanagari', sans-serif" },
+      { label: "DM Sans (साफ़ और हल्का)", value: "'DM Sans', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Manrope (सलीकेदार मॉडर्न)", value: "'Manrope', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Baloo 2 (फ़्रेंडली राउंडेड)", value: "'Baloo 2', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Noto Serif Devanagari (क्लासिक हेरिटेज)", value: "'Noto Serif Devanagari', 'Lora', serif" },
+      { label: "Tiro Devanagari (इतिहास बुक स्टाइल)", value: "'Tiro Devanagari Hindi', 'Lora', serif" }
+    ];
+
+    function getCanvasFontStr(cssVar, weight, px) {
+      const cs = getComputedStyle(document.documentElement);
+      const rawFam = (cs.getPropertyValue(cssVar || '--stage-font') || '').trim();
+      const fam = rawFam || "'Poppins', 'Noto Sans Devanagari', sans-serif";
+      const w = Number(weight || cs.getPropertyValue('--font-weight') || 600);
+      return `${w} ${px}px ${fam}`;
+    }
+
+    function setGlobalFont(f) {
+      setCssVar('--stage-font', f);
+      const s = document.getElementById('setStageFont');
+      if (s) s.value = f;
+      sendHostSignal({ type: 'stage:sync', stageFont: f });
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function setAreaFont(cssVar, val) {
+      setCssVar(cssVar, val);
+      if (cssVar === '--stage-font') {
+        const g = document.getElementById('selGlobalFont');
+        if (g) g.value = val;
+        sendHostSignal({ type: 'stage:sync', stageFont: val });
+      }
+      if (cssVar === '--ui-font') {
+        sendHostSignal({ type: 'stage:sync', uiFont: val });
+      }
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function applyFontToAllAreas() {
+      const val = document.getElementById('setUiFont')?.value || STUDIO_FONT_CATALOG[0].value;
+      ['--ui-font', '--stage-font', '--hl-font', '--ticker-font', '--cit-font'].forEach(v => setCssVar(v, val));
+      ['selGlobalFont', 'setStageFont', 'setHlFont', 'setTickerFont', 'setCitFont'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      sendHostSignal({ type: 'stage:sync', uiFont: val, stageFont: val });
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
+    }
+
     function randomizeFont() {
       const sel = document.getElementById('selGlobalFont');
+      if (!sel) return;
       sel.selectedIndex = Math.floor(Math.random() * sel.options.length);
       setGlobalFont(sel.value);
     }
+
     function setFontWeight(w) {
-      setCssVar('--font-weight', w);
-      ['light', 'bold', 'black'].forEach(k => {
+      const cleanW = Math.min(700, Math.max(400, Number(w || 600)));
+      setCssVar('--font-weight', cleanW);
+      setCssVar('--font-style', 'normal');
+      const map = { light: 400, med: 500, semi: 600, bold: 700 };
+      Object.entries(map).forEach(([k, val]) => {
         const b = document.getElementById('fw_' + k);
-        const match = (k === 'light' && w === 400) || (k === 'bold' && w === 700) || (k === 'black' && w === 900);
-        if (b) b.className = match ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
+        if (b) {
+          b.className = cleanW === val
+            ? 'py-1 rounded bg-blue-600 text-white text-[9px] font-semibold'
+            : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-medium';
+        }
       });
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
       if (app._initialized) saveStudioPrefs();
     }
-    function toggleFontItalic() {
-      const cur = getComputedStyle(document.documentElement).getPropertyValue('--font-style').trim();
-      const next = cur === 'italic' ? 'normal' : 'italic';
-      setCssVar('--font-style', next);
-      document.getElementById('fw_italic').className = next === 'italic' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] italic font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] italic font-bold';
-      if (app._initialized) saveStudioPrefs();
+
+    function updateGlobalAudioIndicator() {
+      const memeAud = document.getElementById('hostMemeAudioEl');
+      const memePlaying = Boolean(memeAud && !memeAud.paused && memeAud.src);
+      const vidMemePlaying = Boolean(app.activeStageMeme);
+      const clipPlaying = Boolean(app.hostMediaVideoUrl && app.hostMediaVideoPlaying);
+      const bgmPlaying = Boolean(app.bgmPlaying);
+      const anyActive = memePlaying || vidMemePlaying || clipPlaying || bgmPlaying;
+
+      const btn = document.getElementById('btnGlobalStopAudio');
+      const lbl = document.getElementById('lblGlobalAudioState');
+      if (btn && lbl) {
+        if (anyActive) {
+          const what = memePlaying ? 'Meme Audio' : (bgmPlaying ? 'BGM On' : (vidMemePlaying ? 'Meme Clip' : 'Video Clip'));
+          lbl.innerText = `Stop (${what})`;
+          btn.className = 'px-2 py-1 rounded-md text-[10px] font-bold bg-amber-600/90 border border-amber-400 text-white flex items-center gap-1 animate-pulse';
+        } else {
+          lbl.innerText = 'Stop Sound';
+          btn.className = 'px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center gap-1';
+        }
+      }
+
+      const bar = document.getElementById('activeAudioMemeBar');
+      const txt = document.getElementById('txtActiveAudioMeme');
+      if (bar) bar.classList.toggle('hidden', !memePlaying);
+      if (txt && memePlaying) txt.innerText = '🔊 ऑडियो चल रहा है: ' + (app.activeAudioMemeTitle || 'Meme Audio');
+    }
+
+    function stopAllStudioAudio() {
+      const bgmAud = document.getElementById('hostBgmAudioEl');
+      if (bgmAud) { try { bgmAud.pause(); } catch (e) {} }
+      if (typeof stopSynthBgm === 'function') stopSynthBgm();
+      app.bgmPlaying = false;
+      app.isDuckedNow = false;
+      const bBtn = document.getElementById('btnBgmPlay');
+      if (bBtn) bBtn.innerText = '▶ Play';
+      if (typeof applyEffectiveBgmGain === 'function') applyEffectiveBgmGain(false);
+
+      const memeAud = document.getElementById('hostMemeAudioEl');
+      if (memeAud) { try { memeAud.pause(); memeAud.currentTime = 0; } catch (e) {} }
+      app.activeAudioMemeTitle = '';
+
+      if (typeof stopStageMemeOverlay === 'function') stopStageMemeOverlay(true);
+      if (app.hostMediaVideoUrl && typeof stopHostMediaVideo === 'function') stopHostMediaVideo();
+      updateGlobalAudioIndicator();
     }
     function applySizePreset(p) {
       const map = { micro: [6, 5, 5, 8.5], small: [8, 6, 6, 10], med: [10, 7.5, 7.5, 11.5], large: [13, 9.5, 9, 13.5] }[p];
@@ -2527,6 +2883,7 @@
         if (app.hostMediaVideoPlaying) vid.play().catch(() => {});
         else vid.pause();
       }
+      if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
     }
 
     function stopHostMediaVideo() {
@@ -2537,6 +2894,7 @@
       const st = document.getElementById('hostMediaVidStatus');
       if (st) st.innerText = 'कोई वीडियो क्लिप लोड नहीं है';
       renderStage();
+      if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
     }
 
     function startIntroCountdown(seconds = 30) {
@@ -2738,6 +3096,7 @@
         applyEffectiveBgmGain(false);
         if (btn) btn.innerText = '▶ Play';
       }
+      if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
     }
 
     function setBgmVolume(val) {
@@ -3225,7 +3584,7 @@
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = `900 ${Math.round(radius * 0.72)}px Inter, "Noto Sans Devanagari", sans-serif`;
+        ctx.font = getCanvasFontStr('--stage-font', 700, Math.round(radius * 0.72));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(c.initials || 'HS', x + w / 2, y + h / 2);
@@ -3240,7 +3599,7 @@
         ctx.fillStyle = bBg;
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 12px Inter, sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 12);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(bText, x + 10 + Math.max(48, bText.length * 10 + 18) / 2, y + 21);
@@ -3249,9 +3608,9 @@
       // Lower-third bar
       const ltH = showRoleSub ? 44 : 28;
       const ltY = y + h - ltH - 10;
-      ctx.font = `700 17px Inter, "Noto Sans Devanagari", sans-serif`;
+      ctx.font = getCanvasFontStr('--stage-font', null, 17);
       const nameW = ctx.measureText(c.name || '').width;
-      ctx.font = `600 12px Inter, "Noto Sans Devanagari", sans-serif`;
+      ctx.font = getCanvasFontStr('--stage-font', 500, 12);
       const roleW = showRoleSub ? ctx.measureText(c.role || '').width : 0;
       const boxW = Math.min(w - 46, Math.max(120, Math.max(nameW, roleW) + 26));
 
@@ -3261,14 +3620,14 @@
       ctx.fillRect(x + 10, ltY, 4, ltH);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = `700 17px Inter, "Noto Sans Devanagari", sans-serif`;
+      ctx.font = getCanvasFontStr('--stage-font', null, 17);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(c.name || '', x + 22, showRoleSub ? ltY + 15 : ltY + ltH / 2, boxW - 18);
 
       if (showRoleSub) {
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = `500 12px Inter, "Noto Sans Devanagari", sans-serif`;
+        ctx.font = getCanvasFontStr('--stage-font', 500, 12);
         ctx.fillText(c.role || '', x + 22, ltY + 33, boxW - 18);
       }
 
@@ -3331,7 +3690,7 @@
         ctx.font = '900 72px monospace';
         ctx.fillText(`${mm}:${ss}`, x + w / 2, y + h * 0.52);
         ctx.fillStyle = '#34d399';
-        ctx.font = '700 20px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 600, 20);
         ctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', x + w / 2, y + h * 0.7, w - 60);
         ctx.restore();
         return;
@@ -3371,7 +3730,7 @@
         ctx.fillText(s.tag || 'PRESENTATION', x + 28, y + 24, w - 56);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 32px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 32);
         const titleLines = wrapCanvasLines(ctx, s.title || '', w - 56, 3);
         let cy = y + h * 0.32;
         titleLines.forEach(line => {
@@ -3380,7 +3739,7 @@
         });
 
         ctx.fillStyle = '#34d399';
-        ctx.font = '600 20px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 500, 20);
         const subText = s.sub || (Array.isArray(s.points) ? s.points.join(' • ') : '');
         const subLines = wrapCanvasLines(ctx, subText, w - 56, 3);
         subLines.forEach(line => {
@@ -3389,7 +3748,7 @@
         });
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 13px Inter, sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 500, 13);
         ctx.fillText('TheHistoFy Presentation Deck', x + 28, y + h - 32);
         ctx.textAlign = 'right';
         ctx.fillText(`${app.slideIdx + 1} / ${app.slides.length}`, x + w - 28, y + h - 32);
@@ -3490,7 +3849,7 @@
         ctx.fillStyle = citAccent;
         ctx.fill();
         ctx.fillStyle = '#000000';
-        ctx.font = '900 12px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--cit-font', 700, 12);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(app.activeOverlay.badge || 'SOURCE', x + 92, y + 21, 138);
@@ -3503,7 +3862,7 @@
         ctx.globalAlpha = 1;
 
         ctx.fillStyle = citText;
-        ctx.font = '700 18px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--cit-font', 600, 18);
         ctx.textAlign = 'left';
         const lines = wrapCanvasLines(ctx, `"${app.activeOverlay.quote || ''}"`, boxW - 44, 2);
         lines.forEach((ln, idx) => ctx.fillText(ln, x + 20, y + 48 + idx * 24));
@@ -3531,13 +3890,13 @@
         ctx.fillStyle = '#2563eb';
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 15px Inter, sans-serif';
+        ctx.font = getCanvasFontStr('--hl-font', 700, 15);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText((c.author || 'V').slice(0, 2).toUpperCase(), x + 40, y + boxH / 2);
 
         ctx.fillStyle = '#38bdf8';
-        ctx.font = '800 14px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--hl-font', 600, 14);
         ctx.textAlign = 'left';
         ctx.fillText(c.author || '', x + 74, y + 22);
         if (c.isSc && c.amount) {
@@ -3546,13 +3905,13 @@
           ctx.fillStyle = '#f59e0b';
           ctx.fill();
           ctx.fillStyle = '#000000';
-          ctx.font = '900 12px Inter, sans-serif';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 12);
           ctx.textAlign = 'center';
           ctx.fillText(c.amount, x + 117 + aw, y + 22);
         }
 
         ctx.fillStyle = hlText;
-        ctx.font = '700 19px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--hl-font', 600, 19);
         ctx.textAlign = 'left';
         ctx.fillText(c.text || '', x + 74, y + 50, boxW - 92);
         ctx.restore();
@@ -3572,7 +3931,7 @@
         ctx.fillStyle = hlAccent;
         ctx.fillRect(x, y, 7, boxH);
         ctx.fillStyle = hlText;
-        ctx.font = '800 20px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--hl-font', 600, 20);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(app.activeOverlay.text || '', x + 22, y + boxH / 2, boxW - 40);
@@ -3712,18 +4071,20 @@
       }
 
       // 7. Top-Left Logo Pill
-      const logoText = document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE';
-      ctx.font = '800 13px Inter, sans-serif';
-      const logoW = Math.max(150, ctx.measureText(logoText).width + 44);
-      drawRoundedRectPath(ctx, 18, 12, logoW, 26, 6);
-      ctx.fillStyle = 'rgba(8,10,16,0.88)';
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(32, 25, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(logoText, 44, 25);
+      if (document.getElementById('chkShowStageLogo')?.checked !== false) {
+        const logoText = document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 13);
+        const logoW = Math.max(150, ctx.measureText(logoText).width + 44);
+        drawRoundedRectPath(ctx, 18, 12, logoW, 26, 6);
+        ctx.fillStyle = 'rgba(8,10,16,0.88)';
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(32, 25, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(logoText, 44, 25);
+      }
 
       // VS Turn Timer Top-Right (if active)
       if (app.vsTimer && app.vsTimer.active) {
@@ -3735,59 +4096,65 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '800 13px monospace';
+        ctx.font = '700 13px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(tmTxt, W - 88, 25);
       }
 
       // 8. Bottom UPI / Branding Bar
-      const stripY = H - tickerH - bottomBrandH;
-      ctx.fillStyle = 'rgba(0,0,0,0.95)';
-      ctx.fillRect(0, stripY, W, bottomBrandH);
-      ctx.font = '700 13px Inter, "Noto Sans Devanagari", sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#e4e4e7';
-      ctx.textAlign = 'left';
-      ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'TheHistoFy', 18, stripY + bottomBrandH / 2);
-      ctx.fillStyle = '#38bdf8';
-      ctx.textAlign = 'center';
-      ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thehistofy.com', W / 2, stripY + bottomBrandH / 2);
-      ctx.fillStyle = '#fcd34d';
-      ctx.textAlign = 'right';
-      ctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', W - 18, stripY + bottomBrandH / 2);
+      const showBrandBar = document.getElementById('chkShowBrandBar')?.checked !== false;
+      const showTickerBar = document.getElementById('chkShowTickerBar')?.checked !== false;
+      if (showBrandBar) {
+        const stripY = H - (showTickerBar ? tickerH : 0) - bottomBrandH;
+        ctx.fillStyle = 'rgba(0,0,0,0.95)';
+        ctx.fillRect(0, stripY, W, bottomBrandH);
+        ctx.font = getCanvasFontStr('--ticker-font', 600, 13);
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#e4e4e7';
+        ctx.textAlign = 'left';
+        ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'TheHistoFy', 18, stripY + bottomBrandH / 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'center';
+        ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thehistofy.com', W / 2, stripY + bottomBrandH / 2);
+        ctx.fillStyle = '#fcd34d';
+        ctx.textAlign = 'right';
+        ctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', W - 18, stripY + bottomBrandH / 2);
+      }
 
       // 9. Animated LIVE WIRE Ticker
-      const tkY = H - tickerH;
-      ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(0, tkY, W, tickerH);
+      if (showTickerBar) {
+        const tkY = H - tickerH;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(0, tkY, W, tickerH);
 
-      const rawTicker = document.getElementById('tickerTextInp')?.value || 'TheHistoFy Studio Pro';
-      ctx.font = '700 16px Inter, "Noto Sans Devanagari", sans-serif';
-      const loopChunk = rawTicker + '   •   ';
-      const chunkW = Math.max(200, ctx.measureText(loopChunk).width);
-      const speedPxPerSec = 90;
-      const offset = ((performance.now() / 1000) * speedPxPerSec) % chunkW;
+        const rawTicker = document.getElementById('tickerTextInp')?.value || 'TheHistoFy Studio Pro';
+        ctx.font = getCanvasFontStr('--ticker-font', 600, 16);
+        const loopChunk = rawTicker + '   •   ';
+        const chunkW = Math.max(200, ctx.measureText(loopChunk).width);
+        const speedPxPerSec = 90;
+        const offset = ((performance.now() / 1000) * speedPxPerSec) % chunkW;
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(112, tkY, W - 120, tickerH);
-      ctx.clip();
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      for (let tx = 114 - offset; tx < W; tx += chunkW) {
-        ctx.fillText(loopChunk, tx, tkY + tickerH / 2);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(112, tkY, W - 120, tickerH);
+        ctx.clip();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let tx = 114 - offset; tx < W; tx += chunkW) {
+          ctx.fillText(loopChunk, tx, tkY + tickerH / 2);
+        }
+        ctx.restore();
+
+        drawRoundedRectPath(ctx, 10, tkY + 5, 92, tickerH - 10, 4);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        ctx.fillStyle = '#f87171';
+        ctx.font = getCanvasFontStr('--ticker-font', 700, 11);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('LIVE WIRE', 56, tkY + tickerH / 2);
       }
-      ctx.restore();
-
-      drawRoundedRectPath(ctx, 10, tkY + 5, 92, tickerH - 10, 4);
-      ctx.fillStyle = '#000000';
-      ctx.fill();
-      ctx.fillStyle = '#f87171';
-      ctx.font = '900 11px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('LIVE WIRE', 56, tkY + tickerH / 2);
     }
 
     let canvasTickCounter = 0;
@@ -4155,7 +4522,14 @@
         if (forceRestart && app.hostAudioStream) {
           app.hostAudioStream.getTracks().forEach(t => t.stop());
         }
-        const audioConstraint = app.selectedMicId ? { deviceId: { exact: app.selectedMicId } } : true;
+        const useEcho = document.getElementById('chkMicEcho')?.checked !== false;
+        const useNoise = document.getElementById('chkMicNoise')?.checked !== false;
+        const audioConstraint = {
+          echoCancellation: useEcho,
+          noiseSuppression: useNoise,
+          autoGainControl: true
+        };
+        if (app.selectedMicId) audioConstraint.deviceId = { exact: app.selectedMicId };
         app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
         app.hostAudioStream.getAudioTracks().forEach(t => { t.enabled = app.hostMic; });
         syncHostAudioToMixer();
@@ -4424,6 +4798,7 @@
       const bg = STUDIO_BG_PRESETS.find(x => x.id === id);
       if (!bg) return;
       app.selectedBgId = id;
+      app.persistedBgUrl = '';
       const url = buildBgPresetUrl(bg);
       const el = document.getElementById('stageCustomBg');
       if (el) {
@@ -4441,6 +4816,7 @@
 
     function clearStageBg() {
       app.selectedBgId = '';
+      app.persistedBgUrl = '';
       const el = document.getElementById('stageCustomBg');
       if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
       canvasAssets.bgImg = null;
@@ -4452,10 +4828,12 @@
     }
 
     function clearStageOverlay() {
+      app.persistedOverlayUrl = '';
       const el = document.getElementById('stageCustomOverlay');
       if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
       canvasAssets.overlayImg = null;
       drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
     }
 
     function renderBgPresetsGrid() {
@@ -4471,26 +4849,26 @@
     }
 
     const BUILT_IN_PRESETS = [
-      { id: 'p01', name: '1. TheHistoFy Heritage Gold', bgId: 'bg_heritage_gold', font: "'Cinzel', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c1206', hlAccent: '#d97706', hlText: '#fef3c7', ring: '#f59e0b', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p02', name: '2. ब्रेकिंग न्यूज़ (Breaking Red)', bgId: 'bg_breaking_red', font: "'Teko', sans-serif", weight: 900, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'slim', hlBg: '#1a0608', hlAccent: '#dc2626', hlText: '#ffffff', ring: '#ef4444', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
-      { id: 'p03', name: '3. मिडनाइट डिबेट (Midnight Neon)', bgId: 'bg_neon_violet', font: "'Montserrat', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'std', hlBg: '#0b0618', hlAccent: '#a855f7', hlText: '#f5f3ff', ring: '#c084fc', filter: 'none', light: false },
-      { id: 'p04', name: '4. राखीगढ़ी आर्कियोलॉजी', bgId: 'bg_archaeology', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'full', hlDensity: 'std', hlBg: '#180d07', hlAccent: '#ea580c', hlText: '#ffedd5', ring: '#fb923c', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p05', name: '5. प्राइम पॉडकास्ट (Emerald)', bgId: 'bg_emerald_velvet', font: "'Oswald', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#051912', hlAccent: '#10b981', hlText: '#ecfdf5', ring: '#34d399', filter: 'none', light: false },
-      { id: 'p06', name: '6. क्लीन स्टूडियो लाइट (Day)', bgId: 'bg_slate_minimal', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0f172a', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: true },
-      { id: 'p07', name: '7. डॉक्यूमेंट्री डेस्क (Deep Teal)', bgId: 'bg_midnight_teal', font: "'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'left', hlDensity: 'std', hlBg: '#06171a', hlAccent: '#14b8a6', hlText: '#f0fdfa', ring: '#2dd4bf', filter: 'none', light: false },
-      { id: 'p08', name: '8. VS क्लैश एरीना (Debate)', bgId: 'bg_crimson_clash', font: "'Teko', sans-serif", weight: 900, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'slim', hlBg: '#120810', hlAccent: '#f59e0b', hlText: '#ffffff', ring: '#fbbf24', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
-      { id: 'p09', name: '9. क्लासिक देवनागरी हेरिटेज', bgId: 'bg_vedic_sandstone', font: "'Rozha One', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1f1206', hlAccent: '#f59e0b', hlText: '#fef3c7', ring: '#fbbf24', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p10', name: '10. यात्रा हिंदी स्पेशल', bgId: 'bg_saffron_pride', font: "'Yatra One', cursive", weight: 700, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'std', hlBg: '#231004', hlAccent: '#f97316', hlText: '#fff7ed', ring: '#fb923c', filter: 'none', light: false },
-      { id: 'p11', name: '11. साइबर टेक और विज्ञान', bgId: 'bg_cyber_matrix', font: "'Montserrat', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'right', hlDensity: 'slim', hlBg: '#04141d', hlAccent: '#06b6d4', hlText: '#ecfeff', ring: '#22d3ee', filter: "hue-rotate(185deg) contrast(1.14) saturate(1.2)", light: false },
-      { id: 'p12', name: '12. न्यूज़ रूम डेस्क (Cyan)', bgId: 'bg_news_cyan', font: "'Oswald', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'slim', hlBg: '#061524', hlAccent: '#0ea5e9', hlText: '#f0f9ff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
-      { id: 'p13', name: '13. रॉयल ऑडिटोरियम (Indigo)', bgId: 'bg_royal_indigo', font: "'Cinzel', serif", weight: 700, hlTheme: 'glass', hlAlign: 'center', hlDensity: 'std', hlBg: '#0c0b24', hlAccent: '#6366f1', hlText: '#eef2ff', ring: '#818cf8', filter: 'none', light: false },
-      { id: 'p14', name: '14. थियेटर स्पेशल (Burgundy)', bgId: 'bg_burgundy_stage', font: "'Cinzel', serif", weight: 700, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c050d', hlAccent: '#f43f5e', hlText: '#fff1f2', ring: '#fb7185', filter: 'none', light: false },
-      { id: 'p15', name: '15. ब्लैक एंड व्हाइट न्वार', bgId: 'bg_noir_charcoal', font: "'Montserrat', sans-serif", weight: 900, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#111114', hlAccent: '#a1a1aa', hlText: '#ffffff', ring: '#e4e4e7', filter: "grayscale(1) contrast(1.22) brightness(1.02)", light: false },
-      { id: 'p16', name: '16. कॉस्मिक स्पेस और साइंस', bgId: 'bg_cosmic_blue', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'full', hlDensity: 'std', hlBg: '#060a24', hlAccent: '#3b82f6', hlText: '#eff6ff', ring: '#60a5fa', filter: 'none', light: false },
-      { id: 'p17', name: '17. ब्रॉन्ज़ म्यूज़ियम एडिशन', bgId: 'bg_bronze_museum', font: "'Cinzel', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#181205', hlAccent: '#eab308', hlText: '#fef9c3', ring: '#facc15', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p18', name: '18. नेचर व भूगोल लाइव', bgId: 'bg_forest_doc', font: "'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'std', hlBg: '#061a0e', hlAccent: '#22c55e', hlText: '#f0fdf4', ring: '#4ade80', filter: 'none', light: false },
-      { id: 'p19', name: '19. सनसेट टॉक शो', bgId: 'bg_sunset_debate', font: "'Teko', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'slim', hlBg: '#1b0816', hlAccent: '#ec4899', hlText: '#fdf2f8', ring: '#f472b6', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
-      { id: 'p20', name: '20. अल्ट्रा डीप स्टूडियो (Navy)', bgId: 'bg_studio_navy', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0c111e', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#10b981', filter: 'none', light: false }
+      { id: 'p01', name: '1. TheHistoFy Heritage', bgId: 'bg_heritage_gold', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c1206', hlAccent: '#d97706', hlText: '#fef3c7', ring: '#f59e0b', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p02', name: '2. ब्रेकिंग न्यूज़ (News Red)', bgId: 'bg_breaking_red', font: "'Hind', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'slim', hlBg: '#1a0608', hlAccent: '#dc2626', hlText: '#ffffff', ring: '#ef4444', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p03', name: '3. मिडनाइट डिबेट (Neon)', bgId: 'bg_neon_violet', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'std', hlBg: '#0b0618', hlAccent: '#a855f7', hlText: '#f5f3ff', ring: '#c084fc', filter: 'none', light: false },
+      { id: 'p04', name: '4. राखीगढ़ी आर्कियोलॉजी', bgId: 'bg_archaeology', font: "'Mukta', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'full', hlDensity: 'std', hlBg: '#180d07', hlAccent: '#ea580c', hlText: '#ffedd5', ring: '#fb923c', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p05', name: '5. प्राइम पॉडकास्ट (Emerald)', bgId: 'bg_emerald_velvet', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#051912', hlAccent: '#10b981', hlText: '#ecfdf5', ring: '#34d399', filter: 'none', light: false },
+      { id: 'p06', name: '6. क्लीन स्टूडियो लाइट (Day)', bgId: 'bg_slate_minimal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0f172a', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: true },
+      { id: 'p07', name: '7. डॉक्यूमेंट्री डेस्क (Teal)', bgId: 'bg_midnight_teal', font: "'Noto Sans Devanagari', 'Inter', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'left', hlDensity: 'std', hlBg: '#06171a', hlAccent: '#14b8a6', hlText: '#f0fdfa', ring: '#2dd4bf', filter: 'none', light: false },
+      { id: 'p08', name: '8. VS क्लैश एरीना (Debate)', bgId: 'bg_crimson_clash', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'slim', hlBg: '#120810', hlAccent: '#f59e0b', hlText: '#ffffff', ring: '#fbbf24', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p09', name: '9. क्लासिक हिंदी बुक लुक', bgId: 'bg_vedic_sandstone', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1f1206', hlAccent: '#f59e0b', hlText: '#fef3c7', ring: '#fbbf24', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p10', name: '10. केसरिया संवाद स्पेशल', bgId: 'bg_saffron_pride', font: "'Baloo 2', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'std', hlBg: '#231004', hlAccent: '#f97316', hlText: '#fff7ed', ring: '#fb923c', filter: 'none', light: false },
+      { id: 'p11', name: '11. साइबर टेक और विज्ञान', bgId: 'bg_cyber_matrix', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'right', hlDensity: 'slim', hlBg: '#04141d', hlAccent: '#06b6d4', hlText: '#ecfeff', ring: '#22d3ee', filter: "hue-rotate(185deg) contrast(1.14) saturate(1.2)", light: false },
+      { id: 'p12', name: '12. न्यूज़ रूम डेस्क (Cyan)', bgId: 'bg_news_cyan', font: "'DM Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'slim', hlBg: '#061524', hlAccent: '#0ea5e9', hlText: '#f0f9ff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p13', name: '13. रॉयल ऑडिटोरियम', bgId: 'bg_royal_indigo', font: "'Manrope', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'center', hlDensity: 'std', hlBg: '#0c0b24', hlAccent: '#6366f1', hlText: '#eef2ff', ring: '#818cf8', filter: 'none', light: false },
+      { id: 'p14', name: '14. थियेटर स्पेशल (Burgundy)', bgId: 'bg_burgundy_stage', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c050d', hlAccent: '#f43f5e', hlText: '#fff1f2', ring: '#fb7185', filter: 'none', light: false },
+      { id: 'p15', name: '15. ब्लैक एंड व्हाइट न्वार', bgId: 'bg_noir_charcoal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#111114', hlAccent: '#a1a1aa', hlText: '#ffffff', ring: '#e4e4e7', filter: "grayscale(1) contrast(1.22) brightness(1.02)", light: false },
+      { id: 'p16', name: '16. कॉस्मिक स्पेस और साइंस', bgId: 'bg_cosmic_blue', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'full', hlDensity: 'std', hlBg: '#060a24', hlAccent: '#3b82f6', hlText: '#eff6ff', ring: '#60a5fa', filter: 'none', light: false },
+      { id: 'p17', name: '17. ब्रॉन्ज़ म्यूज़ियम एडिशन', bgId: 'bg_bronze_museum', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#181205', hlAccent: '#eab308', hlText: '#fef9c3', ring: '#facc15', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p18', name: '18. नेचर व भूगोल लाइव', bgId: 'bg_forest_doc', font: "'Mukta', sans-serif", weight: 500, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'std', hlBg: '#061a0e', hlAccent: '#22c55e', hlText: '#f0fdf4', ring: '#4ade80', filter: 'none', light: false },
+      { id: 'p19', name: '19. सनसेट टॉक शो', bgId: 'bg_sunset_debate', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'slim', hlBg: '#1b0816', hlAccent: '#ec4899', hlText: '#fdf2f8', ring: '#f472b6', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p20', name: '20. अल्ट्रा डीप स्टूडियो (Navy)', bgId: 'bg_studio_navy', font: "'Hind', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0c111e', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#10b981', filter: 'none', light: false }
     ];
 
     function applyBuiltinPreset(id, skipSave) {
@@ -4594,9 +4972,10 @@
         const safeName = encodeURIComponent(m.name);
         return `
           <div class="flex items-center justify-between gap-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]">
-            <button onclick="triggerVaultMeme('${safeName}')" class="flex-1 min-w-0 text-left truncate font-bold hover:text-amber-300" title="${escHtmlAttr(m.title)}">
+            <button onclick="triggerVaultMeme('${safeName}')" class="flex-1 min-w-0 text-left truncate font-semibold hover:text-amber-300" title="${escHtmlAttr(m.title)}">
               ${icon} ${escHtmlAttr(m.title)}
             </button>
+            <a href="${escHtmlAttr(m.url)}?download=1" download="${escHtmlAttr(m.name)}" class="px-1 text-sky-400 hover:text-sky-300 shrink-0" title="PC में डाउनलोड करें">⬇</a>
             <button onclick="deleteDiskMeme('${safeName}')" class="px-1 text-zinc-500 hover:text-red-400 shrink-0" title="डिलीट करें">✕</button>
           </div>
         `;
@@ -4765,9 +5144,19 @@
         if (!item.isExternal && typeof connectMediaElementToMixer === 'function') {
           connectMediaElementToMixer(aud, 'memeAudio');
         }
+        app.activeAudioMemeTitle = item.title || 'Audio Meme';
+        aud.onended = () => {
+          app.activeAudioMemeTitle = '';
+          if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
+        };
         aud.currentTime = 0;
         aud.volume = 0.9;
-        aud.play().catch(() => {});
+        aud.play().then(() => {
+          if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
+        }).catch(() => {
+          if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
+        });
+        if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
         return;
       }
 
@@ -4781,7 +5170,7 @@
           <div class="relative">
             <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[9px] font-bold">✕</button>
             <video id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" autoplay playsinline></video>
-            <div class="px-2 py-0.5 text-[8.5px] font-bold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
+            <div class="px-2 py-0.5 text-[8.5px] font-semibold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
           </div>
         `;
         const vid = document.getElementById('stageMemeMediaEl');
@@ -4797,18 +5186,24 @@
           <div class="relative">
             <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[9px] font-bold">✕</button>
             <img id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" alt="${escHtmlAttr(item.title)}" />
-            <div class="px-2 py-0.5 text-[8.5px] font-bold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
+            <div class="px-2 py-0.5 text-[8.5px] font-semibold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
           </div>
         `;
         const img = document.getElementById('stageMemeMediaEl');
         app.activeStageMeme = { ...item, mediaEl: img };
         app.memeAutoTimer = setTimeout(() => stopStageMemeOverlay(), 12000);
       }
+      if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
       drawProgramCanvasFrame();
     }
 
-    function stopStageMemeOverlay() {
+    function stopStageMemeOverlay(skipIndicator) {
       if (app.memeAutoTimer) { clearTimeout(app.memeAutoTimer); app.memeAutoTimer = null; }
+      const memeAud = document.getElementById('hostMemeAudioEl');
+      if (memeAud) {
+        try { memeAud.pause(); memeAud.currentTime = 0; } catch (e) {}
+      }
+      app.activeAudioMemeTitle = '';
       const box = document.getElementById('stageMemeOverlay');
       if (box) {
         const vid = box.querySelector('video');
@@ -4817,6 +5212,7 @@
         box.classList.add('hidden');
       }
       app.activeStageMeme = null;
+      if (!skipIndicator && typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
       drawProgramCanvasFrame();
     }
 
@@ -4908,16 +5304,16 @@
         const pctB = 100 - pctA;
 
         ctx.fillStyle = '#38bdf8';
-        ctx.font = '800 10px Inter, sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 10);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(`LIVE POLL • ${app.livePoll.votesA + app.livePoll.votesB} VOTES`, px + 14, py + 10);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 13px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 600, 13);
         ctx.fillText(app.livePoll.question || '', px + 14, py + 26, pw - 26);
 
-        ctx.font = '700 11px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.font = getCanvasFontStr('--stage-font', 600, 11);
         ctx.fillStyle = '#e2e8f0';
         ctx.fillText(`${app.livePoll.optA} (${pctA}%)`, px + 14, py + 50, pw - 28);
         ctx.fillStyle = '#1e293b';
@@ -4956,7 +5352,7 @@
           ctx.fillStyle = 'rgba(0,0,0,0.82)';
           ctx.fillRect(mx, my + mh - 24, mw, 24);
           ctx.fillStyle = '#fcd34d';
-          ctx.font = '700 11px Inter, "Noto Sans Devanagari", sans-serif';
+          ctx.font = getCanvasFontStr('--stage-font', 600, 11);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(app.activeStageMeme.title || 'MEME', mx + mw / 2, my + mh - 12, mw - 16);
@@ -4967,6 +5363,7 @@
 
     function saveStudioPrefs() {
       try {
+        const cs = getComputedStyle(document.documentElement);
         const prefs = {
           title: document.getElementById('txtBroadcastTitle')?.innerText || '',
           hostName: document.getElementById('inpHostName')?.value || '',
@@ -4981,6 +5378,17 @@
           citSource: document.getElementById('citSourceInp')?.value || '',
           citQuote: document.getElementById('citQuoteInp')?.value || '',
           font: document.getElementById('selGlobalFont')?.value || '',
+          uiFont: cs.getPropertyValue('--ui-font').trim(),
+          hlFont: cs.getPropertyValue('--hl-font').trim(),
+          tickerFont: cs.getPropertyValue('--ticker-font').trim(),
+          citFont: cs.getPropertyValue('--cit-font').trim(),
+          fontWeight: Number(cs.getPropertyValue('--font-weight') || 600),
+          brandColor: cs.getPropertyValue('--brand-color').trim() || '#2563eb',
+          showLogo: document.getElementById('chkShowStageLogo')?.checked !== false,
+          showBrand: document.getElementById('chkShowBrandBar')?.checked !== false,
+          showTicker: document.getElementById('chkShowTickerBar')?.checked !== false,
+          micEcho: document.getElementById('chkMicEcho')?.checked !== false,
+          micNoise: document.getElementById('chkMicNoise')?.checked !== false,
           hlAlign: app.hlAlign,
           hlTheme: app.hlTheme,
           hlDensity: app.hlDensity,
@@ -4993,10 +5401,38 @@
           hostCamMirror: app.hostCamMirror,
           hostCamFilter: app.hostCamFilter,
           selectedBgId: app.selectedBgId,
-          activePresetId: app.activePresetId
+          activePresetId: app.activePresetId,
+          persistedBgUrl: app.persistedBgUrl || '',
+          persistedOverlayUrl: app.persistedOverlayUrl || ''
         };
         localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
       } catch (e) {}
+    }
+
+    function applyStageBackgroundUrl(url, labelText) {
+      if (!url) return;
+      const el = document.getElementById('stageCustomBg');
+      if (el) {
+        el.style.backgroundImage = `url("${url}")`;
+        el.style.display = 'block';
+      }
+      const lbl = document.getElementById('txtActiveBgName');
+      if (lbl && labelText) lbl.innerText = String(labelText).slice(0, 18);
+      const img = new Image();
+      img.onload = () => { canvasAssets.bgImg = img; drawProgramCanvasFrame(); };
+      img.src = url;
+    }
+
+    function applyStageFrameUrl(url) {
+      if (!url) return;
+      const el = document.getElementById('stageCustomOverlay');
+      if (el) {
+        el.style.backgroundImage = `url("${url}")`;
+        el.style.display = 'block';
+      }
+      const img = new Image();
+      img.onload = () => { canvasAssets.overlayImg = img; drawProgramCanvasFrame(); };
+      img.src = url;
     }
 
     function loadStudioPrefs() {
@@ -5019,6 +5455,26 @@
         if (p.font && document.getElementById('selGlobalFont')) {
           document.getElementById('selGlobalFont').value = p.font;
           setGlobalFont(p.font);
+        }
+        if (p.uiFont) setAreaFont('--ui-font', p.uiFont);
+        if (p.hlFont) setAreaFont('--hl-font', p.hlFont);
+        if (p.tickerFont) setAreaFont('--ticker-font', p.tickerFont);
+        if (p.citFont) setAreaFont('--cit-font', p.citFont);
+        if (p.fontWeight) setFontWeight(p.fontWeight);
+        if (p.brandColor) setCssVar('--brand-color', p.brandColor);
+        if (typeof p.showLogo === 'boolean' && document.getElementById('chkShowStageLogo')) document.getElementById('chkShowStageLogo').checked = p.showLogo;
+        if (typeof p.showBrand === 'boolean' && document.getElementById('chkShowBrandBar')) document.getElementById('chkShowBrandBar').checked = p.showBrand;
+        if (typeof p.showTicker === 'boolean' && document.getElementById('chkShowTickerBar')) document.getElementById('chkShowTickerBar').checked = p.showTicker;
+        if (typeof p.micEcho === 'boolean' && document.getElementById('chkMicEcho')) document.getElementById('chkMicEcho').checked = p.micEcho;
+        if (typeof p.micNoise === 'boolean' && document.getElementById('chkMicNoise')) document.getElementById('chkMicNoise').checked = p.micNoise;
+        toggleStageVisibilityPref(true);
+        if (p.persistedBgUrl) {
+          app.persistedBgUrl = p.persistedBgUrl;
+          applyStageBackgroundUrl(p.persistedBgUrl, 'Saved BG');
+        }
+        if (p.persistedOverlayUrl) {
+          app.persistedOverlayUrl = p.persistedOverlayUrl;
+          applyStageFrameUrl(p.persistedOverlayUrl);
         }
         if (p.hlAlign) setHlAlign(p.hlAlign);
         if (p.hlTheme) setHlTheme(p.hlTheme);
@@ -5176,26 +5632,263 @@
       if (!f) return;
       app.selectedBgId = '';
       renderBgPresetsGrid();
-      const lbl = document.getElementById('txtActiveBgName');
-      if (lbl) lbl.innerText = f.name.slice(0, 18);
       const objUrl = URL.createObjectURL(f);
-      const el = document.getElementById('stageCustomBg');
-      el.style.backgroundImage = `url('${objUrl}')`;
-      el.style.display = 'block';
-      const img = new Image();
-      img.onload = () => { canvasAssets.bgImg = img; drawProgramCanvasFrame(); };
-      img.src = objUrl;
+      applyStageBackgroundUrl(objUrl, f.name);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const r = await fetch('/api/assets/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, dataUrl: reader.result, category: 'bg' })
+          });
+          const d = await r.json();
+          if (d && d.ok && d.item && d.item.url) {
+            app.persistedBgUrl = d.item.url;
+            applyStageBackgroundUrl(d.item.url, f.name);
+            saveStudioPrefs();
+          }
+        } catch (e) {}
+      };
+      reader.readAsDataURL(f);
     }
+
     function uploadStageOverlay(ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
       const objUrl = URL.createObjectURL(f);
-      const el = document.getElementById('stageCustomOverlay');
-      el.style.backgroundImage = `url('${objUrl}')`;
-      el.style.display = 'block';
-      const img = new Image();
-      img.onload = () => { canvasAssets.overlayImg = img; drawProgramCanvasFrame(); };
-      img.src = objUrl;
+      applyStageFrameUrl(objUrl);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const r = await fetch('/api/assets/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, dataUrl: reader.result, category: 'frame' })
+          });
+          const d = await r.json();
+          if (d && d.ok && d.item && d.item.url) {
+            app.persistedOverlayUrl = d.item.url;
+            applyStageFrameUrl(d.item.url);
+            saveStudioPrefs();
+          }
+        } catch (e) {}
+      };
+      reader.readAsDataURL(f);
+    }
+
+    // ==================== MASTER SETTINGS, PC ASSETS, BACKUP & SECURITY ====================
+    function populateSettingsFontDropdowns() {
+      const cs = getComputedStyle(document.documentElement);
+      const map = {
+        setUiFont: (cs.getPropertyValue('--ui-font') || '').trim(),
+        setStageFont: (cs.getPropertyValue('--stage-font') || '').trim(),
+        setHlFont: (cs.getPropertyValue('--hl-font') || '').trim(),
+        setTickerFont: (cs.getPropertyValue('--ticker-font') || '').trim(),
+        setCitFont: (cs.getPropertyValue('--cit-font') || '').trim()
+      };
+      const opts = STUDIO_FONT_CATALOG.map(f => `<option value="${escHtmlAttr(f.value)}">${f.label}</option>`).join('');
+      Object.entries(map).forEach(([id, cur]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = opts;
+        const match = STUDIO_FONT_CATALOG.find(x => x.value === cur || cur.includes(x.value.split(',')[0].replace(/'/g, '')));
+        if (match) el.value = match.value;
+      });
+    }
+
+    function openSettingsModal(initialTab) {
+      populateSettingsFontDropdowns();
+      switchSettingsTab(initialTab || 'fonts');
+      loadPcAssetsVault();
+      checkHostPinStatus();
+      openModal('settingsModal');
+    }
+
+    function switchSettingsTab(tab) {
+      ['fonts', 'audio', 'stage', 'storage', 'security'].forEach(t => {
+        document.getElementById('spanel_' + t)?.classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('stab_' + t);
+        if (btn) {
+          btn.className = t === tab
+            ? 'px-2.5 py-1 rounded bg-blue-600 text-white whitespace-nowrap'
+            : 'px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap hover:text-white';
+        }
+      });
+    }
+
+    function toggleStageVisibilityPref(skipSave) {
+      const stage = document.getElementById('broadcastStage');
+      if (!stage) return;
+      const showLogo = document.getElementById('chkShowStageLogo')?.checked !== false;
+      const showBrand = document.getElementById('chkShowBrandBar')?.checked !== false;
+      const showTicker = document.getElementById('chkShowTickerBar')?.checked !== false;
+      stage.classList.toggle('hide-stage-logo', !showLogo);
+      stage.classList.toggle('hide-brand-bar', !showBrand);
+      stage.classList.toggle('hide-ticker', !showTicker);
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (!skipSave && app._initialized) saveStudioPrefs();
+    }
+
+    async function loadPcAssetsVault() {
+      const listEl = document.getElementById('pcAssetsVaultList');
+      const pathEl = document.getElementById('txtPcFolderPaths');
+      try {
+        const r = await fetch('/api/assets');
+        const data = await r.json();
+        if (pathEl && data.paths) {
+          pathEl.innerText = `Assets: ${data.paths.assets}  |  Memes: ${data.paths.memes}  |  Recordings: ${data.paths.recordings}`;
+        }
+        if (listEl) {
+          const items = data.items || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div class="text-[10px] text-zinc-500">कोई स्थायी इमेज/बैकग्राउंड सेव नहीं है। + PC में इमेज सेव करें या Style टैब से + Stage BG अपलोड करें।</div>';
+            return;
+          }
+          listEl.innerHTML = items.map(it => {
+            const safeUrl = escHtmlAttr(it.url);
+            const safeTitle = escHtmlAttr(it.title);
+            const encName = encodeURIComponent(it.name);
+            return `
+              <div class="flex items-center justify-between gap-1.5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]">
+                <span class="flex-1 min-w-0 truncate font-semibold">${it.category === 'frame' ? '🖼️' : '🎨'} ${safeTitle} <span class="text-zinc-500">(${it.size})</span></span>
+                <button onclick="app.selectedBgId=''; app.persistedBgUrl='${safeUrl}'; applyStageBackgroundUrl('${safeUrl}','${safeTitle}'); saveStudioPrefs();" class="px-1.5 py-0.5 rounded bg-blue-700/80 text-white text-[9px] font-bold">BG</button>
+                <button onclick="app.persistedOverlayUrl='${safeUrl}'; applyStageFrameUrl('${safeUrl}'); saveStudioPrefs();" class="px-1.5 py-0.5 rounded bg-purple-700/80 text-white text-[9px] font-bold">Frame</button>
+                <a href="${safeUrl}?download=1" download="${escHtmlAttr(it.name)}" class="px-1.5 py-0.5 rounded bg-emerald-700/80 text-white text-[9px] font-bold">⬇</a>
+                <button onclick="deletePcAsset('${encName}')" class="px-1 text-zinc-500 hover:text-red-400">✕</button>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function uploadAssetToPc(ev, cat) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          await fetch('/api/assets/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, dataUrl: reader.result, category: cat || 'graphic' })
+          });
+          await loadPcAssetsVault();
+        } catch (e) {}
+      };
+      reader.readAsDataURL(f);
+      ev.target.value = '';
+    }
+
+    async function deletePcAsset(encName) {
+      try {
+        await fetch('/api/assets/' + encName, { method: 'DELETE' });
+        await loadPcAssetsVault();
+      } catch (e) {}
+    }
+
+    function exportAllSettingsJson() {
+      saveStudioPrefs();
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        prefs: JSON.parse(localStorage.getItem('histofy_studio_prefs_v1') || '{}'),
+        showPresets: getSavedShowPresets(),
+        notes: localStorage.getItem('histofy_host_notes') || ''
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `thehistofy_studio_backup_${Date.now()}.json`;
+      a.click();
+    }
+
+    function importAllSettingsJson(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (data.prefs) localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(data.prefs));
+          if (Array.isArray(data.showPresets)) localStorage.setItem('histofy_show_presets', JSON.stringify(data.showPresets));
+          if (typeof data.notes === 'string') {
+            localStorage.setItem('histofy_host_notes', data.notes);
+            const nEl = document.getElementById('hostNotesArea');
+            if (nEl) nEl.value = data.notes;
+          }
+          loadStudioPrefs();
+          renderBanners();
+          renderShowPresets();
+          populateSettingsFontDropdowns();
+        } catch (e) {}
+      };
+      reader.readAsText(f);
+      ev.target.value = '';
+    }
+
+    function resetAllStudioPrefs() {
+      try {
+        localStorage.removeItem('histofy_studio_prefs_v1');
+      } catch (e) {}
+      window.location.reload();
+    }
+
+    async function checkHostPinStatus(enforceGate) {
+      try {
+        const r = await fetch('/api/security/host-pin');
+        const d = await r.json();
+        const st = document.getElementById('txtHostPinStatus');
+        if (st) {
+          st.innerText = d.hasPin ? '🔒 Host PIN सक्रिय है (रिमोट लॉक ऑन)' : '🔓 कोई Host PIN सेट नहीं (सीधे खुलता है)';
+        }
+        if (enforceGate && d.hasPin) {
+          const unlocked = sessionStorage.getItem('histofy_pin_ok') === '1';
+          if (!unlocked) document.getElementById('hostPinLockOverlay')?.classList.remove('hidden');
+        }
+      } catch (e) {}
+    }
+
+    async function saveHostSecurityPin() {
+      const cur = document.getElementById('inpCurHostPin')?.value || '';
+      const nw = document.getElementById('inpNewHostPin')?.value || '';
+      const st = document.getElementById('txtHostPinStatus');
+      try {
+        const r = await fetch('/api/security/host-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPin: cur, pin: nw })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) {
+          if (st) st.innerText = '⚠️ ' + (d.error || 'PIN अपडेट असफल');
+          return;
+        }
+        if (nw) sessionStorage.setItem('histofy_pin_ok', '1');
+        else sessionStorage.removeItem('histofy_pin_ok');
+        document.getElementById('inpCurHostPin').value = '';
+        document.getElementById('inpNewHostPin').value = '';
+        if (st) st.innerText = d.hasPin ? '✅ नया Host PIN सुरक्षित रूप से सेव हो गया' : '🔓 Host PIN हटाया गया';
+      } catch (e) {}
+    }
+
+    async function unlockHostPanel() {
+      const pin = document.getElementById('inpUnlockHostPin')?.value || '';
+      const errEl = document.getElementById('txtUnlockPinErr');
+      try {
+        const r = await fetch('/api/security/verify-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        const d = await r.json();
+        if (d && d.valid) {
+          sessionStorage.setItem('histofy_pin_ok', '1');
+          document.getElementById('hostPinLockOverlay')?.classList.add('hidden');
+        } else if (errEl) {
+          errEl.innerText = 'गलत PIN — दोबारा प्रयास करें';
+        }
+      } catch (e) {}
     }
     function saveHostNotes(v) { try { localStorage.setItem('histofy_host_notes', v); } catch (e) {} }
     async function connectYtChatApi() {
@@ -5533,6 +6226,12 @@
         return;
       }
 
+      if (msg.type === 'yt:error') {
+        const st = document.getElementById('ytSyncStatus');
+        if (st) st.innerText = '⚠️ YouTube Chat Warning: ' + (msg.error || 'Polling error');
+        return;
+      }
+
       if (msg.from !== 'guest') return;
       const guestId = msg.guestId;
 
@@ -5687,6 +6386,27 @@
         });
         app.socket.on('stream:error', err => {
           const el = document.getElementById('txtStreamHealth');
+          if (err && err.fallbackCpuSuggested && app.isLive) {
+            if (el) el.innerText = 'Switching to CPU x264 Encoder...';
+            const targets = [];
+            if (document.getElementById('chkDestYt')?.checked) {
+              const u = normalizeRtmpTarget('yt', document.getElementById('keyDestYt')?.value);
+              if (u) targets.push({ name: 'yt', url: u });
+            }
+            if (document.getElementById('chkDestFb')?.checked) {
+              const u = normalizeRtmpTarget('fb', document.getElementById('keyDestFb')?.value);
+              if (u) targets.push({ name: 'fb', url: u });
+            }
+            if (document.getElementById('chkDestX')?.checked) {
+              const u = normalizeRtmpTarget('x', document.getElementById('keyDestX')?.value);
+              if (u) targets.push({ name: 'x', url: u });
+            }
+            if (targets.length) {
+              const q = getQualitySpecs();
+              app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: q.fps, res: q.res, forceCpu: true });
+              return;
+            }
+          }
           if (el) el.innerText = 'FFmpeg Error: ' + (err && err.error ? err.error : 'Unknown');
         });
         app.socket.on('stream:stopped', () => {
@@ -5731,6 +6451,9 @@
       renderStagePoll();
       loadMemesVault();
       loadOnlineMemeSettings();
+      populateSettingsFontDropdowns();
+      checkHostPinStatus(true);
+      updateGlobalAudioIndicator();
       renderRecordingsList();
       loadDiskRecordings();
       setupKeyboardShortcuts();

@@ -117,6 +117,31 @@ function ensureMemesDir() {
   } catch (e) {}
 }
 
+const ASSETS_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'assets');
+function ensureAssetsDir() {
+  try {
+    if (!fs.existsSync(ASSETS_DIR)) fs.mkdirSync(ASSETS_DIR, { recursive: true });
+  } catch (e) {}
+}
+
+const PIN_CONFIG_FILE = path.join(ASSETS_DIR, 'host_security.json');
+function readHostPin() {
+  if (process.env.HOST_ACCESS_PIN) return String(process.env.HOST_ACCESS_PIN).trim();
+  try {
+    if (fs.existsSync(PIN_CONFIG_FILE)) {
+      const d = JSON.parse(fs.readFileSync(PIN_CONFIG_FILE, 'utf8'));
+      return String(d.pin || '').trim();
+    }
+  } catch (e) {}
+  return '';
+}
+function saveHostPin(pin) {
+  ensureAssetsDir();
+  try {
+    fs.writeFileSync(PIN_CONFIG_FILE, JSON.stringify({ pin: String(pin || '').trim() }));
+  } catch (e) {}
+}
+
 function getOrCreateRoom(roomId) {
   if (!rooms.has(roomId)) {
     rooms.set(roomId, {
@@ -335,6 +360,7 @@ app.get('/memes/:name', (req, res) => {
   }
   const full = path.join(MEMES_DIR, safeName);
   if (!fs.existsSync(full)) return res.status(404).send('Meme not found');
+  if (req.query.download === '1') return res.download(full, safeName);
   res.sendFile(full);
 });
 
@@ -632,6 +658,109 @@ app.get('/api/telemetry/client-info', async (req, res) => {
   res.json(Object.assign({ ok: true }, geo));
 });
 
+// -------------------- PERMANENT STUDIO ASSETS & SECURITY PIN APIs --------------------
+const ASSET_EXT_RE = /\.(png|jpg|jpeg|webp|svg|gif)$/i;
+
+app.get('/api/assets', (req, res) => {
+  ensureAssetsDir();
+  try {
+    const items = fs.readdirSync(ASSETS_DIR)
+      .filter(f => ASSET_EXT_RE.test(f))
+      .map(name => {
+        const st = fs.statSync(path.join(ASSETS_DIR, name));
+        const catMatch = name.match(/^(bg|frame|slide|graphic)__/i);
+        return {
+          name,
+          category: catMatch ? catMatch[1].toLowerCase() : 'graphic',
+          title: name.replace(/^(bg|frame|slide|graphic)__/i, '').replace(/^\d+_/, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+          size: st.size >= 1024 * 1024 ? (st.size / (1024 * 1024)).toFixed(2) + ' MB' : Math.max(1, Math.round(st.size / 1024)) + ' KB',
+          mtimeMs: st.mtimeMs,
+          url: '/assets/' + encodeURIComponent(name)
+        };
+      })
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    res.json({
+      ok: true,
+      paths: { assets: ASSETS_DIR, memes: MEMES_DIR, recordings: RECORDINGS_DIR },
+      items
+    });
+  } catch (e) {
+    res.json({ ok: true, paths: { assets: ASSETS_DIR, memes: MEMES_DIR, recordings: RECORDINGS_DIR }, items: [] });
+  }
+});
+
+app.get('/assets/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName || !ASSET_EXT_RE.test(safeName)) return res.status(400).send('Invalid asset');
+  const full = path.join(ASSETS_DIR, safeName);
+  if (!fs.existsSync(full)) return res.status(404).send('Asset not found');
+  if (req.query.download === '1') return res.download(full, safeName);
+  res.sendFile(full);
+});
+
+app.post('/api/assets/upload', (req, res) => {
+  ensureAssetsDir();
+  try {
+    const { filename, dataUrl, category } = req.body || {};
+    if (!filename || !dataUrl) return res.status(400).json({ ok: false, error: 'filename and dataUrl required' });
+    const base = path.basename(String(filename)).replace(/[^a-zA-Z0-9._-]/g, '_');
+    if (!ASSET_EXT_RE.test(base)) return res.status(400).json({ ok: false, error: 'Only PNG/JPG/WebP/SVG/GIF allowed' });
+    const cat = ['bg', 'frame', 'slide', 'graphic'].includes(category) ? category : 'graphic';
+    const commaIdx = String(dataUrl).indexOf(',');
+    const b64 = commaIdx >= 0 ? String(dataUrl).slice(commaIdx + 1) : String(dataUrl);
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length || buf.length > 20 * 1024 * 1024) return res.status(400).json({ ok: false, error: 'File empty or > 20MB' });
+    const finalName = `${cat}__${Date.now().toString().slice(-4)}_${base}`;
+    fs.writeFileSync(path.join(ASSETS_DIR, finalName), buf);
+    res.json({
+      ok: true,
+      item: {
+        name: finalName,
+        category: cat,
+        title: base.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+        url: '/assets/' + encodeURIComponent(finalName)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete('/api/assets/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName) return res.status(400).json({ ok: false });
+  const full = path.join(ASSETS_DIR, safeName);
+  if (fs.existsSync(full)) {
+    try { fs.unlinkSync(full); } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+  res.json({ ok: true });
+});
+
+app.get('/api/security/host-pin', (req, res) => {
+  const pin = readHostPin();
+  const ip = extractClientIp(req);
+  const isLocal = ip === '127.0.0.1' || ip === '::1';
+  res.json({ ok: true, hasPin: Boolean(pin), isLocal });
+});
+
+app.post('/api/security/host-pin', (req, res) => {
+  const { pin, currentPin } = req.body || {};
+  const existing = readHostPin();
+  if (existing && String(currentPin || '').trim() !== existing) {
+    return res.status(403).json({ ok: false, error: 'मौजूदा Host PIN गलत है' });
+  }
+  const cleanNew = String(pin || '').trim().slice(0, 12);
+  saveHostPin(cleanNew);
+  res.json({ ok: true, hasPin: Boolean(cleanNew) });
+});
+
+app.post('/api/security/verify-pin', (req, res) => {
+  const existing = readHostPin();
+  if (!existing) return res.json({ ok: true, valid: true });
+  const provided = String((req.body && req.body.pin) || '').trim();
+  res.json({ ok: true, valid: provided === existing });
+});
+
 app.get('/host', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'host_studio.html'));
@@ -728,7 +857,10 @@ function startYtChatPoller(roomId) {
       
       const fetchFn = await getFetchInstance();
       const r = await fetchFn(url);
-      if (!r.ok) return;
+      if (!r.ok) {
+        io.to(roomId).emit('studio:signal', { type: 'yt:error', from: 'server', roomId, error: `YouTube API HTTP ${r.status}` });
+        return;
+      }
       const data = await r.json();
       if (data.nextPageToken) room.nextPageToken = data.nextPageToken;
 
@@ -773,7 +905,7 @@ io.on('connection', socket => {
   socket.data.clientIp = clientIp;
 
   // FFmpeg Multi-RTMP Streaming Bridge (Encode Once -> Push to YouTube + FB + X via tee)
-  socket.on('stream:start', ({ roomId, targets, fps, res } = {}) => {
+  socket.on('stream:start', ({ roomId, targets, fps, res, forceCpu } = {}) => {
     const rid = roomId || 'room-histofy-01';
     socket.data.roomId = rid;
     // Clean up any stale FFmpeg process for this room
@@ -806,10 +938,11 @@ io.on('connection', socket => {
     const streamWidth = Math.round(streamHeight * (16 / 9));
     const vBitrate = streamHeight >= 1080 ? '4500k' : '2500k';
     const vMaxrate = streamHeight >= 1080 ? '5000k' : '3000k';
+    const useEncoder = forceCpu ? 'libx264' : detectedVideoEncoder;
 
-    const encoderArgs = detectedVideoEncoder === 'libx264'
+    const encoderArgs = useEncoder === 'libx264'
       ? ['-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency']
-      : ['-c:v', detectedVideoEncoder];
+      : ['-c:v', useEncoder];
 
     // Broadcast-grade arguments for live WebM pipe -> Multi-RTMP tee muxer
     const ffmpegArgs = [
@@ -836,6 +969,7 @@ io.on('connection', socket => {
     ];
 
     try {
+      const startedAt = Date.now();
       const ffmpeg = spawn(FFMPEG_BIN, ffmpegArgs);
       activeFfmpegProcesses.set(rid, ffmpeg);
 
@@ -845,7 +979,7 @@ io.on('connection', socket => {
 
       socket.emit('stream:started', {
         targetsCount: cleanTargets.length,
-        encoder: detectedVideoEncoder,
+        encoder: useEncoder,
         resolution: `${streamWidth}x${streamHeight}`,
         fps: streamFps
       });
@@ -862,7 +996,7 @@ io.on('connection', socket => {
             fps: fpsMatch ? fpsMatch[1] : null,
             bitrate: brMatch ? brMatch[1] : null,
             speed: spdMatch ? spdMatch[1] : null,
-            encoder: detectedVideoEncoder,
+            encoder: useEncoder,
             isError: isErr
           });
         }
@@ -871,6 +1005,13 @@ io.on('connection', socket => {
       ffmpeg.on('close', code => {
         if (activeFfmpegProcesses.get(rid) === ffmpeg) {
           activeFfmpegProcesses.delete(rid);
+        }
+        const earlyFail = (code && code !== 0 && (Date.now() - startedAt) < 4500 && useEncoder !== 'libx264');
+        if (earlyFail) {
+          socket.emit('stream:error', {
+            error: `Encoder ${useEncoder} failed early (code ${code}). CPU fallback suggested.`,
+            fallbackCpuSuggested: true
+          });
         }
         socket.emit('stream:stopped', { code });
       });
@@ -887,9 +1028,10 @@ io.on('connection', socket => {
     const rid = socket.data && socket.data.roomId;
     if (rid && activeFfmpegProcesses.has(rid)) {
       const proc = activeFfmpegProcesses.get(rid);
-      if (proc && proc.stdin && proc.stdin.writable) {
+      if (proc && proc.stdin && proc.stdin.writable && proc.stdin.writableLength < 8 * 1024 * 1024) {
         try {
-          proc.stdin.write(Buffer.from(chunk));
+          const buf = Buffer.from(chunk);
+          if (buf.length > 0 && buf.length <= 16 * 1024 * 1024) proc.stdin.write(buf);
         } catch (e) {}
       }
     }
@@ -933,8 +1075,11 @@ io.on('connection', socket => {
   socket.on('rec:chunk', chunk => {
     const rid = socket.data && socket.data.roomId;
     const rec = rid && activeRecordingStreams.get(rid);
-    if (rec && rec.stream && rec.stream.writable) {
-      try { rec.stream.write(Buffer.from(chunk)); } catch (e) {}
+    if (rec && rec.stream && rec.stream.writable && rec.stream.writableLength < 12 * 1024 * 1024) {
+      try {
+        const buf = Buffer.from(chunk);
+        if (buf.length > 0 && buf.length <= 16 * 1024 * 1024) rec.stream.write(buf);
+      } catch (e) {}
     }
   });
 

@@ -6,11 +6,11 @@
   <title>TheHistoFy Studio — Guest Experience</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=Hind:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * {
       box-sizing: border-box;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: var(--guest-ui-font, 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif);
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -297,31 +297,31 @@
       </div>
 
       <!-- 4. BOTTOM THUMB-FRIENDLY CONTROL BAR -->
-      <footer class="h-[68px] shrink-0 bg-[#12131a] border-t border-zinc-800 px-2 sm:px-4 flex items-center justify-around sm:justify-center sm:gap-3 z-20">
+      <footer class="h-[64px] shrink-0 bg-[#12131a] border-t border-zinc-800 px-1.5 sm:px-4 flex items-center justify-around sm:justify-center gap-1 sm:gap-3 z-20 overflow-x-auto">
         
-        <button onclick="toggleMic()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
-          <i id="ctrlMicIcon" class="fa-solid fa-microphone text-emerald-400 text-sm"></i>
-          <span id="ctrlMicLabel" class="text-[10px] font-semibold text-zinc-200 mt-0.5">Mute</span>
+        <button onclick="toggleMic()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i id="ctrlMicIcon" class="fa-solid fa-microphone text-emerald-400 text-xs sm:text-sm"></i>
+          <span id="ctrlMicLabel" class="text-[9.5px] sm:text-[10px] font-semibold text-zinc-200 mt-0.5">Mute</span>
         </button>
 
-        <button onclick="toggleCamera()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
-          <i id="ctrlCamIcon" class="fa-solid fa-video-slash text-amber-400 text-sm"></i>
-          <span id="ctrlCamLabel" class="text-[10px] font-semibold text-zinc-200 mt-0.5">Avatar</span>
+        <button onclick="toggleCamera()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i id="ctrlCamIcon" class="fa-solid fa-video-slash text-amber-400 text-xs sm:text-sm"></i>
+          <span id="ctrlCamLabel" class="text-[9.5px] sm:text-[10px] font-semibold text-zinc-200 mt-0.5">Avatar</span>
         </button>
 
-        <button onclick="flipCamera()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
-          <i class="fa-solid fa-camera-rotate text-zinc-200 text-sm"></i>
-          <span class="text-[10px] font-semibold text-zinc-200 mt-0.5">Flip</span>
+        <button onclick="flipCamera()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i class="fa-solid fa-camera-rotate text-zinc-200 text-xs sm:text-sm"></i>
+          <span class="text-[9.5px] sm:text-[10px] font-semibold text-zinc-200 mt-0.5">Flip</span>
         </button>
 
-        <button id="ctrlShareBtn" onclick="openShareSheet()" class="flex flex-col items-center justify-center w-16 sm:w-20 h-12 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-950/60 transition active:scale-95">
-          <i class="fa-solid fa-arrow-up-from-bracket text-sm"></i>
-          <span class="text-[10px] font-bold mt-0.5">Share</span>
+        <button id="ctrlShareBtn" onclick="openShareSheet()" class="flex flex-col items-center justify-center flex-1 max-w-[78px] min-w-[52px] h-11 sm:h-12 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-950/60 transition active:scale-95">
+          <i class="fa-solid fa-arrow-up-from-bracket text-xs sm:text-sm"></i>
+          <span class="text-[9.5px] sm:text-[10px] font-bold mt-0.5">Share</span>
         </button>
 
-        <button onclick="leaveStudio()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-red-600/90 hover:bg-red-500 text-white shadow-lg shadow-red-950/60 transition active:scale-95">
-          <i class="fa-solid fa-phone-slash text-sm"></i>
-          <span class="text-[10px] font-bold mt-0.5">Leave</span>
+        <button onclick="leaveStudio()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-red-600/90 hover:bg-red-500 text-white shadow-lg shadow-red-950/60 transition active:scale-95">
+          <i class="fa-solid fa-phone-slash text-xs sm:text-sm"></i>
+          <span class="text-[9.5px] sm:text-[10px] font-bold mt-0.5">Leave</span>
         </button>
 
       </footer>
@@ -691,9 +691,14 @@
       } else if (msg.type === 'host:kick' && msg.targetId === state.guestId) {
         showToast('Host removed you from the studio');
         leaveStudio(true);
-      } else if (msg.type === 'stage:sync' && msg.tickerText) {
-        const tk = document.getElementById('guestLiveTicker');
-        if (tk) tk.innerText = msg.tickerText;
+      } else if (msg.type === 'stage:sync') {
+        if (msg.tickerText) {
+          const tk = document.getElementById('guestLiveTicker');
+          if (tk) tk.innerText = msg.tickerText;
+        }
+        if (msg.uiFont || msg.stageFont) {
+          document.documentElement.style.setProperty('--guest-ui-font', msg.uiFont || msg.stageFont);
+        }
       } else if (msg.type === 'chat:private' && msg.text) {
         if (msg.targetId && msg.targetId !== state.guestId) return;
         state.privateMessages.push({ sender: msg.sender || state.hostName, time: msg.time || 'LIVE', text: msg.text });
