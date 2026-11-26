@@ -173,6 +173,35 @@
     .hl-style-ribbon { background: var(--hl-bg); border-left: 5px solid var(--hl-accent); box-shadow: 0 4px 16px rgba(0,0,0,0.55); }
     .hl-style-neon { background: rgba(9, 11, 17, 0.95); border: 1px solid var(--hl-accent); box-shadow: 0 0 14px rgba(37, 99, 235, 0.45); }
 
+    /* Royal Luxury Super Chat Stage Card */
+    @keyframes scPopIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+      70% { opacity: 1; transform: translateY(-2px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes scSheenSweep {
+      0% { transform: translateX(-140%) skewX(-18deg); }
+      100% { transform: translateX(260%) skewX(-18deg); }
+    }
+    .sc-flash-card {
+      position: relative; overflow: hidden;
+      animation: scPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(125deg, #2b1404 0%, #7c2d12 42%, #9a3412 70%, #831843 100%);
+      border: 2px solid #fbbf24;
+      border-left: 6px solid #fde047;
+      border-radius: 12px;
+      color: #fffbeb;
+      font-family: var(--hl-font);
+      font-size: var(--fs-overlay);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+    }
+    .sc-flash-card::after {
+      content: ''; position: absolute; top: 0; left: 0; width: 42%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.22), transparent);
+      pointer-events: none;
+      animation: scSheenSweep 2.2s ease-in-out 1;
+    }
+
     /* Smart Proportional Tile Wrapper (Strict Aspect Lock) */
     .smart-tile-box {
       flex: 0 0 auto; overflow: hidden;
@@ -804,19 +833,55 @@
           <!-- TAB 1: CHAT (Live | Super Chat | Private) -->
           <div id="panel_chat" class="tab-panel flex flex-col h-full gap-2">
             <div class="flex items-center justify-between gap-1">
-              <div class="flex bg-[var(--bg-base)] p-0.5 rounded-lg border border-[var(--border-subtle)] flex-1">
-                <button id="ctab_live" onclick="setChatSubTab('live')" class="flex-1 py-1 rounded text-[10px] font-bold bg-blue-600 text-white">Live</button>
-                <button id="ctab_sc" onclick="setChatSubTab('sc')" class="flex-1 py-1 rounded text-[10px] font-bold text-zinc-400">Super Chat</button>
-                <button id="ctab_private" onclick="setChatSubTab('private')" class="flex-1 py-1 rounded text-[10px] font-bold text-zinc-400">Private</button>
+              <div class="flex bg-[var(--bg-base)] p-0.5 rounded-lg border border-[var(--border-subtle)] flex-1 gap-0.5 min-w-0">
+                <button id="ctab_live" onclick="setChatSubTab('live')" class="flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm shadow-blue-500/30 flex items-center justify-center gap-1 whitespace-nowrap transition">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span><span>Live</span>
+                </button>
+                <button id="ctab_sc" onclick="setChatSubTab('sc')" class="flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold text-amber-300 border border-amber-500/30 hover:bg-amber-500/15 flex items-center justify-center gap-1 whitespace-nowrap transition">
+                  <i class="fa-solid fa-crown text-[8.5px]"></i><span>Super</span>
+                  <span id="badgeScCount" class="px-1 rounded bg-amber-400 text-black text-[8.5px] font-black">1</span>
+                </button>
+                <button id="ctab_private" onclick="setChatSubTab('private')" class="flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold text-purple-300 hover:bg-purple-500/15 flex items-center justify-center gap-1 whitespace-nowrap transition">
+                  <i class="fa-solid fa-lock text-[8.5px]"></i><span>Private</span>
+                </button>
               </div>
-              <button onclick="openModal('ytSyncModal')" class="px-2 py-1 rounded-md bg-red-600/20 text-red-400 border border-red-500/30 text-[9px] font-bold shrink-0">Sync YT</button>
+              <button onclick="openModal('ytSyncModal')" class="px-2 py-1 rounded-md bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white border border-red-400/40 text-[9px] font-extrabold shrink-0 shadow-sm flex items-center gap-1">
+                <i class="fa-brands fa-youtube text-[10px]"></i><span>Sync YT</span>
+              </button>
             </div>
-            <div class="flex items-center justify-between text-[10px] px-1 text-zinc-400">
-              <label class="flex items-center gap-1.5 cursor-pointer">
-                <input id="chkAutoSc" type="checkbox" checked class="accent-amber-500" />
-                <span>Auto SC Show</span>
-              </label>
-              <button onclick="clearOverlay()" class="text-sky-400 hover:underline font-bold">Hide Stage Card</button>
+            <div class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 space-y-1">
+              <div class="flex items-center justify-between gap-1 text-[9.5px]">
+                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-amber-300">
+                  <input id="chkAutoSc" type="checkbox" onchange="toggleAutoScMode(this.checked)" class="accent-amber-500" />
+                  <span>Auto SC Slot</span>
+                </label>
+                <span id="txtAutoScStatus" class="text-[8.5px] font-mono text-zinc-400">Manual Ready</span>
+                <button onclick="clearOverlay()" class="text-sky-400 hover:underline font-bold shrink-0">Hide</button>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-[9px] text-zinc-300">
+                <label class="flex items-center gap-1">
+                  <span class="text-zinc-400">Show:</span>
+                  <select id="selAutoScDur" onchange="updateAutoScConfig()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[9px] outline-none">
+                    <option value="8">8s</option>
+                    <option value="12" selected>12s</option>
+                    <option value="15">15s</option>
+                    <option value="20">20s</option>
+                    <option value="30">30s</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1">
+                  <span class="text-zinc-400">Gap:</span>
+                  <select id="selAutoScGap" onchange="updateAutoScConfig()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[9px] outline-none">
+                    <option value="3">3s</option>
+                    <option value="5" selected>5s</option>
+                    <option value="10">10s</option>
+                    <option value="20">20s</option>
+                  </select>
+                </label>
+                <button id="btnAutoScVoice" type="button" onclick="toggleQuickScVoice()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold text-zinc-300 hover:border-amber-400" title="Toggle Auto Super Chat Voice Reader">
+                  🔇 Voice Off
+                </button>
+              </div>
             </div>
             <div id="chatList" class="flex-1 overflow-y-auto space-y-1.5 min-h-0 pr-0.5"></div>
             <form onsubmit="postChat(event)" class="flex gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]">
@@ -1666,6 +1731,24 @@
               <button onclick="triggerDuckTest()" class="px-3 py-1.5 rounded bg-amber-900/60 border border-amber-700/50 text-amber-200 text-[10.5px] font-bold">Test Ducking</button>
             </div>
           </div>
+
+          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300"><i class="fa-solid fa-crown mr-1"></i>Super Chat AI Voice Reader (Optional)</span>
+              <button type="button" onclick="testSuperChatVoice()" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold">🔊 Test Voice</button>
+            </div>
+            <select id="selTtsProvider" onchange="updateTtsSettingsUi()" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1.5 text-[11px] outline-none">
+              <option value="off">Off (Visual Cards Only)</option>
+              <option value="browser">Built-in Browser Voice (Hindi + English • Free, Zero Key)</option>
+              <option value="openai">OpenAI Cloud AI Voice (Optional API Key)</option>
+              <option value="elevenlabs">ElevenLabs Cloud AI Voice (Optional API Key)</option>
+            </select>
+            <div id="ttsCloudKeyWrap" class="hidden space-y-1.5">
+              <input id="inpTtsApiKey" type="password" oninput="app.ttsApiKey=this.value.trim(); saveStudioPrefs();" placeholder="Optional OpenAI / ElevenLabs API Key" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+              <div class="text-[9.5px] text-zinc-400">OpenAI Key: platform.openai.com/api-keys • ElevenLabs: elevenlabs.io. Leave empty to use Free Built-in Voice!</div>
+            </div>
+            <p class="text-[9.5px] text-zinc-400">0 MB overhead: Auto-detects Hindi &amp; English Super Chats when Auto SC Slot is ON.</p>
+          </div>
         </div>
 
         <!-- TAB 3: STAGE & BROADCAST VISIBILITY -->
@@ -1852,6 +1935,17 @@
       guestSharedScreen: null,
       guestSharedScreenOwner: null,
       activeOverlay: null,
+      autoScEnabled: false,
+      autoScDurationSec: 12,
+      autoScGapSec: 5,
+      autoScQueue: [],
+      autoScShownIds: new Set(),
+      autoScPhase: 'idle',
+      autoScTimer: null,
+      autoScTickTimer: null,
+      autoScEndsAt: 0,
+      ttsProvider: 'off',
+      ttsApiKey: '',
       slideIdx: 0,
       slides: [
         { tag: 'SLIDE 1/3 • ARCHAEOLOGY', title: 'Rakhigarhi Excavation Layers', sub: 'Harappan settlement stratigraphy and urban planning' },
@@ -2586,21 +2680,39 @@
       if (app.activeOverlay.type === 'comment') {
         const c = app.chat.find(x => x.id === app.activeOverlay.id);
         if (c) {
-          dock.innerHTML = `
-            <div class="hl-card ${themeCls} ${pad} ${widthCls} flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-6 h-6 shrink-0 rounded-full bg-blue-600 flex items-center justify-center text-[10px] font-black text-white">${c.author.slice(0,2).toUpperCase()}</div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 text-[9.5px] font-extrabold text-sky-400">
-                    <span>${c.author}</span>
-                    ${c.isSc ? `<span class="bg-amber-500 text-black px-1 rounded text-[8.5px]">${c.amount}</span>` : ''}
+          if (c.isSc) {
+            dock.innerHTML = `
+              <div class="sc-flash-card px-3.5 py-2.5 ${widthCls} flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0 relative z-10">
+                  <div class="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-orange-600 border-2 border-amber-200 flex items-center justify-center text-xs font-black text-black shadow-lg">${escHtmlAttr(c.author.slice(0,2).toUpperCase())}</div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                      <span class="px-1.5 py-0.5 rounded bg-amber-300/20 border border-amber-300/50 text-amber-200 text-[8.5px] font-black tracking-wider uppercase"><i class="fa-solid fa-crown mr-1 text-yellow-300"></i>SUPER CHAT</span>
+                      <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-yellow-300 to-amber-500 text-black text-[10px] font-black shadow">${escHtmlAttr(c.amount || '★')}</span>
+                      <span class="text-[11px] font-extrabold text-amber-200 truncate">${escHtmlAttr(c.author)}</span>
+                    </div>
+                    <div class="font-bold text-white leading-snug break-words drop-shadow">${escHtmlAttr(c.text)}</div>
                   </div>
-                  <div class="font-semibold break-words">${c.text}</div>
                 </div>
+                <button onclick="clearOverlay()" class="relative z-10 text-amber-200 hover:text-white text-xs px-1.5 py-0.5 rounded bg-black/30 shrink-0">✕</button>
               </div>
-              <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0">✕</button>
-            </div>
-          `;
+            `;
+          } else {
+            dock.innerHTML = `
+              <div class="hl-card ${themeCls} ${pad} ${widthCls} flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-6 h-6 shrink-0 rounded-full bg-blue-600 flex items-center justify-center text-[10px] font-black text-white">${escHtmlAttr(c.author.slice(0,2).toUpperCase())}</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 text-[9.5px] font-extrabold text-sky-400">
+                      <span>${escHtmlAttr(c.author)}</span>
+                    </div>
+                    <div class="font-semibold break-words">${escHtmlAttr(c.text)}</div>
+                  </div>
+                </div>
+                <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0">✕</button>
+              </div>
+            `;
+          }
         }
       } else if (app.activeOverlay.type === 'banner') {
         dock.innerHTML = `
@@ -2627,14 +2739,31 @@
     // ==================== CHAT, BANNERS, GUESTS, SLIDES RENDERERS ====================
     function setChatSubTab(t) {
       app.chatSubTab = t;
+      const styles = {
+        live: {
+          active: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm shadow-blue-500/30 flex items-center justify-center gap-1 whitespace-nowrap transition',
+          idle: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold text-sky-300/80 hover:bg-blue-500/15 flex items-center justify-center gap-1 whitespace-nowrap transition'
+        },
+        sc: {
+          active: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-sm shadow-amber-500/40 flex items-center justify-center gap-1 whitespace-nowrap transition',
+          idle: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold text-amber-300 border border-amber-500/30 hover:bg-amber-500/15 flex items-center justify-center gap-1 whitespace-nowrap transition'
+        },
+        private: {
+          active: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm shadow-purple-500/30 flex items-center justify-center gap-1 whitespace-nowrap transition',
+          idle: 'flex-1 py-1 px-1 rounded-md text-[10px] font-extrabold text-purple-300/80 hover:bg-purple-500/15 flex items-center justify-center gap-1 whitespace-nowrap transition'
+        }
+      };
       ['live', 'sc', 'private'].forEach(k => {
         const b = document.getElementById('ctab_' + k);
-        if (b) b.className = k === t ? 'flex-1 py-1 rounded text-[10px] font-bold bg-blue-600 text-white' : 'flex-1 py-1 rounded text-[10px] font-bold text-zinc-400';
+        if (b && styles[k]) b.className = k === t ? styles[k].active : styles[k].idle;
       });
       renderChat();
     }
 
     function renderChat() {
+      const scTotal = app.chat.filter(m => m.isSc).length;
+      const scBadge = document.getElementById('badgeScCount');
+      if (scBadge) scBadge.innerText = String(scTotal);
       const box = document.getElementById('chatList');
       if (!box) return;
       const items = app.chat.filter(m => {
@@ -2648,13 +2777,21 @@
       }
       box.innerHTML = items.map(m => {
         const isActive = app.activeOverlay && app.activeOverlay.type === 'comment' && app.activeOverlay.id === m.id;
+        const scCls = isActive
+          ? 'bg-gradient-to-r from-amber-600/35 to-rose-600/30 border-yellow-400 shadow shadow-amber-500/20'
+          : 'bg-gradient-to-r from-amber-950/60 via-orange-950/35 to-rose-950/30 border-amber-500/60 hover:border-yellow-400';
+        const cardCls = m.tab === 'private'
+          ? 'bg-purple-950/25 border-purple-700/40'
+          : 'cursor-pointer ' + (m.isSc ? scCls : (isActive ? 'border-blue-500 bg-blue-950/30' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-blue-500/60'));
         return `
-          <div onclick="${m.tab === 'private' ? '' : `toggleHighlightComment('${m.id}')`}" class="p-2 rounded-lg border text-[11px] transition ${m.tab === 'private' ? 'bg-amber-950/20 border-amber-700/40' : 'cursor-pointer'} ${isActive ? 'border-blue-500 bg-blue-950/30' : (m.isSc ? 'bg-amber-950/25 border-amber-500/40' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-blue-500/60')}">
-            <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
-              <span class="${m.isSc ? 'text-amber-300' : (m.tab === 'private' ? 'text-amber-400' : 'text-sky-400')}">${m.author}</span>
-              ${m.isSc ? `<span class="bg-amber-500 text-black px-1 rounded text-[8.5px] font-black">${m.amount}</span>` : (isActive ? '<span class="text-[8.5px] text-blue-400 font-mono">ON STAGE</span>' : '')}
+          <div onclick="${m.tab === 'private' ? '' : `toggleHighlightComment('${m.id}')`}" class="p-2 rounded-lg border text-[11px] transition ${cardCls}">
+            <div class="flex items-center justify-between text-[10px] font-bold mb-0.5 gap-1">
+              <span class="truncate ${m.isSc ? 'text-amber-200' : (m.tab === 'private' ? 'text-purple-300' : 'text-sky-400')}">${m.isSc ? '👑 ' : ''}${escHtmlAttr(m.author)}</span>
+              ${m.isSc
+                ? `<span class="flex items-center gap-1 shrink-0"><span class="bg-gradient-to-r from-yellow-300 to-amber-500 text-black px-1.5 py-0.2 rounded-full text-[8.5px] font-black">${escHtmlAttr(m.amount || 'SC')}</span>${isActive ? '<span class="text-[8px] text-yellow-300 font-mono">LIVE</span>' : ''}</span>`
+                : (isActive ? '<span class="text-[8.5px] text-blue-400 font-mono shrink-0">ON STAGE</span>' : '')}
             </div>
-            <div class="leading-snug break-words">${m.text}</div>
+            <div class="leading-snug break-words">${escHtmlAttr(m.text)}</div>
           </div>
         `;
       }).join('');
@@ -3114,13 +3251,256 @@
       renderTray(); renderGuestsInspector();
     }
 
-    // ==================== OVERLAYS, STYLE & FONTS ====================
+    // ==================== OVERLAYS, SUPER CHAT CELEBRATION, AUTO SLOT QUEUE & TTS ====================
+    function stopAutoScTimers() {
+      if (app.autoScTimer) { clearTimeout(app.autoScTimer); app.autoScTimer = null; }
+      if (app.autoScTickTimer) { clearInterval(app.autoScTickTimer); app.autoScTickTimer = null; }
+      app.autoScPhase = 'idle';
+      app.autoScEndsAt = 0;
+      updateAutoScStatusUI();
+    }
+
+    function stopSuperChatSpeech() {
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      const ttsAud = document.getElementById('hostTtsAudioEl');
+      if (ttsAud) { try { ttsAud.pause(); ttsAud.currentTime = 0; } catch (e) {} }
+    }
+
+    function updateAutoScStatusUI() {
+      const el = document.getElementById('txtAutoScStatus');
+      if (!el) return;
+      const qLen = app.autoScQueue.length;
+      if (!app.autoScEnabled) {
+        el.innerText = 'Manual Ready';
+        el.className = 'text-[8.5px] font-mono text-zinc-400';
+        return;
+      }
+      const rem = app.autoScEndsAt ? Math.max(0, Math.ceil((app.autoScEndsAt - Date.now()) / 1000)) : 0;
+      if (app.autoScPhase === 'showing') {
+        el.innerText = `Live ${rem}s • Q:${qLen}`;
+        el.className = 'text-[8.5px] font-mono text-amber-300 font-bold';
+      } else if (app.autoScPhase === 'gap') {
+        el.innerText = `Gap ${rem}s • Q:${qLen}`;
+        el.className = 'text-[8.5px] font-mono text-sky-300';
+      } else {
+        el.innerText = qLen ? `Queue: ${qLen}` : 'Auto On (Waiting)';
+        el.className = 'text-[8.5px] font-mono text-emerald-400';
+      }
+    }
+
+    function syncQuickVoiceBtnUI() {
+      const btn = document.getElementById('btnAutoScVoice');
+      const sel = document.getElementById('selTtsProvider');
+      if (sel) sel.value = app.ttsProvider || 'off';
+      const keyWrap = document.getElementById('ttsCloudKeyWrap');
+      if (keyWrap) keyWrap.classList.toggle('hidden', app.ttsProvider !== 'openai' && app.ttsProvider !== 'elevenlabs');
+      if (!btn) return;
+      if (app.ttsProvider === 'off') {
+        btn.innerText = '🔇 Voice Off';
+        btn.className = 'px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold text-zinc-400';
+      } else if (app.ttsProvider === 'openai' || app.ttsProvider === 'elevenlabs') {
+        btn.innerText = app.ttsApiKey ? '🤖 AI Voice ON' : '🔊 Free Voice';
+        btn.className = 'px-1.5 py-0.5 rounded bg-emerald-950/70 border border-emerald-600/60 text-[9px] font-bold text-emerald-300';
+      } else {
+        btn.innerText = '🔊 Voice ON';
+        btn.className = 'px-1.5 py-0.5 rounded bg-emerald-950/70 border border-emerald-600/60 text-[9px] font-bold text-emerald-300';
+      }
+    }
+
+    function updateTtsSettingsUi() {
+      const sel = document.getElementById('selTtsProvider');
+      if (sel) app.ttsProvider = sel.value || 'off';
+      syncQuickVoiceBtnUI();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function toggleQuickScVoice() {
+      if (app.ttsProvider === 'off') {
+        app.ttsProvider = app.ttsApiKey ? (document.getElementById('selTtsProvider')?.value === 'elevenlabs' ? 'elevenlabs' : 'openai') : 'browser';
+      } else {
+        app.ttsProvider = 'off';
+        stopSuperChatSpeech();
+      }
+      syncQuickVoiceBtnUI();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function speakWithBrowserSpeech(text, isHindi) {
+      if (typeof window.speechSynthesis === 'undefined') return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = isHindi ? 'hi-IN' : 'en-IN';
+        utter.rate = 1.0;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const match = voices.find(v => (isHindi ? /^hi/i.test(v.lang) : /^en-(IN|US|GB)/i.test(v.lang)))
+          || voices.find(v => (isHindi ? /hindi/i.test(v.name) : /english/i.test(v.name)));
+        if (match) utter.voice = match;
+        utter.onstart = () => {
+          app.manualDuckUntil = Math.max(app.manualDuckUntil, Date.now() + 8000);
+          app.lastVoiceAt = Date.now();
+        };
+        utter.onend = () => { app.manualDuckUntil = Date.now() + 300; };
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    async function speakSuperChatMessage(c) {
+      if (!c || app.ttsProvider === 'off') return;
+      const rawLine = `${c.author || ''} ${c.text || ''}`;
+      const isHindi = /[\u0900-\u097F]/.test(rawLine);
+      const speechText = isHindi
+        ? `${c.author || 'दर्शक'} ने ${c.amount ? c.amount + ' का ' : ''}सुपर चैट भेजा है: ${c.text || ''}`
+        : `Super Chat from ${c.author || 'Viewer'}${c.amount ? ' for ' + c.amount : ''}: ${c.text || ''}`;
+
+      if ((app.ttsProvider === 'openai' || app.ttsProvider === 'elevenlabs') && app.ttsApiKey) {
+        try {
+          const r = await fetch('/api/tts/speak', {
+            method: 'POST',
+            headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ provider: app.ttsProvider, apiKey: app.ttsApiKey, text: speechText })
+          });
+          const d = await r.json().catch(() => null);
+          if (r.ok && d && d.ok && d.dataUrl) {
+            ensureAudioMixer();
+            let aud = document.getElementById('hostTtsAudioEl');
+            if (!aud) {
+              aud = document.createElement('audio');
+              aud.id = 'hostTtsAudioEl';
+              aud.className = 'hidden';
+              document.body.appendChild(aud);
+            }
+            aud.src = d.dataUrl;
+            connectMediaElementToMixer(aud, 'ttsVoice');
+            if (app.selectedSpeakerId && typeof aud.setSinkId === 'function') {
+              aud.setSinkId(app.selectedSpeakerId).catch(() => {});
+            }
+            app.manualDuckUntil = Math.max(app.manualDuckUntil, Date.now() + 10000);
+            app.lastVoiceAt = Date.now();
+            aud.onended = () => { app.manualDuckUntil = Date.now() + 300; };
+            aud.play().catch(() => {});
+            return;
+          }
+        } catch (e) {}
+      }
+      speakWithBrowserSpeech(speechText, isHindi);
+    }
+
+    function testSuperChatVoice() {
+      const prev = app.ttsProvider;
+      if (app.ttsProvider === 'off') {
+        app.ttsProvider = 'browser';
+        syncQuickVoiceBtnUI();
+      }
+      speakSuperChatMessage({
+        author: 'Pooja Verma',
+        amount: '₹500',
+        text: 'बहुत शानदार ऐतिहासिक विश्लेषण, यह दोनों Hindi और English पढ़ सकता है!'
+      });
+      if (prev === 'off') {
+        if (app._initialized) saveStudioPrefs();
+      }
+    }
+
+    function updateAutoScConfig() {
+      const durEl = document.getElementById('selAutoScDur');
+      const gapEl = document.getElementById('selAutoScGap');
+      app.autoScDurationSec = Math.max(5, Math.min(45, Number(durEl?.value || 12)));
+      app.autoScGapSec = Math.max(2, Math.min(30, Number(gapEl?.value || 5)));
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function toggleAutoScMode(enabled) {
+      app.autoScEnabled = Boolean(enabled);
+      const chk = document.getElementById('chkAutoSc');
+      if (chk) chk.checked = app.autoScEnabled;
+      if (!app.autoScEnabled) {
+        stopAutoScTimers();
+        stopSuperChatSpeech();
+      } else {
+        enqueueUnshownSuperChats();
+        processAutoScQueue();
+      }
+      updateAutoScStatusUI();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function enqueueUnshownSuperChats() {
+      const scList = app.chat.filter(m => m.isSc && !app.autoScShownIds.has(m.id)).reverse();
+      scList.forEach(m => {
+        if (!app.autoScQueue.includes(m.id)) app.autoScQueue.push(m.id);
+      });
+    }
+
+    function enqueueAutoSc(id) {
+      if (!id || !app.autoScEnabled) return;
+      if (app.autoScShownIds.has(id) || app.autoScQueue.includes(id)) return;
+      app.autoScQueue.push(id);
+      updateAutoScStatusUI();
+      if (app.autoScPhase === 'idle') processAutoScQueue();
+    }
+
+    function processAutoScQueue() {
+      if (!app.autoScEnabled || app.autoScPhase !== 'idle') return;
+      while (app.autoScQueue.length) {
+        const nextId = app.autoScQueue.shift();
+        const c = app.chat.find(x => x.id === nextId);
+        if (!c || !c.isSc) continue;
+
+        app.autoScShownIds.add(nextId);
+        app.autoScPhase = 'showing';
+        const durMs = (app.autoScDurationSec || 12) * 1000;
+        app.autoScEndsAt = Date.now() + durMs;
+
+        app.activeOverlay = { type: 'comment', id: nextId, isAutoSc: true };
+        renderHighlightDock();
+        renderChat();
+        drawProgramCanvasFrame();
+        speakSuperChatMessage(c);
+        updateAutoScStatusUI();
+
+        if (app.autoScTickTimer) clearInterval(app.autoScTickTimer);
+        app.autoScTickTimer = setInterval(updateAutoScStatusUI, 1000);
+
+        app.autoScTimer = setTimeout(() => {
+          if (app.activeOverlay && app.activeOverlay.id === nextId && app.activeOverlay.isAutoSc) {
+            app.activeOverlay = null;
+            renderHighlightDock();
+            renderChat();
+            drawProgramCanvasFrame();
+          }
+          app.autoScPhase = 'gap';
+          const gapMs = (app.autoScGapSec || 5) * 1000;
+          app.autoScEndsAt = Date.now() + gapMs;
+          updateAutoScStatusUI();
+
+          app.autoScTimer = setTimeout(() => {
+            stopAutoScTimers();
+            processAutoScQueue();
+          }, gapMs);
+        }, durMs);
+        return;
+      }
+      stopAutoScTimers();
+    }
+
     function toggleHighlightComment(id) {
-      if (app.activeOverlay && app.activeOverlay.type === 'comment' && app.activeOverlay.id === id) app.activeOverlay = null;
-      else app.activeOverlay = { type: 'comment', id };
+      stopAutoScTimers();
+      if (app.activeOverlay && app.activeOverlay.type === 'comment' && app.activeOverlay.id === id) {
+        app.activeOverlay = null;
+      } else {
+        app.activeOverlay = { type: 'comment', id };
+        const c = app.chat.find(x => x.id === id);
+        if (c && c.isSc) {
+          app.autoScShownIds.add(id);
+          playSuperChatCelebrationSfx();
+        }
+      }
       renderHighlightDock(); renderChat();
+      drawProgramCanvasFrame();
     }
     function togglePresetBanner(id) {
+      stopAutoScTimers();
       const b = app.banners.find(x => x.id === id);
       if (!b) return;
       if (app.activeOverlay && app.activeOverlay.type === 'banner' && app.activeOverlay.text === b.text) app.activeOverlay = null;
@@ -3142,6 +3522,7 @@
       if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
     function showCitationOnStage() {
+      stopAutoScTimers();
       const badge = document.getElementById('citBadgeInp').value.trim() || 'SOURCE';
       const source = document.getElementById('citSourceInp').value.trim() || 'Reference';
       const quote = document.getElementById('citQuoteInp').value.trim();
@@ -3150,7 +3531,13 @@
       renderHighlightDock();
       if (typeof saveStudioPrefs === 'function') saveStudioPrefs();
     }
-    function clearOverlay() { app.activeOverlay = null; renderHighlightDock(); renderChat(); renderBanners(); }
+    function clearOverlay() {
+      stopAutoScTimers();
+      stopSuperChatSpeech();
+      app.activeOverlay = null;
+      renderHighlightDock(); renderChat(); renderBanners();
+      drawProgramCanvasFrame();
+    }
 
     function updateTickerText(val) {
       const track = document.getElementById('tickerInnerTrack');
@@ -3330,6 +3717,7 @@
       app.activeAudioMemeTitle = '';
 
       if (typeof stopStageMemeOverlay === 'function') stopStageMemeOverlay(true);
+      if (typeof stopSuperChatSpeech === 'function') stopSuperChatSpeech();
       if (app.hostMediaVideoUrl && typeof stopHostMediaVideo === 'function') stopHostMediaVideo();
       updateGlobalAudioIndicator();
     }
@@ -4086,6 +4474,38 @@
       } catch (e) {}
     }
 
+    function playSuperChatCelebrationSfx() {
+      try {
+        const mx = ensureAudioMixer();
+        const ctx = mx ? mx.ctx : new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const outBus = ctx.createGain();
+        outBus.gain.value = 0.9;
+        outBus.connect(ctx.destination);
+        if (mx && mx.masterGain) outBus.connect(mx.masterGain);
+
+        // 1. Bright Coin Sparkle Chord
+        [[987.77, 0, 0.14], [1318.51, 0.07, 0.18], [1760.0, 0.14, 0.28], [2093.0, 0.21, 0.36]].forEach(([f, d, dur]) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const t0 = ctx.currentTime + d;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t0);
+          g.gain.setValueAtTime(0.22, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(outBus);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        });
+
+        // 2. Warm Audience Clapping Burst (~0.9s)
+        for (let i = 0; i < 8; i++) {
+          playNoiseBurst(ctx, outBus, 0.14, 1250 + i * 145, Math.max(0.06, 0.16 - i * 0.014), 0.1 + i * 0.095);
+        }
+      } catch (e) {}
+    }
+
     function getCanvasVideoForStream(key, stream) {
       if (!stream || !stream.getVideoTracks().length) return null;
       let vid = canvasAssets.hiddenVideos.get(key);
@@ -4518,6 +4938,75 @@
       if (app.activeOverlay.type === 'comment') {
         const c = app.chat.find(x => x.id === app.activeOverlay.id);
         if (!c) return 0;
+        if (c.isSc) {
+          const boxH = 88;
+          const boxW = app.hlAlign === 'full' ? (W - 48) : Math.round((W - 48) * 0.82);
+          const x = app.hlAlign === 'center' ? Math.round((W - boxW) / 2) : (app.hlAlign === 'right' ? W - 24 - boxW : 24);
+          const y = yTop - boxH;
+
+          ctx.save();
+          drawRoundedRectPath(ctx, x, y, boxW, boxH, 12);
+          const scGrad = ctx.createLinearGradient(x, y, x + boxW, y + boxH);
+          scGrad.addColorStop(0, '#2b1404');
+          scGrad.addColorStop(0.45, '#7c2d12');
+          scGrad.addColorStop(1, '#831843');
+          ctx.fillStyle = scGrad;
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(x, y + 6, 6, boxH - 12);
+
+          // Gold Coin Avatar
+          ctx.beginPath();
+          ctx.arc(x + 42, y + boxH / 2, 22, 0, Math.PI * 2);
+          const avG = ctx.createLinearGradient(x + 20, y + 20, x + 64, y + 68);
+          avG.addColorStop(0, '#fde047');
+          avG.addColorStop(1, '#ea580c');
+          ctx.fillStyle = avG;
+          ctx.fill();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#000000';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 15);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText((c.author || 'V').slice(0, 2).toUpperCase(), x + 42, y + boxH / 2);
+
+          // SUPER CHAT pill + Amount pill + Author Name
+          drawRoundedRectPath(ctx, x + 76, y + 12, 92, 20, 4);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 10.5);
+          ctx.textAlign = 'center';
+          ctx.fillText('★ SUPER CHAT', x + 122, y + 22);
+
+          const amtText = c.amount || '★';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 12);
+          const amtW = Math.max(52, Math.round(ctx.measureText(amtText).width + 20));
+          drawRoundedRectPath(ctx, x + 174, y + 12, amtW, 20, 10);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.fillText(amtText, x + 174 + amtW / 2, y + 22);
+
+          ctx.fillStyle = '#fde68a';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 15);
+          ctx.textAlign = 'left';
+          ctx.fillText(c.author || '', x + 184 + amtW, y + 22, boxW - (196 + amtW));
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 19);
+          ctx.fillText(c.text || '', x + 76, y + 58, boxW - 94);
+          ctx.restore();
+          return boxH + 10;
+        }
+
         const boxH = 74;
         const boxW = app.hlAlign === 'full' ? (W - 48) : Math.round((W - 48) * 0.78);
         const x = app.hlAlign === 'center' ? Math.round((W - boxW) / 2) : (app.hlAlign === 'right' ? W - 24 - boxW : 24);
@@ -4544,16 +5033,6 @@
         ctx.font = getCanvasFontStr('--hl-font', 600, 14);
         ctx.textAlign = 'left';
         ctx.fillText(c.author || '', x + 74, y + 22);
-        if (c.isSc && c.amount) {
-          const aw = ctx.measureText(c.author || '').width;
-          drawRoundedRectPath(ctx, x + 84 + aw, y + 12, 66, 20, 4);
-          ctx.fillStyle = '#f59e0b';
-          ctx.fill();
-          ctx.fillStyle = '#000000';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 12);
-          ctx.textAlign = 'center';
-          ctx.fillText(c.amount, x + 117 + aw, y + 22);
-        }
 
         ctx.fillStyle = hlText;
         ctx.font = getCanvasFontStr('--hl-font', 600, 19);
@@ -6319,7 +6798,11 @@
           vsMode: app.vsMode || 'sword',
           vsCustomImgUrl: app.vsCustomImgUrl || '',
           vsSize: app.vsSize || 74,
-          pptStripSplit: app.pptStripSplit || 75
+          pptStripSplit: app.pptStripSplit || 75,
+          autoScDurationSec: app.autoScDurationSec || 12,
+          autoScGapSec: app.autoScGapSec || 5,
+          ttsProvider: app.ttsProvider || 'off',
+          ttsApiKey: app.ttsApiKey || ''
         };
         localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
       } catch (e) {}
@@ -6443,6 +6926,23 @@
           const ad = document.getElementById('chkAutoDuck');
           if (ad) ad.checked = p.autoDuckEnabled;
         }
+        if (typeof p.autoScDurationSec === 'number') {
+          app.autoScDurationSec = p.autoScDurationSec;
+          const dEl = document.getElementById('selAutoScDur');
+          if (dEl) dEl.value = String(p.autoScDurationSec);
+        }
+        if (typeof p.autoScGapSec === 'number') {
+          app.autoScGapSec = p.autoScGapSec;
+          const gEl = document.getElementById('selAutoScGap');
+          if (gEl) gEl.value = String(p.autoScGapSec);
+        }
+        if (p.ttsProvider) app.ttsProvider = p.ttsProvider;
+        if (p.ttsApiKey) {
+          app.ttsApiKey = p.ttsApiKey;
+          const tkEl = document.getElementById('inpTtsApiKey');
+          if (tkEl) tkEl.value = p.ttsApiKey;
+        }
+        syncQuickVoiceBtnUI();
         if (typeof p.duckRatio === 'number') {
           app.duckRatio = p.duckRatio;
           const dr = document.getElementById('selDuckRatio');
@@ -7172,9 +7672,10 @@
       // Handle server-relayed YouTube Live chat messages too
       if (msg.type === 'chat:youtube' && msg.comment) {
         const c = msg.comment;
-        if (!app.chat.some(x => x.id === c.id)) {
+        const itemId = c.id || ('yt_' + Date.now());
+        if (!app.chat.some(x => x.id === itemId)) {
           app.chat.unshift({
-            id: c.id || ('yt_' + Date.now()),
+            id: itemId,
             tab: 'live',
             author: c.author || 'Viewer',
             text: c.text || '',
@@ -7183,10 +7684,8 @@
           });
           if (app.chat.length > 150) app.chat.length = 150;
           renderChat();
-          if (c.isSc && document.getElementById('chkAutoSc')?.checked) {
-            app.activeOverlay = { type: 'comment', id: c.id };
-            renderHighlightDock();
-            playSfx('ding');
+          if (c.isSc && app.autoScEnabled) {
+            enqueueAutoSc(itemId);
           }
         }
         return;

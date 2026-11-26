@@ -971,6 +971,68 @@ app.get('/api/telemetry/reverse-geo', async (req, res) => {
   }
 });
 
+// Optional Cloud AI TTS Proxy (OpenAI / ElevenLabs BYOK) -> never required for free built-in voice
+app.post('/api/tts/speak', requireHostAuth, async (req, res) => {
+  try {
+    const { provider, apiKey, text, voice } = req.body || {};
+    const cleanText = String(text || '').trim().slice(0, 500);
+    const cleanKey = String(apiKey || '').trim();
+    if (!cleanText) return res.status(400).json({ ok: false, error: 'Text is required' });
+    if (!cleanKey) return res.status(400).json({ ok: false, error: 'API key required for Cloud AI TTS' });
+    if (provider !== 'openai' && provider !== 'elevenlabs') {
+      return res.status(400).json({ ok: false, error: 'Unsupported TTS provider' });
+    }
+
+    const fetchFn = await getFetchInstance();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      let resp;
+      if (provider === 'openai') {
+        resp = await fetchFn('https://api.openai.com/v1/audio/speech', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Authorization': 'Bearer ' + cleanKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'tts-1',
+            input: cleanText,
+            voice: String(voice || 'nova'),
+            response_format: 'mp3'
+          })
+        });
+      } else {
+        const vid = String(voice || '21m00Tcm4TlvDq8ikWAM').replace(/[^a-zA-Z0-9_-]/g, '');
+        resp = await fetchFn(`https://api.elevenlabs.io/v1/text-to-speech/${vid}`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'xi-api-key': cleanKey,
+            'Content-Type': 'application/json',
+            'Accept': 'audio/mpeg'
+          },
+          body: JSON.stringify({
+            text: cleanText,
+            model_id: 'eleven_multilingual_v2'
+          })
+        });
+      }
+      if (!resp.ok) {
+        return res.status(resp.status).json({ ok: false, error: `TTS API HTTP ${resp.status}` });
+      }
+      const ab = await resp.arrayBuffer();
+      const b64 = Buffer.from(ab).toString('base64');
+      return res.json({ ok: true, dataUrl: 'data:audio/mpeg;base64,' + b64 });
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'TTS request failed' });
+  }
+});
+
 // -------------------- PERMANENT STUDIO ASSETS & SECURITY PIN APIs --------------------
 const ASSET_EXT_RE = /\.(png|jpg|jpeg|webp|svg|gif)$/i;
 
