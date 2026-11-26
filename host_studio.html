@@ -2167,18 +2167,22 @@
       const slot = zone.querySelector('.ppt-slide-slot');
       const fit = zone.querySelector('.ppt-slide-fit');
       if (slot && fit) {
+        const zr = zone.getBoundingClientRect();
+        const maxSlotW = Math.max(80, Math.floor((zr.width - 24) * ((app.pptSplit || 72) / 100)));
         const sr = slot.getBoundingClientRect();
-        const sw = Math.max(40, Math.floor(sr.width));
         const sh = Math.max(30, Math.floor(sr.height));
         const natRatio = getActiveSlideAspectRatio();
-        let fw = Math.floor(Math.min(sw, sh * natRatio));
+        let fw = Math.floor(Math.min(maxSlotW, sh * natRatio));
         let fh = Math.round(fw / natRatio);
         if (fh > sh) {
           fh = sh;
           fw = Math.floor(fh * natRatio);
         }
-        fit.style.width = Math.max(40, fw) + 'px';
-        fit.style.height = Math.max(30, fh) + 'px';
+        fw = Math.max(40, fw);
+        fh = Math.max(30, fh);
+        slot.style.flex = `0 0 ${fw}px`;
+        fit.style.width = fw + 'px';
+        fit.style.height = fh + 'px';
       }
       const col = zone.querySelector('.ppt-side-col');
       if (!col) return;
@@ -2342,7 +2346,7 @@
         const s = app.slides[app.slideIdx] || app.slides[0];
         const isDense = others.length >= 3;
         const twoCol = others.length > 4;
-        const slideColHTML = `<div style="flex: 0 0 ${app.pptSplit}%;" class="ppt-slide-slot h-full min-w-0 flex items-center justify-center overflow-hidden"><div class="ppt-slide-fit overflow-hidden rounded-md">${buildSlideFrameHTML(s)}</div></div>`;
+        const slideColHTML = `<div style="flex: 0 0 ${app.pptSplit}%;" class="ppt-slide-slot h-full min-w-0 flex items-center justify-center overflow-hidden"><div class="ppt-slide-fit overflow-hidden rounded-sm">${buildSlideFrameHTML(s)}</div></div>`;
         const resizerHTML = `<div class="ppt-resizer-line" onpointerdown="startPptResize(event)"></div>`;
         const callersColHTML = `
           <div class="ppt-side-col flex-1 h-full min-w-0 ${twoCol ? 'grid grid-cols-2 auto-rows-fr' : 'flex flex-col justify-center'} gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
@@ -2389,13 +2393,11 @@
       if (app.hostScreenStream && app.hostScreenStream.getVideoTracks().length) {
         return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
           <video data-host-screen="1" autoplay playsinline muted onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
-          <span class="absolute top-2 left-2 bg-sky-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">HOST SCREEN SHARE</span>
         </div>`;
       }
       if (app.hostMediaVideoUrl) {
         return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
           <video id="hostStageMediaVid" src="${app.hostMediaVideoUrl}" autoplay loop playsinline onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
-          <span class="absolute top-2 left-2 bg-purple-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">VIDEO CLIP</span>
         </div>`;
       }
       if (app.introCountdown && app.introCountdown.active) {
@@ -2413,7 +2415,6 @@
       if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
         return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
           <video data-guest-screen="1" autoplay playsinline muted onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
-          <span class="absolute top-2 left-2 bg-emerald-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">GUEST SCREEN SHARE</span>
         </div>`;
       }
       if (s && s.imgUrl) {
@@ -5371,7 +5372,9 @@
           drawVsEmblemOnCanvas(ctx, padX + zoneW / 2, sy + sq / 2, app.vsStyle, sy, sq);
         } else if (app.layout === 'ppt' || app.layout === 'ppt_r') {
           const splitFrac = (app.pptSplit || 72) / 100;
-          const slideW = Math.round((zoneW - 14) * splitFrac);
+          const maxSlideW = Math.round((zoneW - 14) * splitFrac);
+          const fitted = fitSlideRectInBox(0, 0, maxSlideW, zoneH, getActiveSlideAspectRatio());
+          const slideW = Math.round(fitted.fw);
           const colW = zoneW - 14 - slideW;
           const slideX = app.layout === 'ppt' ? padX : (padX + colW + 14);
           const colX = app.layout === 'ppt' ? (padX + slideW + 14) : padX;
