@@ -206,7 +206,7 @@
           <i class="fa-solid fa-spinner fa-spin"></i>
           <span id="grWaitingHostTxt">Waiting for Host to bring you on stage...</span>
         </div>
-        <p class="text-[11px] text-zinc-400">जैसे ही Host आपको Stage पर लाएंगे, आपका लाइव स्टूडियो अपने-आप खुल जाएगा।</p>
+        <p class="text-[11px] text-zinc-400">Your studio opens automatically as soon as the Host brings you on stage.</p>
         <button id="btnDemoAdmit" onclick="enterLiveStudio()" class="hidden w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-lg transition shadow-md">
           <i class="fa-solid fa-bolt mr-1"></i> Preview Studio (Demo)
         </button>
@@ -283,7 +283,7 @@
             <span class="bg-black text-red-400 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded mr-2 shrink-0">LIVE WIRE</span>
             <div class="flex-1 overflow-hidden whitespace-nowrap">
               <span id="guestLiveTicker" class="ticker-track text-[10px] font-bold text-white">
-                राखीगढ़ी और मौर्यकालीन अभिलेखों पर विशेष लाइव परिचर्चा • TheHistoFy Studio Pro • अपने सवाल लाइव चैट में भेजें
+                TheHistoFy Studio Pro Live • Send your questions in Live Chat
               </span>
             </div>
           </div>
@@ -1446,7 +1446,7 @@
       const box = document.getElementById('ytMessagesList');
       if (!box) return;
       if (!state.ytComments.length) {
-        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">YouTube Live Chat जुड़ने पर दर्शक कमेंट्स यहाँ दिखेंगे...</div>';
+        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">Audience comments appear here once YouTube Live Chat is synced.</div>';
         return;
       }
       box.innerHTML = state.ytComments.map(c => `
@@ -1464,7 +1464,7 @@
       const box = document.getElementById('privateMessagesList');
       if (!box) return;
       if (!state.privateMessages.length) {
-        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">Host के साथ निजी बातचीत यहाँ दिखेगी (YouTube पर नहीं जाएगी)।</div>';
+        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">Private chat with Host appears here (hidden from viewers).</div>';
         return;
       }
       box.innerHTML = state.privateMessages.map(m => `

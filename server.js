@@ -152,9 +152,9 @@ function getOrCreateRoom(roomId) {
       nextPageToken: null,
       poll: {
         visible: false,
-        question: 'क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?',
-        optA: 'हाँ, बिल्कुल',
-        optB: 'और शोध ज़रूरी',
+        question: 'Is Rakhigarhi the largest Harappan site?',
+        optA: 'Yes, Proven',
+        optB: 'Needs Research',
         votesA: 0,
         votesB: 0,
         chatVotes: 0,
@@ -685,7 +685,7 @@ app.post('/api/memes/fetch-online', async (req, res) => {
     if (!rr.ok) {
       return res.status(rr.status).json({
         ok: false,
-        error: `Online feed returned HTTP ${rr.status}. आप फ्री GIPHY/Tenor API Key या Custom Feed URL भी इस्तेमाल कर सकते हैं।`
+        error: `Online feed returned HTTP ${rr.status}. Try a GIPHY/Tenor API Key or Custom Feed URL.`
       });
     }
     const rd = await rr.json();
@@ -805,7 +805,7 @@ app.post('/api/security/host-pin', (req, res) => {
   const { pin, currentPin } = req.body || {};
   const existing = readHostPin();
   if (existing && String(currentPin || '').trim() !== existing) {
-    return res.status(403).json({ ok: false, error: 'मौजूदा Host PIN गलत है' });
+    return res.status(403).json({ ok: false, error: 'Current Host PIN is incorrect' });
   }
   const cleanNew = String(pin || '').trim().slice(0, 12);
   saveHostPin(cleanNew);
@@ -853,7 +853,7 @@ app.get('/vote/:roomId', (req, res) => {
   const rid = String(req.params.roomId || 'room-histofy-01').replace(/[^a-zA-Z0-9_-]/g, '');
   res.setHeader('Cache-Control', 'no-store');
   res.send(`<!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -874,8 +874,8 @@ app.get('/vote/:roomId', (req, res) => {
       </div>
       <span id="txtTotalVotes" class="text-xs font-mono text-emerald-400 font-bold">0 Votes</span>
     </div>
-    <h1 id="txtPollQuestion" class="text-base sm:text-lg font-bold leading-snug text-white">पोल लोड हो रहा है...</h1>
-    <input id="inpVoterName" type="text" placeholder="आपका नाम (वैकल्पिक)" class="w-full bg-[#090c16] border border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-sky-500" />
+    <h1 id="txtPollQuestion" class="text-base sm:text-lg font-bold leading-snug text-white">Loading poll...</h1>
+    <input id="inpVoterName" type="text" placeholder="Your name (optional)" class="w-full bg-[#090c16] border border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-sky-500" />
     <div class="space-y-2.5">
       <button id="btnVoteA" onclick="sendVote('A')" class="w-full text-left p-3.5 rounded-xl bg-[#0b1324] hover:bg-[#111d36] border border-sky-500/40 transition active:scale-[0.99] space-y-1.5">
         <div class="flex justify-between items-center font-bold text-sm">
@@ -892,7 +892,7 @@ app.get('/vote/:roomId', (req, res) => {
         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barOptB" class="h-full bg-rose-500 transition-all duration-300" style="width:0%"></div></div>
       </button>
     </div>
-    <div id="txtVoteStatus" class="text-xs text-center text-emerald-400 min-h-[18px]">अपना वोट चुनने के लिए ऊपर टैप करें</div>
+    <div id="txtVoteStatus" class="text-xs text-center text-emerald-400 min-h-[18px]">Tap an option above to vote</div>
   </div>
   <script>
     const roomId = ${JSON.stringify(rid)};
@@ -932,7 +932,7 @@ app.get('/vote/:roomId', (req, res) => {
       });
       const d = await r.json();
       if (d && d.poll) renderPoll(d.poll);
-      document.getElementById('txtVoteStatus').innerText = '✅ आपका वोट दर्ज हो गया है!';
+      document.getElementById('txtVoteStatus').innerText = '✅ Vote recorded!';
     }
 
     fetch('/api/poll/' + encodeURIComponent(roomId)).then(r => r.json()).then(d => d && renderPoll(d.poll));

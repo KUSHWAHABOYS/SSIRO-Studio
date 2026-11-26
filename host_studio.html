@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi" class="dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -173,12 +173,17 @@
     .hl-style-ribbon { background: var(--hl-bg); border-left: 5px solid var(--hl-accent); box-shadow: 0 4px 16px rgba(0,0,0,0.55); }
     .hl-style-neon { background: rgba(9, 11, 17, 0.95); border: 1px solid var(--hl-accent); box-shadow: 0 0 14px rgba(37, 99, 235, 0.45); }
 
+    /* Smart Proportional Tile Wrapper (Strict Aspect Lock) */
+    .smart-tile-box {
+      flex: 0 0 auto; overflow: hidden;
+    }
+
     /* Video Tile */
     .video-tile {
       position: relative; background: #0e121e; border-radius: 6px;
       overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1);
       display: flex; align-items: center; justify-content: center;
-      transition: width 0.16s ease, height 0.16s ease, border-color 0.16s ease;
+      transition: border-color 0.16s ease;
     }
     .video-tile.speaking::after {
       content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; z-index: 20;
@@ -300,21 +305,13 @@
       z-index: 25; pointer-events: none; display: flex; align-items: center; justify-content: center;
       width: var(--vs-logo-size, 74px); height: var(--vs-logo-size, 74px);
       max-width: 24vw; max-height: 24vw;
+      user-select: none; -webkit-user-select: none;
       filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.85));
     }
-    .vs-emblem-badge svg { width: 100%; height: 100%; overflow: visible; }
-    .vs-gallery-strip {
-      flex-shrink: 0; background: var(--bg-base); border-top: 1px solid var(--border-subtle);
-      padding: 4px 10px; display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none;
+    .vs-emblem-badge svg, .vs-emblem-badge img {
+      width: 100%; height: 100%; object-fit: contain; overflow: visible;
+      user-select: none; -webkit-user-drag: none;
     }
-    .vs-gallery-strip::-webkit-scrollbar { display: none; }
-    .vs-tpl-chip {
-      padding: 3px 8px; border-radius: 5px; font-size: 9.5px; font-weight: 600;
-      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-muted);
-      white-space: nowrap; cursor: pointer; transition: all 0.14s; flex-shrink: 0;
-    }
-    .vs-tpl-chip:hover { color: #fff; border-color: #f59e0b; }
-    .vs-tpl-chip.active { background: linear-gradient(135deg, #d97706, #dc2626); border-color: #fbbf24; color: #fff; }
 
     /* Split-Stage Faded Live Debate Poll Arena (Zero Overlap) */
     .poll-split-arena {
@@ -384,6 +381,14 @@
       animation: tickerMove 24s linear infinite;
     }
 
+    /* Keep Studio Controls Single-Line & Crisp */
+    .sy-header button, .sy-header select,
+    .sy-bottom-dock button, .sy-bottom-dock select,
+    .sy-layout-strip button, .sy-layout-strip select, .sy-layout-strip label,
+    .sy-rail button, .modal-box button, .sy-drawer button {
+      white-space: nowrap;
+    }
+
     /* Layout Control Strip */
     .sy-layout-strip {
       flex-shrink: 0; background: var(--bg-panel); border-top: 1px solid var(--border-subtle);
@@ -391,9 +396,9 @@
       gap: 6px; overflow-x: auto;
     }
     .sy-lay-btn {
-      padding: 3.5px 8px; border-radius: 5px; font-size: 10px; font-weight: 700;
+      padding: 3px 6.5px; border-radius: 5px; font-size: 9.5px; font-weight: 700;
       background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-main);
-      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 3.5px; white-space: nowrap;
       cursor: pointer; transition: all 0.14s;
     }
     .sy-lay-btn:hover { background: var(--bg-card-hover); border-color: #384466; }
@@ -549,37 +554,37 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnGlobalStopAudio" onclick="stopAllStudioAudio()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center gap-1" title="बैकग्राउंड म्यूज़िक, मीम ऑडियो और क्लिप तुरंत बंद करें">
+        <button id="btnGlobalStopAudio" onclick="stopAllStudioAudio()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center gap-1 shrink-0" title="Stop BGM, meme audio & clips">
           <i class="fa-solid fa-volume-xmark text-[9.5px]"></i>
           <span id="lblGlobalAudioState">Stop Sound</span>
         </button>
-        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1">
+        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-shield-halved text-[9px]"></i>
           <span id="txtDraftLabel">Draft</span>
         </button>
-        <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1">
+        <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1 shrink-0">
           <span id="recDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC
         </button>
-        <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-bold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1">
+        <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-bold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-scissors text-[9px]"></i> Clip
         </button>
-        <button onclick="openSettingsModal()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-emerald-300 flex items-center gap-1" title="पूरे सॉफ्टवेयर की मास्टर सेटिंग्स और फॉन्ट्स">
+        <button onclick="openSettingsModal()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-emerald-300 flex items-center gap-1 shrink-0" title="Master Studio Settings & Fonts">
           <i class="fa-solid fa-gear text-[10px]"></i>
-          <span class="hide-sm">सेटिंग्स</span>
+          <span class="hide-sm">Settings</span>
         </button>
-        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1" title="कैसे इस्तेमाल करें (Setup Guide)">
+        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1 shrink-0" title="Quick Setup Guide">
           <i class="fa-solid fa-circle-question text-[10px]"></i>
-          <span class="hide-sm">गाइड</span>
+          <span class="hide-sm">Guide</span>
         </button>
-        <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px]" title="Toggle Dark/Light Theme">
+        <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px] shrink-0" title="Toggle Theme">
           <i id="icoTheme" class="fa-solid fa-sun"></i>
         </button>
-        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1">
+        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-tower-broadcast text-sky-400 text-[9px]"></i>
           <span>Dest</span>
           <span id="badgeActiveDestCount" class="px-1 rounded bg-blue-600/30 text-blue-400 font-mono text-[9px]">1</span>
         </button>
-        <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-blue-600 hover:bg-blue-500 text-white shadow">
+        <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-blue-600 hover:bg-blue-500 text-white shadow shrink-0">
           Go Live (<span id="txtGoLiveCount">1</span>)
         </button>
       </div>
@@ -650,27 +655,30 @@
             <button id="lay_grid" onclick="setLayout('grid')" class="sy-lay-btn active"><i class="fa-solid fa-table-cells-large"></i> Grid</button>
             <button id="lay_ppt" onclick="setLayout('ppt')" class="sy-lay-btn"><i class="fa-solid fa-chalkboard"></i> PPT</button>
             <button id="lay_ppt_strip" onclick="setLayout('ppt_strip')" class="sy-lay-btn"><i class="fa-solid fa-film"></i> PPT Strip</button>
-            <button id="lay_edit" onclick="setLayout('edit')" class="sy-lay-btn"><i class="fa-solid fa-arrows-up-down-left-right text-sky-400"></i> Edit Stage</button>
+            <button id="lay_edit" onclick="setLayout('edit')" class="sy-lay-btn" title="Edit Stage"><i class="fa-solid fa-arrows-up-down-left-right text-sky-400"></i> Edit</button>
 
-            <!-- VS Quick Controls (Curated Templates + Logo Resizer) -->
-            <select id="selVsLogoStyle" onchange="changeVsLogoStyle(this.value)" class="hidden ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-amber-500/50 text-[10px] font-bold rounded px-1.5 py-0.5 outline-none text-amber-300">
-              <option value="sword_crest">⚔️ क्रॉस स्वॉर्ड्स</option>
-              <option value="crown_heritage">👑 राजदरबार मेहराब</option>
-              <option value="text_royal">✨ VS रॉयल गोल्ड टेक्स्ट</option>
-              <option value="text_clash">⚡ VS डुअल-टोन टेक्स्ट</option>
-              <option value="text_minimal">🎬 VS क्लीन स्टूडियो</option>
-              <option value="text_editorial">🔥 VS क्लासिक बोल्ड टेक्स्ट</option>
-            </select>
-            <div id="vsSizeWrap" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5">
-              <span class="text-[9px] text-amber-300 font-semibold whitespace-nowrap">📐 साइज</span>
-              <input id="rngVsSize" type="range" min="32" max="150" value="74" oninput="setVsLogoSize(this.value)" class="w-16 flex-shrink-0 accent-amber-500" title="VS लोगो का आकार बदलें" />
-              <span id="lblVsSize" class="text-[9px] font-mono text-zinc-300 whitespace-nowrap">74px</span>
+            <!-- VS Controls (Built-in Sword Crest + Custom PNG Upload & Size) -->
+            <div id="vsCtrlWrap" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap">
+              <select id="selVsLogoMode" onchange="setVsMode(this.value)" class="bg-[var(--bg-card)] border border-amber-500/50 text-[9.5px] font-bold rounded px-1.5 py-0.5 outline-none text-amber-300 flex-shrink-0 whitespace-nowrap">
+                <option value="sword">⚔️ Sword</option>
+                <option value="custom">🖼️ Custom</option>
+              </select>
+              <label class="sy-lay-btn text-amber-300 border-amber-500/40 cursor-pointer flex-shrink-0 whitespace-nowrap" title="Upload PNG logo">
+                <i class="fa-solid fa-upload text-[8.5px]"></i> PNG
+                <input id="inpVsCustomFile" type="file" accept="image/png,image/webp,image/svg+xml,image/*" class="hidden" onchange="uploadCustomVsLogo(event)" />
+              </label>
+              <button id="btnClearVsPng" onclick="clearCustomVsLogo()" class="hidden sy-lay-btn text-red-400 flex-shrink-0 whitespace-nowrap" title="Remove Custom PNG">✕</button>
+              <div id="vsSizeWrap" class="flex items-center gap-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 flex-shrink-0 whitespace-nowrap">
+                <span class="text-[9px] text-amber-300 font-semibold whitespace-nowrap">Size</span>
+                <input id="rngVsSize" type="range" min="32" max="160" value="74" oninput="setVsLogoSize(this.value)" class="w-12 flex-shrink-0 accent-amber-500" title="Resize VS Logo" />
+                <span id="lblVsSize" class="text-[9px] font-mono text-zinc-300 whitespace-nowrap">74px</span>
+              </div>
             </div>
 
-            <!-- PPT Strip Quick Height Slider (Shrink Bottom Callers & Grow PPT) -->
+            <!-- PPT Strip Vertical Split Slider -->
             <div id="pptStripSizeWrap" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-sky-500/40 rounded px-1.5 py-0.5">
-              <span class="text-[9px] text-sky-300 font-semibold whitespace-nowrap">📊 PPT साइज</span>
-              <input id="rngPptStripSplit" type="range" min="55" max="90" value="75" oninput="setPptStripSplit(this.value)" class="w-16 flex-shrink-0 accent-sky-500" title="PPT बड़ा करें व नीचे के कॉलर छोटे करें" />
+              <span class="text-[9px] text-sky-300 font-semibold whitespace-nowrap">PPT Size</span>
+              <input id="rngPptStripSplit" type="range" min="55" max="90" value="75" oninput="setPptStripSplit(this.value)" class="w-16 flex-shrink-0 accent-sky-500" title="Resize PPT vs Caller Strip" />
               <span id="lblPptStripSplit" class="text-[9px] font-mono text-zinc-300 whitespace-nowrap">75%</span>
             </div>
 
@@ -689,29 +697,26 @@
           </div>
         </div>
 
-        <!-- VS DESIGN TEMPLATES GALLERY BAR (Shown when VS Layout Active) -->
-        <div id="vsGalleryStrip" class="hidden vs-gallery-strip"></div>
-
         <!-- BACKSTAGE CALLER TRAY -->
         <div id="backstageTray" class="sy-backstage-tray"></div>
 
         <!-- BOTTOM DOCK -->
         <footer class="sy-bottom-dock">
-          <div class="flex items-center gap-2 text-[10px] font-mono text-emerald-400">
+          <div class="flex items-center gap-2 text-[10px] font-mono text-emerald-400 shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span id="txtStreamHealth">1080p • 30 FPS</span>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="toggleHostMic()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
               <i id="icoHostMic" class="fa-solid fa-microphone text-emerald-400"></i> Mic
             </button>
-            <button id="btnWhisper" onclick="toggleBroadcastWhisper()" class="hide-sm px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold flex items-center gap-1 hover:border-amber-500" title="Backstage Talkback (केवल गेस्ट सुनेंगे, दर्शक नहीं)">
+            <button id="btnWhisper" onclick="toggleBroadcastWhisper()" class="hide-sm px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold flex items-center gap-1 hover:border-amber-500" title="Backstage Talkback (Guests Only)">
               <i id="icoWhisper" class="fa-solid fa-ear-listen text-zinc-400"></i> <span id="lblWhisper">IFB</span>
             </button>
             <button onclick="toggleHostCam()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
               <i id="icoHostCam" class="fa-solid fa-video-slash text-amber-400"></i> Cam
             </button>
-            <button id="btnHostScreen" onclick="toggleHostScreenShare()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500" title="अपनी स्क्रीन या टैब शेयर करें">
+            <button id="btnHostScreen" onclick="toggleHostScreenShare()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500" title="Share Screen or Tab">
               <i id="icoHostScreen" class="fa-solid fa-share-from-square text-emerald-400"></i> Screen
             </button>
             <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
@@ -721,8 +726,8 @@
               <i class="fa-solid fa-user-plus"></i> Invite
             </button>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="openDeviceSettingsModal()" class="px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-zinc-200 flex items-center gap-1 hover:border-blue-500" title="Mic / Camera / Quality / TURN Settings">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openDeviceSettingsModal()" class="px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-zinc-200 flex items-center gap-1 hover:border-blue-500" title="Devices, Quality & TURN">
               <i class="fa-solid fa-sliders text-sky-400"></i> <span class="hide-sm">Devices</span>
             </button>
             <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400">
@@ -771,22 +776,22 @@
               </div>
               <div id="bannersListContainer" class="space-y-1 max-h-28 overflow-y-auto"></div>
               <div class="pt-1 border-t border-[var(--border-subtle)]">
-                <label class="text-[9px] text-zinc-400 block mb-0.5">LIVE WIRE Ticker Text</label>
-                <input id="tickerTextInp" type="text" oninput="updateTickerText(this.value)" value="राखीगढ़ी और मौर्यकालीन इतिहास पर विशेष लाइव परिचर्चा • TheHistoFy Studio Pro • अपने सवाल लाइव चैट में भेजें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <label class="text-[9px] text-zinc-400 block mb-0.5">Ticker Text</label>
+                <input id="tickerTextInp" type="text" oninput="updateTickerText(this.value)" value="TheHistoFy Studio Pro Live • Send your questions in Live Chat" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               </div>
             </div>
 
             <!-- 100% Customizable Reference / Citation Flash Card -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-extrabold text-amber-400">Reference / Citation Card</span>
+                <span class="text-[10px] font-extrabold text-amber-400">Citation Card</span>
                 <button onclick="clearOverlay()" class="text-[9px] text-zinc-400 hover:text-white">Hide</button>
               </div>
               <div class="grid grid-cols-2 gap-1">
-                <input id="citBadgeInp" type="text" value="SOURCE / प्रमाण" placeholder="Badge label" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                <input id="citSourceInp" type="text" value="ASI Rakhigarhi Report, p.42" placeholder="Book / Page" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <input id="citBadgeInp" type="text" value="SOURCE" placeholder="Badge" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <input id="citSourceInp" type="text" value="ASI Rakhigarhi Report, p.42" placeholder="Source / Page" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               </div>
-              <textarea id="citQuoteInp" rows="2" placeholder="Write historical quote or evidence..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]">हड़प्पा कालीन नगर नियोजन एवं पक्की ईंटों की जल निकासी प्रणाली के स्पष्ट प्रमाण राखीगढ़ी से प्राप्त हुए हैं।</textarea>
+              <textarea id="citQuoteInp" rows="2" placeholder="Write quote or reference..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]">Clear evidence of Harappan urban drainage systems excavated at Rakhigarhi.</textarea>
               <div class="grid grid-cols-2 gap-1.5 text-[9.5px]">
                 <div>
                   <span class="text-zinc-400">Size: <b id="lblCitFs">10.5px</b></span>
@@ -832,7 +837,7 @@
                   <input type="file" accept="video/*" class="hidden" onchange="uploadHostMediaVideo(event)" />
                 </label>
               </div>
-              <div id="hostMediaVidStatus" class="text-[9.5px] text-zinc-400 truncate">कोई वीडियो क्लिप लोड नहीं है</div>
+              <div id="hostMediaVidStatus" class="text-[9.5px] text-zinc-400 truncate">No clip loaded</div>
               <div class="grid grid-cols-3 gap-1">
                 <button onclick="toggleHostMediaVideoPlay()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">▶ / ⏸ Clip</button>
                 <button onclick="stopHostMediaVideo()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-red-400">■ Stop</button>
@@ -843,38 +848,38 @@
             <!-- Background Music (BGM) Player + Auto Audio Ducking -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>BGM + Auto Ducking</span>
-                <span id="bgmDuckBadge" class="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/40">🔊 Normal</span>
+                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>BGM + Ducking</span>
+                <span id="bgmDuckBadge" class="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/40">Normal</span>
               </div>
               <div class="flex gap-1">
                 <select id="selBgmTrack" onchange="selectBgmTrack(this.value)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px] outline-none">
-                  <option value="custom">🎵 Custom Audio (MP3/WAV)</option>
-                  <option value="lofi">🎹 Royalty-Free: Chill Lo-Fi</option>
-                  <option value="news">📰 Royalty-Free: News Pulse</option>
-                  <option value="epic">🏛️ Royalty-Free: Heritage Bed</option>
-                  <option value="calm">🌌 Royalty-Free: Calm Ambient</option>
+                  <option value="custom">Custom MP3/WAV</option>
+                  <option value="lofi">Chill Lo-Fi</option>
+                  <option value="news">News Pulse</option>
+                  <option value="epic">Heritage Bed</option>
+                  <option value="calm">Calm Ambient</option>
                 </select>
-                <label class="px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-emerald-300 cursor-pointer hover:border-emerald-400 shrink-0">
+                <label class="px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-emerald-300 cursor-pointer hover:border-emerald-400 shrink-0 whitespace-nowrap">
                   + MP3
                   <input type="file" accept="audio/*" class="hidden" onchange="uploadBgmAudio(event)" />
                 </label>
               </div>
-              <div id="bgmFileName" class="text-[9.5px] text-zinc-400 truncate">रेडी: बिल्ट-इन ट्रैक चुनें या MP3 अपलोड करें</div>
+              <div id="bgmFileName" class="text-[9.5px] text-zinc-400 truncate">Ready: Select preset or upload MP3</div>
               <div class="flex items-center gap-1.5">
                 <button id="btnBgmPlay" onclick="toggleBgmPlayback()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold">▶ Play</button>
-                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.30" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Master Volume" />
+                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.30" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Volume" />
               </div>
               <div class="pt-1 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1">
-                <label class="flex items-center gap-1 text-[9.5px] font-bold cursor-pointer">
+                <label class="flex items-center gap-1 text-[9.5px] font-bold cursor-pointer whitespace-nowrap">
                   <input id="chkAutoDuck" type="checkbox" checked onchange="toggleAutoDuck(this.checked)" class="accent-emerald-500" />
-                  <span>बोलने पर धीमा (Auto-Duck)</span>
+                  <span>Auto-Duck</span>
                 </label>
-                <select id="selDuckRatio" onchange="setDuckRatio(this.value)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[8.5px]" title="बोलते समय म्यूज़िक कितना धीमा हो">
-                  <option value="0.12">गहरा 12%</option>
-                  <option value="0.22" selected>संतुलित 22%</option>
-                  <option value="0.40">हल्का 40%</option>
+                <select id="selDuckRatio" onchange="setDuckRatio(this.value)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[8.5px]" title="Music attenuation on speech">
+                  <option value="0.12">Deep 12%</option>
+                  <option value="0.22" selected>Mid 22%</option>
+                  <option value="0.40">Soft 40%</option>
                 </select>
-                <button onclick="triggerDuckTest()" class="px-1.5 py-0.5 rounded bg-amber-900/50 hover:bg-amber-800/70 text-amber-200 border border-amber-700/40 text-[8.5px] font-bold" title="1.5 सेकंड डकिंग टेस्ट करें">🎙️ Test</button>
+                <button onclick="triggerDuckTest()" class="px-1.5 py-0.5 rounded bg-amber-900/50 hover:bg-amber-800/70 text-amber-200 border border-amber-700/40 text-[8.5px] font-bold" title="Test 1.5s ducking">Test</button>
               </div>
               <audio id="hostBgmAudioEl" loop class="hidden"></audio>
             </div>
@@ -882,24 +887,24 @@
             <!-- Viral Meme Sound, Video & GIF Library + Online Sync -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-extrabold text-amber-400"><i class="fa-solid fa-face-laugh-squint mr-1"></i>मीम्स, GIF और साउंड वॉल्ट</span>
+                <span class="text-[10px] font-extrabold text-amber-400"><i class="fa-solid fa-face-laugh-squint mr-1"></i>Memes &amp; SFX Vault</span>
                 <span id="memeVaultCount" class="text-[8.5px] px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-zinc-400 font-bold">0</span>
               </div>
               <div class="grid grid-cols-3 gap-1">
-                <label class="py-1 px-1 rounded bg-blue-600/90 hover:bg-blue-500 text-white text-[9px] font-bold text-center cursor-pointer">
+                <label class="py-1 px-1 rounded bg-blue-600/90 hover:bg-blue-500 text-white text-[9px] font-bold text-center cursor-pointer whitespace-nowrap">
                   + Upload
                   <input type="file" accept="audio/*,video/*,image/gif,image/webp" class="hidden" onchange="uploadMemeFile(event)" />
                 </label>
-                <button onclick="toggleElement('memeUrlImportBox')" class="py-1 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[9px] font-bold">+ Direct URL</button>
-                <button onclick="toggleElement('memeOnlinePanel')" class="py-1 px-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[9px] font-bold">🌐 Online Sync</button>
+                <button onclick="toggleElement('memeUrlImportBox')" class="py-1 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[9px] font-bold">+ URL</button>
+                <button onclick="toggleElement('memeOnlinePanel')" class="py-1 px-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[9px] font-bold">Online</button>
               </div>
 
               <!-- Direct URL Importer -->
               <div id="memeUrlImportBox" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1">
-                <input id="inpMemeUrlTitle" type="text" placeholder="मीम का नाम (जैसे: Mind Blown)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+                <input id="inpMemeUrlTitle" type="text" placeholder="Title (e.g. Mind Blown)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
                 <div class="flex gap-1">
                   <input id="inpMemeUrl" type="url" placeholder="https://.../meme.mp3 / .mp4 / .gif" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
-                  <button onclick="importMemeUrl()" class="px-2 py-1 rounded bg-amber-600 text-white text-[9px] font-bold shrink-0">Save PC</button>
+                  <button onclick="importMemeUrl()" class="px-2 py-1 rounded bg-amber-600 text-white text-[9px] font-bold shrink-0">Save</button>
                 </div>
               </div>
 
@@ -907,30 +912,30 @@
               <div id="memeOnlinePanel" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-emerald-700/40 space-y-1.5">
                 <div class="flex gap-1">
                   <select id="selOnlineMemeSource" onchange="saveOnlineMemeSettings()" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]">
-                    <option value="auto">Auto Trending (Memes + Audio Free)</option>
-                    <option value="imgflip">Imgflip Trending Memes (Free)</option>
-                    <option value="wikimedia-audio">Wikimedia Audio SFX (Free)</option>
-                    <option value="giphy">GIPHY API (API Key)</option>
-                    <option value="tenor">Tenor API (API Key)</option>
-                    <option value="reddit">Reddit Reaction GIFs</option>
-                    <option value="custom">Custom JSON Feed URL</option>
+                    <option value="auto">Auto Trending (Free)</option>
+                    <option value="imgflip">Imgflip Memes (Free)</option>
+                    <option value="wikimedia-audio">Wikimedia SFX (Free)</option>
+                    <option value="giphy">GIPHY API (Key)</option>
+                    <option value="tenor">Tenor API (Key)</option>
+                    <option value="reddit">Reddit GIFs</option>
+                    <option value="custom">Custom JSON URL</option>
                   </select>
-                  <button onclick="fetchOnlineMemes()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold shrink-0">⬇ Fetch</button>
+                  <button onclick="fetchOnlineMemes()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold shrink-0">Fetch</button>
                 </div>
-                <input id="inpOnlineMemeQuery" type="text" value="reaction" oninput="saveOnlineMemeSettings()" placeholder="खोजें (जैसे: clap, funny, shock)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
-                <input id="inpOnlineMemeKey" type="text" oninput="saveOnlineMemeSettings()" placeholder="Optional: GIPHY/Tenor API Key या Custom JSON URL" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9px]" />
+                <input id="inpOnlineMemeQuery" type="text" value="reaction" oninput="saveOnlineMemeSettings()" placeholder="Search (clap, funny, shock)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+                <input id="inpOnlineMemeKey" type="text" oninput="saveOnlineMemeSettings()" placeholder="Optional: GIPHY/Tenor API Key or JSON URL" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9px]" />
                 <label class="flex items-center gap-1.5 text-[9px] text-zinc-300 cursor-pointer">
                   <input id="chkAutoSyncMemes" type="checkbox" onchange="saveOnlineMemeSettings()" class="accent-emerald-500" />
-                  <span>स्टूडियो खुलते ही ऑनलाइन मीम्स Auto-Check करें</span>
+                  <span>Auto-sync on startup</span>
                 </label>
-                <div id="onlineMemeStatus" class="text-[8.5px] text-zinc-400">स्रोत चुनकर Fetch दबाएँ — पसंद आएँ तो PC में Save करें</div>
+                <div id="onlineMemeStatus" class="text-[8.5px] text-zinc-400">Select source &amp; click Fetch</div>
                 <div id="onlineMemeResultsList" class="space-y-1 max-h-32 overflow-y-auto"></div>
               </div>
 
               <!-- Active Audio Meme Playback Bar -->
               <div id="activeAudioMemeBar" class="hidden flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-amber-950/70 border border-amber-600/50 text-[9px] text-amber-200">
-                <span id="txtActiveAudioMeme" class="truncate font-semibold">🔊 ऑडियो मीम चल रहा है...</span>
-                <button onclick="stopAllStudioAudio()" class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">⏹ रोकें</button>
+                <span id="txtActiveAudioMeme" class="truncate font-semibold">Playing audio...</span>
+                <button onclick="stopAllStudioAudio()" class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold shrink-0">Stop</button>
               </div>
 
               <!-- Vault Filter + Saved List -->
@@ -964,25 +969,25 @@
             <!-- Fonts & Clean Stylish Typography -->
             <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2">
               <div class="flex items-center justify-between gap-1">
-                <span class="font-semibold">स्टाइलिश हिंदी-English फ़ॉन्ट्स</span>
+                <span class="font-semibold">Fonts</span>
                 <div class="flex gap-1">
-                  <button onclick="openSettingsModal('fonts')" class="px-1.5 py-0.5 rounded bg-blue-600/25 border border-blue-500/40 text-sky-300 text-[9px] font-semibold">⚙️ एरिया फ़ॉन्ट</button>
-                  <button onclick="randomizeFont()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-semibold">🎲</button>
+                  <button onclick="openSettingsModal('fonts')" class="px-1.5 py-0.5 rounded bg-blue-600/25 border border-blue-500/40 text-sky-300 text-[9px] font-semibold">Per-Area</button>
+                  <button onclick="randomizeFont()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-semibold" title="Random Font">🎲</button>
                 </div>
               </div>
               <select id="selGlobalFont" onchange="setGlobalFont(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none">
-                <option value="'Noto Sans Devanagari', 'Inter', sans-serif">Noto Sans Devanagari + Inter (क्लीन स्टैंडर्ड)</option>
-                <option value="'Poppins', 'Noto Sans Devanagari', sans-serif">Poppins + Devanagari (मॉडर्न यूट्यूब)</option>
-                <option value="'Hind', sans-serif">Hind (प्रो न्यूज़ व डॉक्यूमेंट्री)</option>
-                <option value="'Mukta', sans-serif">Mukta (सॉफ्ट पॉडकास्ट स्टाइल)</option>
-                <option value="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif">Plus Jakarta Sans (लग्ज़री मिनिमल)</option>
-                <option value="'Outfit', 'Noto Sans Devanagari', sans-serif">Outfit (स्टाइलिश जियोमेट्रिक)</option>
-                <option value="'Rajdhani', 'Noto Sans Devanagari', sans-serif">Rajdhani (शार्प टेक व एनालिसिस)</option>
-                <option value="'DM Sans', 'Noto Sans Devanagari', sans-serif">DM Sans (साफ़ और हल्का)</option>
-                <option value="'Manrope', 'Noto Sans Devanagari', sans-serif">Manrope (सलीकेदार मॉडर्न)</option>
-                <option value="'Baloo 2', 'Noto Sans Devanagari', sans-serif">Baloo 2 (फ़्रेंडली राउंडेड)</option>
-                <option value="'Noto Serif Devanagari', 'Lora', serif">Noto Serif Devanagari (क्लासिक हेरिटेज)</option>
-                <option value="'Tiro Devanagari Hindi', 'Lora', serif">Tiro Devanagari (इतिहास बुक स्टाइल)</option>
+                <option value="'Noto Sans Devanagari', 'Inter', sans-serif">Noto Sans + Inter (Standard)</option>
+                <option value="'Poppins', 'Noto Sans Devanagari', sans-serif">Poppins (Modern YouTube)</option>
+                <option value="'Hind', sans-serif">Hind (News &amp; Docs)</option>
+                <option value="'Mukta', sans-serif">Mukta (Podcast Soft)</option>
+                <option value="'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif">Plus Jakarta (Minimal)</option>
+                <option value="'Outfit', 'Noto Sans Devanagari', sans-serif">Outfit (Geometric)</option>
+                <option value="'Rajdhani', 'Noto Sans Devanagari', sans-serif">Rajdhani (Tech Sharp)</option>
+                <option value="'DM Sans', 'Noto Sans Devanagari', sans-serif">DM Sans (Light Clean)</option>
+                <option value="'Manrope', 'Noto Sans Devanagari', sans-serif">Manrope (Balanced)</option>
+                <option value="'Baloo 2', 'Noto Sans Devanagari', sans-serif">Baloo 2 (Friendly)</option>
+                <option value="'Noto Serif Devanagari', 'Lora', serif">Noto Serif (Heritage)</option>
+                <option value="'Tiro Devanagari Hindi', 'Lora', serif">Tiro (Classic Book)</option>
               </select>
               <div class="grid grid-cols-4 gap-1">
                 <button id="fw_light" onclick="setFontWeight(400)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-normal">Regular</button>
@@ -1073,7 +1078,7 @@
               <!-- 24 Built-in HD Studio Backgrounds -->
               <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1">
                 <div class="flex items-center justify-between text-[9.5px]">
-                  <span class="font-extrabold text-sky-400">🎨 24 HD स्टूडियो बैकग्राउंड्स</span>
+                  <span class="font-extrabold text-sky-400">24 Studio Backgrounds</span>
                   <span id="txtActiveBgName" class="text-[8.5px] text-zinc-400 truncate max-w-[115px]">Default</span>
                 </div>
                 <div id="bgPresetsGrid" class="grid grid-cols-4 gap-1 max-h-36 overflow-y-auto pr-0.5"></div>
@@ -1081,56 +1086,56 @@
               <!-- Host Camera Mirror & Pro Video Filters -->
               <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1">
                 <div class="flex items-center justify-between">
-                  <span class="text-[9.5px] font-extrabold text-amber-300">📷 कैमरा मिरर व कलर फ़िल्टर</span>
+                  <span class="text-[9.5px] font-extrabold text-amber-300">Camera Filter</span>
                   <label class="flex items-center gap-1 text-[9px] font-bold cursor-pointer">
                     <input id="chkCamMirror" type="checkbox" onchange="toggleCamMirror(this.checked)" class="accent-blue-500" />
                     <span>Mirror</span>
                   </label>
                 </div>
                 <select id="selCamFilter" onchange="setCamFilter(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px] outline-none">
-                  <option value="none">Natural Camera (कोई फ़िल्टर नहीं)</option>
-                  <option value="contrast(1.1) saturate(1.18) brightness(1.04)">Crisp Broadcast News (साफ़ और चमकदार)</option>
-                  <option value="sepia(0.18) contrast(1.12) saturate(1.25)">Heritage Documentary Warm (गर्म सिनेमा लुक)</option>
-                  <option value="contrast(1.18) brightness(0.98) saturate(1.32)">Studio Punch Vibrant</option>
-                  <option value="grayscale(1) contrast(1.22) brightness(1.02)">B&amp;W History Noir (ब्लैक एंड व्हाइट)</option>
-                  <option value="hue-rotate(185deg) contrast(1.14) saturate(1.2)">Cool Podcast Blue Grade</option>
+                  <option value="none">Natural</option>
+                  <option value="contrast(1.1) saturate(1.18) brightness(1.04)">Broadcast News</option>
+                  <option value="sepia(0.18) contrast(1.12) saturate(1.25)">Heritage Warm</option>
+                  <option value="contrast(1.18) brightness(0.98) saturate(1.32)">Studio Vibrant</option>
+                  <option value="grayscale(1) contrast(1.22) brightness(1.02)">B&amp;W Noir</option>
+                  <option value="hue-rotate(185deg) contrast(1.14) saturate(1.2)">Cool Podcast</option>
                 </select>
               </div>
             </div>
 
             <!-- Host Profile & Brand Strip Editor (Auto-Saved) -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <span class="font-extrabold text-sky-400">Host Profile &amp; UPI Brand Bar</span>
+              <span class="font-extrabold text-sky-400">Host &amp; Brand Bar</span>
               <div class="grid grid-cols-2 gap-1">
                 <input id="inpHostName" type="text" value="Rajesh Kushwaha" oninput="updateHostBranding()" placeholder="Host Name" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
                 <input id="inpHostRole" type="text" value="Host & Founder" oninput="updateHostBranding()" placeholder="Host Role" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               </div>
-              <input id="inpStageLogoTxt" type="text" value="THEHISTOFY LIVE" oninput="updateHostBranding()" placeholder="Top-Left Stage Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              <input id="inpStageLogoTxt" type="text" value="THEHISTOFY LIVE" oninput="updateHostBranding()" placeholder="Top-Left Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               <div class="grid grid-cols-3 gap-1">
-                <input id="inpBrandLeft" type="text" value="TheHistoFy" oninput="updateHostBranding()" placeholder="Left Brand" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandLeft" type="text" value="TheHistoFy" oninput="updateHostBranding()" placeholder="Left" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
                 <input id="inpBrandCenter" type="text" value="www.thehistofy.com" oninput="updateHostBranding()" placeholder="Website" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
-                <input id="inpBrandRight" type="text" value="Support: histofy@upi" oninput="updateHostBranding()" placeholder="UPI / CTA" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandRight" type="text" value="Support: histofy@upi" oninput="updateHostBranding()" placeholder="Support" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
               </div>
             </div>
 
             <!-- 20+ Pro Broadcast Show Presets & Brand Kits -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-extrabold text-emerald-400">⚡ 20 Pro Show Presets (1-Click Looks)</span>
+                <span class="font-extrabold text-emerald-400">20 Show Presets</span>
                 <span id="txtActivePresetBadge" class="text-[8.5px] text-zinc-400">Ready</span>
               </div>
               <div class="flex gap-1">
                 <select id="selBuiltinPreset" onchange="if(this.value) applyBuiltinPreset(this.value)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px] outline-none">
-                  <option value="">-- 20 स्टूडियो प्रीसेट चुनें --</option>
+                  <option value="">-- Select Preset --</option>
                 </select>
-                <button onclick="applyRandomPreset()" class="px-2 py-1 rounded bg-purple-700/80 hover:bg-purple-600 text-white text-[9px] font-bold shrink-0" title="रैंडम प्रीसेट लगाएँ">🎲</button>
+                <button onclick="applyRandomPreset()" class="px-2 py-1 rounded bg-purple-700/80 hover:bg-purple-600 text-white text-[9px] font-bold shrink-0" title="Random Preset">🎲</button>
               </div>
               <div id="builtinPresetsQuickGrid" class="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto pr-0.5"></div>
 
               <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1.5">
-                <span class="text-[9.5px] font-bold text-zinc-300">कस्टम प्रीसेट सेव करें (Custom Save)</span>
+                <span class="text-[9.5px] font-bold text-zinc-300">Save Preset</span>
                 <div class="flex gap-1">
-                  <input id="inpPresetName" type="text" placeholder="Preset name (e.g. Debate Night)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                  <input id="inpPresetName" type="text" placeholder="Preset name" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
                   <button onclick="saveShowPreset()" class="px-2 py-1 rounded bg-emerald-600 text-white text-[9.5px] font-bold">Save</button>
                 </div>
                 <div id="showPresetsList" class="space-y-1"></div>
@@ -1195,29 +1200,29 @@
             <!-- Real Live Split-Stage Debate Poll Widget -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-[10.5px] font-bold text-sky-400">📊 लाइव डिबेट पोल (Split Stage + Real Votes)</span>
-                <button onclick="resetLivePoll()" class="text-[8.5px] text-zinc-400 hover:text-white">Reset (0)</button>
+                <span class="text-[10.5px] font-bold text-sky-400">Live Poll</span>
+                <button onclick="resetLivePoll()" class="text-[8.5px] text-zinc-400 hover:text-white">Reset</button>
               </div>
-              <input id="inpPollQuestion" type="text" value="क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?" oninput="updatePollFields()" placeholder="पोल का सवाल लिखें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+              <input id="inpPollQuestion" type="text" value="Is Rakhigarhi the largest Harappan site?" oninput="updatePollFields()" placeholder="Poll question" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
               <div class="grid grid-cols-2 gap-1">
-                <input id="inpPollOptA" type="text" value="हाँ, बिल्कुल" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
-                <input id="inpPollOptB" type="text" value="और शोध ज़रूरी" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
+                <input id="inpPollOptA" type="text" value="Yes, Proven" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
+                <input id="inpPollOptB" type="text" value="Needs Research" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
               </div>
               <div id="txtPollRealStats" class="text-[8.5px] font-mono text-emerald-300 bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-subtle)]">
-                कुल रियल वोट: 0 (YT चैट: 0 • Web लिंक: 0)
+                Total: 0 (YT: 0 • Web: 0)
               </div>
               <div class="text-[8.5px] text-zinc-400 leading-tight">
-                YouTube चैट में दर्शक <b>1</b> या <b>2</b> लिखें (Sync YT ऑन हो), या नीचे दिए लिंक से रियल वोट करें:
+                Type <b>1</b> or <b>2</b> in YouTube Chat (Sync YT on), or share vote link:
               </div>
               <div class="grid grid-cols-2 gap-1">
-                <button onclick="copyPublicVoteLink()" id="btnCopyVoteUrl" class="py-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[9px] font-bold">📋 वोट लिंक कॉपी</button>
-                <button onclick="openPublicVotePage()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[9px] font-bold">🌐 Vote पेज खोलें</button>
+                <button onclick="copyPublicVoteLink()" id="btnCopyVoteUrl" class="py-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[9px] font-bold">Copy Link</button>
+                <button onclick="openPublicVotePage()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[9px] font-bold">Vote Page</button>
               </div>
               <div class="grid grid-cols-2 gap-1">
-                <button onclick="voteLivePoll('A')" class="py-1 rounded bg-sky-700/70 hover:bg-sky-600 text-white text-[9px] font-semibold">Studio +1 A (<span id="pollCntA">0</span>)</button>
-                <button onclick="voteLivePoll('B')" class="py-1 rounded bg-rose-700/70 hover:bg-rose-600 text-white text-[9px] font-semibold">Studio +1 B (<span id="pollCntB">0</span>)</button>
+                <button onclick="voteLivePoll('A')" class="py-1 rounded bg-sky-700/70 hover:bg-sky-600 text-white text-[9px] font-semibold">+1 A (<span id="pollCntA">0</span>)</button>
+                <button onclick="voteLivePoll('B')" class="py-1 rounded bg-rose-700/70 hover:bg-rose-600 text-white text-[9px] font-semibold">+1 B (<span id="pollCntB">0</span>)</button>
               </div>
-              <button id="btnTogglePollStage" onclick="toggleStagePoll()" class="w-full py-1.5 rounded bg-[var(--bg-base)] border border-sky-500/50 text-sky-300 text-[9.5px] font-bold hover:bg-sky-600 hover:text-white transition">📊 Stage पर Split Poll दिखाएँ</button>
+              <button id="btnTogglePollStage" onclick="toggleStagePoll()" class="w-full py-1.5 rounded bg-[var(--bg-base)] border border-sky-500/50 text-sky-300 text-[9.5px] font-bold hover:bg-sky-600 hover:text-white transition">Show Split Poll</button>
             </div>
           </div>
 
@@ -1246,7 +1251,7 @@
               </div>
             </div>
             <div class="text-[10px] text-zinc-400 bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)]">
-              REC सीधे आपके PC के <code>recordings/</code> फ़ोल्डर में क्रैश-प्रूफ़ .webm सेव करता है (₹0 क्लाउड खर्च)।
+              REC saves 16:9 HD <code>.webm</code> files locally in <code>recordings/</code>.
             </div>
             <div id="recordingsList" class="space-y-1.5"></div>
           </div>
@@ -1296,7 +1301,7 @@
         <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <div id="destHintBanner" class="text-[10.5px] text-zinc-400 bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
-        सभी Stream Keys 100% सुरक्षित और केवल आपके अपने कंप्यूटर (`localStorage`) में सेव रहती हैं।
+        Stream keys stay 100% private in local browser storage.
       </div>
       <div class="space-y-2 text-xs">
         <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
@@ -1339,9 +1344,9 @@
         <button id="btnCopyInv" onclick="copyInviteLink()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Copy</button>
       </div>
       <div class="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
-        <label class="text-[10px] font-bold text-zinc-400 block">इंटरनेट पर दूर बैठे गेस्ट के लिए Cloudflare HTTPS Tunnel URL (वैकल्पिक):</label>
-        <input id="invTunnelInp" type="text" oninput="updateInviteTunnelOrigin(this.value)" placeholder="जैसे: https://xyz-abc.trycloudflare.com" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-blue-500" />
-        <p class="text-[9.5px] text-zinc-400 leading-snug">एक ही Wi-Fi/कंप्यूटर पर सीधे ऊपर वाला लिंक काम करेगा। बाहर इंटरनेट से गेस्ट बुलाने के लिए <code class="text-sky-400">START_STUDIO.bat</code> से मिला HTTPS लिंक यहाँ पेस्ट करें।</p>
+        <label class="text-[10px] font-bold text-zinc-400 block">HTTPS Tunnel URL (Optional for remote guests):</label>
+        <input id="invTunnelInp" type="text" oninput="updateInviteTunnelOrigin(this.value)" placeholder="https://xyz-abc.trycloudflare.com" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-blue-500" />
+        <p class="text-[9.5px] text-zinc-400 leading-snug">Same Wi-Fi works directly. For remote guests, paste the <code class="text-sky-400">START_STUDIO.bat</code> HTTPS link.</p>
       </div>
     </div>
   </div>
@@ -1390,62 +1395,62 @@
     </div>
   </div>
 
-  <!-- Hindi In-App Setup Guide Modal -->
+  <!-- Studio Quick Guide Modal -->
   <div id="setupGuideModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('setupGuideModal')">
     <div class="modal-box max-w-xl space-y-3 max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <span class="text-sm font-extrabold text-sky-400 flex items-center gap-2"><i class="fa-solid fa-book-open"></i>TheHistoFy Studio Pro — कैसे इस्तेमाल करें (Setup Guide)</span>
+        <span class="text-sm font-extrabold text-sky-400 flex items-center gap-2"><i class="fa-solid fa-book-open"></i>Studio Quick Guide</span>
         <button onclick="closeModal('setupGuideModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
 
       <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-700/40 text-[11px] text-emerald-200 leading-relaxed">
-        <b>₹0/महीना 100% लोकल स्टूडियो:</b> आपकी सभी Stream Keys, YouTube API Key, स्लाइड्स और रिकॉर्डिंग केवल आपके अपने कंप्यूटर पर रहती हैं।
+        <b>100% Local Studio:</b> Stream keys, API keys, slides, and recordings stay on your PC.
       </div>
 
       <div class="space-y-2 text-[11.5px]">
         <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
           <span class="w-6 h-6 shrink-0 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center">1</span>
           <div>
-            <div class="font-extrabold text-white">माइक, कैमरा और लेआउट चुनें</div>
-            <p class="text-[10.5px] text-zinc-400 mt-0.5">नीचे डॉक से <b>Mic</b> और <b>Cam</b> चालू करें। स्टेज के नीचे <b>Solo, Duo, VS, Grid, PPT, PPT Strip</b> या <b>Edit Stage</b> चुनें।</p>
+            <div class="font-extrabold text-white">Mic, Cam &amp; Layout</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">Enable <b>Mic</b> and <b>Cam</b> in the dock, then pick <b>Solo, Duo, VS, Grid, PPT, PPT Strip</b> or <b>Edit Stage</b>.</p>
           </div>
         </div>
 
         <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
           <span class="w-6 h-6 shrink-0 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center">2</span>
           <div>
-            <div class="font-extrabold text-white">मेहमान (Guest) को बुलाएँ</div>
-            <p class="text-[10.5px] text-zinc-400 mt-0.5"><b>Invite</b> बटन से लिंक कॉपी करें। दूर बैठे गेस्ट्स के लिए <code>START_STUDIO.bat</code> के साथ मिला मुफ़्त Cloudflare HTTPS लिंक भेजें। गेस्ट के आने पर नीचे ट्रे से क्लिक करके उसे स्टेज (<b>LIVE</b>) पर लाएँ।</p>
+            <div class="font-extrabold text-white">Invite Guests</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">Copy link from <b>Invite</b> (paste <code>START_STUDIO.bat</code> HTTPS link for remote guests) and click their card to toggle <b>LIVE</b>.</p>
           </div>
         </div>
 
         <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
           <span class="w-6 h-6 shrink-0 rounded-full bg-amber-600 text-white font-black text-xs flex items-center justify-center">3</span>
           <div>
-            <div class="font-extrabold text-white">YouTube / Facebook Stream Key डालें</div>
-            <p class="text-[10.5px] text-zinc-400 mt-0.5">ऊपर <b>Dest</b> बटन दबाएँ और अपने YouTube Live या Facebook Live की Stream Key पेस्ट करें। एक साथ कई प्लेटफॉर्म चुन सकते हैं।</p>
+            <div class="font-extrabold text-white">Stream Keys</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">Click <b>Dest</b> above and add your YouTube / Facebook / Custom RTMP keys.</p>
           </div>
         </div>
 
         <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
           <span class="w-6 h-6 shrink-0 rounded-full bg-red-600 text-white font-black text-xs flex items-center justify-center">4</span>
           <div>
-            <div class="font-extrabold text-white">YouTube Live Chat जोड़ें (वैकल्पिक)</div>
-            <p class="text-[10.5px] text-zinc-400 mt-0.5">दाईं ओर <b>Chat</b> टैब में <b>Sync YT</b> दबाएँ, अपना Live Video ID/लिंक और अपनी मुफ्त Google YouTube Data API v3 Key डालें — दर्शक कमेंट व Super Chat सीधे स्क्रीन पर आएँगे।</p>
+            <div class="font-extrabold text-white">YouTube Live Chat</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">Click <b>Sync YT</b> in the Chat tab and enter your Live Video ID + YouTube Data API v3 key.</p>
           </div>
         </div>
 
         <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
           <span class="w-6 h-6 shrink-0 rounded-full bg-purple-600 text-white font-black text-xs flex items-center justify-center">5</span>
           <div>
-            <div class="font-extrabold text-white">Go Live व लोकल रिकॉर्डिंग शुरू करें</div>
-            <p class="text-[10.5px] text-zinc-400 mt-0.5">ऊपर <b>Go Live</b> दबाते ही सभी चुने हुए प्लेटफॉर्म पर स्ट्रीमिंग शुरू हो जाएगी। <b>REC</b> बटन दबाकर आप अपने कंप्यूटर पर सीधे 16:9 HD <code>.webm</code> वीडियो सेव कर सकते हैं।</p>
+            <div class="font-extrabold text-white">Go Live &amp; Record</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">Click <b>Go Live</b> to multi-stream or <b>REC</b> to save 16:9 HD <code>.webm</code> locally.</p>
           </div>
         </div>
       </div>
 
       <div id="guideSysStatus" class="text-[10px] font-mono text-zinc-400 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5">
-        सिस्टम जाँच लोड हो रही है...
+        Checking system...
       </div>
 
       <div class="flex flex-wrap justify-between gap-2 pt-1">
@@ -1454,10 +1459,10 @@
           <button onclick="closeModal('setupGuideModal'); openModal('inviteModal')" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-[10.5px] font-bold">Guest Invite</button>
           <button onclick="closeModal('setupGuideModal'); openModal('ytSyncModal')" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-red-500 text-[10.5px] font-bold">Sync YT</button>
         </div>
-        <button onclick="closeModal('setupGuideModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">समझ गया</button>
+        <button onclick="closeModal('setupGuideModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Got It</button>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] text-zinc-300 space-y-1">
-        <div class="font-bold text-amber-300">कीबोर्ड शॉर्टकट्स (Keyboard Hotkeys):</div>
+        <div class="font-bold text-amber-300">Keyboard Hotkeys:</div>
         <div class="font-mono text-[9.5px] text-zinc-400">1-7: Layouts (Solo..Edit) • M: Mic • V: Cam • H: Hide Card • ←/→: Slides</div>
       </div>
     </div>
@@ -1472,52 +1477,52 @@
       </div>
       <div class="space-y-2.5 text-xs">
         <div>
-          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Microphone Input (माइक चुनें)</label>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Microphone</label>
           <select id="selMicDevice" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
         </div>
         <div>
-          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Camera Input (कैमरा चुनें)</label>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Camera</label>
           <select id="selCamDevice" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
         </div>
         <div>
-          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Live Stream &amp; Recording Quality</label>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Quality</label>
           <select id="selQualityPreset" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none">
-            <option value="1080p30">Full HD 1080p • 30 FPS (Recommended)</option>
-            <option value="720p30">HD 720p • 30 FPS (Slow Internet)</option>
-            <option value="1080p60">Smooth 1080p • 60 FPS (High PC Spec)</option>
+            <option value="1080p30">Full HD 1080p • 30 FPS</option>
+            <option value="720p30">HD 720p • 30 FPS</option>
+            <option value="1080p60">Full HD 1080p • 60 FPS</option>
           </select>
         </div>
         <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
-          <label class="text-[10px] font-bold text-amber-300 block">Custom TURN Server (वैकल्पिक — केवल कठिन 4G/फायरवॉल नेटवर्क के लिए)</label>
+          <label class="text-[10px] font-bold text-amber-300 block">Custom TURN Server (Optional)</label>
           <input id="inpTurnUrl" type="text" oninput="saveHardwarePrefs()" placeholder="turn:your-turn-server:3478" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
           <div class="grid grid-cols-2 gap-1.5">
-            <input id="inpTurnUser" type="text" oninput="saveHardwarePrefs()" placeholder="TURN Username" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
-            <input id="inpTurnPass" type="password" oninput="saveHardwarePrefs()" placeholder="TURN Credential" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+            <input id="inpTurnUser" type="text" oninput="saveHardwarePrefs()" placeholder="Username" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+            <input id="inpTurnPass" type="password" oninput="saveHardwarePrefs()" placeholder="Credential" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
           </div>
         </div>
       </div>
       <div class="flex justify-between items-center pt-1">
-        <button onclick="refreshDeviceList()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">↻ Refresh Devices</button>
-        <button onclick="applyHardwareChanges(); closeModal('deviceModal')" class="px-4 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Apply &amp; Save</button>
+        <button onclick="refreshDeviceList()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">↻ Refresh</button>
+        <button onclick="applyHardwareChanges(); closeModal('deviceModal')" class="px-4 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Apply</button>
       </div>
     </div>
   </div>
 
-  <!-- Master Software Settings Modal (All Controls in One Place) -->
+  <!-- Master Settings Modal -->
   <div id="settingsModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('settingsModal')">
     <div class="modal-box max-w-2xl space-y-3 max-h-[90dvh] flex flex-col overflow-hidden">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 shrink-0">
-        <span class="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i>TheHistoFy Studio Pro — मास्टर सेटिंग्स (All Studio Controls)</span>
+        <span class="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i>Studio Settings</span>
         <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white px-2">✕</button>
       </div>
 
       <!-- Settings Section Tabs -->
       <div class="flex gap-1 overflow-x-auto pb-1 border-b border-[var(--border-subtle)] shrink-0 text-[10px] font-semibold">
-        <button onclick="switchSettingsTab('fonts')" id="stab_fonts" class="px-2.5 py-1 rounded bg-blue-600 text-white whitespace-nowrap">🔤 फ़ॉन्ट व लुक</button>
-        <button onclick="switchSettingsTab('audio')" id="stab_audio" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">🎙️ ऑडियो व डकिंग</button>
-        <button onclick="switchSettingsTab('stage')" id="stab_stage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">📺 स्टेज व ब्रॉडकास्ट</button>
-        <button onclick="switchSettingsTab('storage')" id="stab_storage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">💾 PC स्टोरेज व बैकअप</button>
-        <button onclick="switchSettingsTab('security')" id="stab_security" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">🔒 सुरक्षा व शॉर्टकट</button>
+        <button onclick="switchSettingsTab('fonts')" id="stab_fonts" class="px-2.5 py-1 rounded bg-blue-600 text-white whitespace-nowrap">Fonts</button>
+        <button onclick="switchSettingsTab('audio')" id="stab_audio" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">Audio</button>
+        <button onclick="switchSettingsTab('stage')" id="stab_stage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">Stage</button>
+        <button onclick="switchSettingsTab('storage')" id="stab_storage" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">Storage</button>
+        <button onclick="switchSettingsTab('security')" id="stab_security" class="px-2.5 py-1 rounded bg-[var(--bg-card)] text-zinc-300 whitespace-nowrap">Security</button>
       </div>
 
       <div class="flex-1 overflow-y-auto pr-1 space-y-3 text-xs">
@@ -1525,38 +1530,38 @@
         <div id="spanel_fonts" class="space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sky-400">पूरे सॉफ्टवेयर का मुख्य फ़ॉन्ट (Global App UI)</span>
-              <button onclick="applyFontToAllAreas()" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold">सभी जगह यही लागू करें</button>
+              <span class="font-bold text-sky-400">Global App Font</span>
+              <button onclick="applyFontToAllAreas()" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold">Apply All</button>
             </div>
             <select id="setUiFont" onchange="setAreaFont('--ui-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
           </div>
 
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-            <div class="font-bold text-emerald-400">हर हिस्से के अलग-अलग फ़ॉन्ट (Per-Area Fonts — Live &amp; Recording में भी)</div>
+            <div class="font-bold text-emerald-400">Per-Area Fonts</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label class="text-[10px] text-zinc-400 block mb-0.5">स्टेज, नाम पट्टी व लोगो (Stage &amp; Lower-Third)</label>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">Stage &amp; Lower-Third</label>
                 <select id="setStageFont" onchange="setAreaFont('--stage-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
               </div>
               <div>
-                <label class="text-[10px] text-zinc-400 block mb-0.5">कमेंट, सुपर चैट व बैनर (Highlight Cards)</label>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">Highlight Cards</label>
                 <select id="setHlFont" onchange="setAreaFont('--hl-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
               </div>
               <div>
-                <label class="text-[10px] text-zinc-400 block mb-0.5">ब्रेकिंग न्यूज़ व UPI पट्टी (Ticker Bar)</label>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">Ticker &amp; Brand Bar</label>
                 <select id="setTickerFont" onchange="setAreaFont('--ticker-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
               </div>
               <div>
-                <label class="text-[10px] text-zinc-400 block mb-0.5">प्रमाण व श्लोक कार्ड (Citation Card)</label>
+                <label class="text-[10px] text-zinc-400 block mb-0.5">Citation Card</label>
                 <select id="setCitFont" onchange="setAreaFont('--cit-font', this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none"></select>
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
               <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
-                <span>मुख्य थीम रंग (Brand Accent):</span>
+                <span>Brand Accent:</span>
                 <input id="inpSettingsAccent" type="color" value="#2563eb" oninput="setCssVar('--brand-color', this.value); saveStudioPrefs();" class="w-6 h-5 bg-transparent border-0" />
               </label>
-              <button onclick="toggleTheme()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-semibold">🌙 / ☀️ Dark-Light बदलें</button>
+              <button onclick="toggleTheme()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-semibold">Toggle Theme</button>
             </div>
           </div>
         </div>
@@ -1565,23 +1570,23 @@
         <div id="spanel_audio" class="hidden space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-amber-300">बैकग्राउंड म्यूज़िक व ऑडियो कंट्रोल</span>
-              <button onclick="stopAllStudioAudio()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold">🔇 सभी ऑडियो तुरंत बंद करें</button>
+              <span class="font-bold text-amber-300">Audio Control</span>
+              <button onclick="stopAllStudioAudio()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold">Stop All</button>
             </div>
-            <p class="text-[10.5px] text-zinc-400">कोई भी BGM, ऑडियो मीम या वीडियो क्लिप चल रहा हो, तो ऊपर <b>Stop Sound</b> या यहाँ से 1 क्लिक में बंद कर सकते हैं।</p>
+            <p class="text-[10.5px] text-zinc-400">Mute all active BGM, sound effects, or video clips instantly.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer text-[11px]">
                 <input id="chkMicEcho" type="checkbox" checked onchange="saveStudioPrefs()" class="accent-blue-500" />
-                <span>Echo Cancellation (गूँज रोकें)</span>
+                <span>Echo Cancellation</span>
               </label>
               <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer text-[11px]">
                 <input id="chkMicNoise" type="checkbox" checked onchange="saveStudioPrefs()" class="accent-blue-500" />
-                <span>Noise Suppression (शोर कम करें)</span>
+                <span>Noise Suppression</span>
               </label>
             </div>
             <div class="flex items-center gap-2 pt-1">
-              <button onclick="openDeviceSettingsModal()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-[10.5px] font-bold">🎙️ माइक व कैमरा डिवाइस बदलें</button>
-              <button onclick="triggerDuckTest()" class="px-3 py-1.5 rounded bg-amber-900/60 border border-amber-700/50 text-amber-200 text-[10.5px] font-bold">Auto-Ducking टेस्ट करें</button>
+              <button onclick="openDeviceSettingsModal()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-[10.5px] font-bold">Devices</button>
+              <button onclick="triggerDuckTest()" class="px-3 py-1.5 rounded bg-amber-900/60 border border-amber-700/50 text-amber-200 text-[10.5px] font-bold">Test Ducking</button>
             </div>
           </div>
         </div>
@@ -1589,24 +1594,24 @@
         <!-- TAB 3: STAGE & BROADCAST VISIBILITY -->
         <div id="spanel_stage" class="hidden space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-            <div class="font-bold text-sky-400">स्टेज एलिमेंट्स ऑन/ऑफ़ (DOM + YouTube Live Canvas दोनों पर)</div>
+            <div class="font-bold text-sky-400">Stage Elements</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
               <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
                 <input id="chkShowStageLogo" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
-                <span>ऊपर LIVE लोगो</span>
+                <span>Top LIVE Pill</span>
               </label>
               <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
                 <input id="chkShowBrandBar" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
-                <span>नीचे UPI ब्रांड बार</span>
+                <span>Brand Bar</span>
               </label>
               <label class="flex items-center gap-2 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] cursor-pointer">
                 <input id="chkShowTickerBar" type="checkbox" checked onchange="toggleStageVisibilityPref()" class="accent-blue-500" />
-                <span>LIVE WIRE पट्टी</span>
+                <span>Ticker Bar</span>
               </label>
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
-              <button onclick="closeModal('settingsModal'); openModal('destModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">📡 Stream Keys (RTMP)</button>
-              <button onclick="closeModal('settingsModal'); openModal('monitorModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">📺 16:9 Live Preview</button>
+              <button onclick="closeModal('settingsModal'); openModal('destModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">Stream Keys</button>
+              <button onclick="closeModal('settingsModal'); openModal('monitorModal')" class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold">16:9 Preview</button>
             </div>
           </div>
         </div>
@@ -1615,25 +1620,25 @@
         <div id="spanel_storage" class="hidden space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-emerald-400">PC पर सेव किए बैकग्राउंड, फ़्रेम व इमेज लाइब्रेरी (Permanent Disk)</span>
-              <label class="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer">
-                + PC में इमेज सेव करें
+              <span class="font-bold text-emerald-400">Local PC Assets</span>
+              <label class="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap">
+                + Save Image
                 <input type="file" accept="image/*" class="hidden" onchange="uploadAssetToPc(event, 'graphic')" />
               </label>
             </div>
-            <div id="txtPcFolderPaths" class="text-[9.5px] font-mono text-zinc-400 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] break-all">लोड हो रहा है...</div>
+            <div id="txtPcFolderPaths" class="text-[9.5px] font-mono text-zinc-400 bg-[var(--bg-base)] p-2 rounded border border-[var(--border-subtle)] break-all">Loading paths...</div>
             <div id="pcAssetsVaultList" class="space-y-1 max-h-36 overflow-y-auto"></div>
           </div>
 
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-            <div class="font-bold text-sky-400">सॉफ्टवेयर सेटिंग्स बैकअप और रिस्टोर (Export / Import)</div>
+            <div class="font-bold text-sky-400">Backup &amp; Restore</div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="exportAllSettingsJson()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10.5px] font-bold">⬇ Settings Backup (.json)</button>
-              <label class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold cursor-pointer hover:border-blue-500">
-                📂 Restore Backup (.json)
+              <button onclick="exportAllSettingsJson()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10.5px] font-bold">Export JSON</button>
+              <label class="px-3 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10.5px] font-bold cursor-pointer hover:border-blue-500 whitespace-nowrap">
+                Restore JSON
                 <input type="file" accept="application/json,.json" class="hidden" onchange="importAllSettingsJson(event)" />
               </label>
-              <button onclick="resetAllStudioPrefs()" class="px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[10.5px] font-bold">↺ डिफ़ॉल्ट रीसेट</button>
+              <button onclick="resetAllStudioPrefs()" class="px-3 py-1.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[10.5px] font-bold">Reset</button>
             </div>
           </div>
         </div>
@@ -1641,36 +1646,36 @@
         <!-- TAB 5: HOST SECURITY PIN & HOTKEYS -->
         <div id="spanel_security" class="hidden space-y-2.5">
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-            <div class="font-bold text-amber-300">🔒 Host Panel सुरक्षा PIN (Tunnel लिंक पर अनजान लोगों से बचाव)</div>
-            <p class="text-[10px] text-zinc-400">यदि आप बाहर के मेहमानों को लिंक भेजते हैं, तो आप /host पैनल के लिए एक सुरक्षा PIN सेट कर सकते हैं (खाली रखने पर बिना PIN खुलेगा)।</p>
+            <div class="font-bold text-amber-300">Host PIN Lock</div>
+            <p class="text-[10px] text-zinc-400">Optional PIN to protect /host on external tunnels. Leave empty to disable.</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              <input id="inpCurHostPin" type="password" placeholder="मौजूदा PIN (यदि पहले सेट हो)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
-              <input id="inpNewHostPin" type="password" placeholder="नया PIN (खाली = PIN हटाएँ)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
-              <button onclick="saveHostSecurityPin()" class="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">PIN सेव करें</button>
+              <input id="inpCurHostPin" type="password" placeholder="Current PIN" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+              <input id="inpNewHostPin" type="password" placeholder="New PIN (empty=off)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+              <button onclick="saveHostSecurityPin()" class="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Save PIN</button>
             </div>
-            <div id="txtHostPinStatus" class="text-[10px] text-zinc-400">स्थिति जांच हो रही है...</div>
+            <div id="txtHostPinStatus" class="text-[10px] text-zinc-400">Checking PIN status...</div>
           </div>
           <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] space-y-1">
-            <div class="font-bold text-sky-400">कीबोर्ड शॉर्टकट्स (Desktop)</div>
-            <div class="font-mono text-[10px] text-zinc-300">1-7: लेआउट बदलें • M: Mic • V: Camera • H: कार्ड छुपाएँ • ← / →: स्लाइड आगे/पीछे</div>
+            <div class="font-bold text-sky-400">Desktop Hotkeys</div>
+            <div class="font-mono text-[10px] text-zinc-300">1-7: Layouts • M: Mic • V: Cam • H: Hide Card • ←/→: Slides</div>
           </div>
         </div>
       </div>
 
       <div class="flex justify-end pt-1 border-t border-[var(--border-subtle)] shrink-0">
-        <button onclick="closeModal('settingsModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">हो गया (Close)</button>
+        <button onclick="closeModal('settingsModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Host PIN Lock Gate (Shown ONLY if user enabled Host PIN) -->
+  <!-- Host PIN Lock Gate -->
   <div id="hostPinLockOverlay" class="hidden fixed inset-0 z-[100] bg-[#070a11]/95 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-2xl space-y-3 text-center">
       <div class="w-11 h-11 mx-auto rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400"><i class="fa-solid fa-lock text-lg"></i></div>
-      <h2 class="text-sm font-bold">Host Studio लॉक है (PIN दर्ज करें)</h2>
-      <input id="inpUnlockHostPin" type="password" placeholder="Host PIN डालें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-center text-sm outline-none focus:border-blue-500" onkeydown="if(event.key==='Enter') unlockHostPanel()" />
+      <h2 class="text-sm font-bold">Host Studio Locked</h2>
+      <input id="inpUnlockHostPin" type="password" placeholder="Enter Host PIN" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-center text-sm outline-none focus:border-blue-500" onkeydown="if(event.key==='Enter') unlockHostPanel()" />
       <div id="txtUnlockPinErr" class="text-[11px] text-red-400 min-h-[16px]"></div>
-      <button onclick="unlockHostPanel()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">अनलॉक करें</button>
+      <button onclick="unlockHostPanel()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Unlock</button>
     </div>
   </div>
 
@@ -1712,6 +1717,8 @@
       spotlightId: null,
       shape: '16:9',
       vsStyle: 'sword_crest',
+      vsMode: 'sword',
+      vsCustomImgUrl: '',
       vsSize: 74,
       pptSplit: 72,
       pptStripSplit: 75,
@@ -1753,7 +1760,7 @@
       memesVault: [],
       memeFilter: 'all',
       onlineMemeResults: [],
-      livePoll: { visible: false, question: 'क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?', optA: 'हाँ, बिल्कुल', optB: 'और शोध ज़रूरी', votesA: 0, votesB: 0, chatVotes: 0, webVotes: 0, lastVoterText: '' },
+      livePoll: { visible: false, question: 'Is Rakhigarhi the largest Harappan site?', optA: 'Yes, Proven', optB: 'Needs Research', votesA: 0, votesB: 0, chatVotes: 0, webVotes: 0, lastVoterText: '' },
       whisperMode: false,
       selectedMicId: '',
       selectedCamId: '',
@@ -1778,10 +1785,10 @@
         { id: 'c_g3', name: 'Marcus Vance', role: 'Linguistics', initials: 'MV', color: 'linear-gradient(135deg,#ea580c,#c2410c)', onStage: true, isHost: false, isDemo: true, mic: false, cam: false, ip: '185.220.101.4', isp: 'Tor Exit Node / Hosting', city: 'Zurich, Switzerland', gpsGate: true, vpnFlag: true, box: { x: 52, y: 54, w: 44, h: 42, z: 2 } }
       ],
       chat: [
-        { id: 'm1', tab: 'live', author: 'Vikram Joshi', text: 'राखीगढ़ी के हड़प्पा उत्खनन पर बहुत सटीक परिचर्चा!', isSc: false },
-        { id: 'm2', tab: 'live', author: 'Pooja Verma', text: 'सुपर चैट की सुविधा और ऑडियो क्वालिटी बहुत साफ़ है!', isSc: true, amount: '₹500' },
-        { id: 'm3', tab: 'live', author: 'Ankit Sharma', text: 'क्या अगली स्लाइड में मौर्यकालीन अभिलेख भी दिखाएँगे?', isSc: false },
-        { id: 'm4', tab: 'private', author: 'Studio System', text: 'यहाँ होस्ट और गेस्ट के बीच प्राइवेट चैट दिखती है (दर्शकों को नहीं दिखती)।', isSc: false }
+        { id: 'm1', tab: 'live', author: 'Vikram Joshi', text: 'Great excavation analysis on Rakhigarhi!', isSc: false },
+        { id: 'm2', tab: 'live', author: 'Pooja Verma', text: 'Audio quality and Super Chat look crystal clear!', isSc: true, amount: '₹500' },
+        { id: 'm3', tab: 'live', author: 'Ankit Sharma', text: 'Will you show Mauryan pillar inscriptions in the next slide?', isSc: false },
+        { id: 'm4', tab: 'private', author: 'Studio System', text: 'Private backstage chat between host and guests (hidden from stream).', isSc: false }
       ],
       banners: [
         { id: 'b1', text: 'LIVE DEBATE: Rakhigarhi Excavation & Mauryan Epigraphy' },
@@ -1816,6 +1823,7 @@
         }
         requestAnimationFrame(() => {
           recalcGridGeometry();
+          if (typeof recalcPptSideTiles === 'function') recalcPptSideTiles();
           if (typeof recalcPptStripGeometry === 'function') recalcPptStripGeometry();
         });
       };
@@ -1893,10 +1901,12 @@
       if (!tiles.length) return;
 
       const cs = getComputedStyle(zone);
-      const availW = Math.max(70, zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-      const availH = Math.max(50, zone.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+      const rect = zone.getBoundingClientRect();
+      const availW = Math.max(70, Math.floor((rect.width || zone.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2));
+      const availH = Math.max(50, Math.floor((rect.height || zone.clientHeight) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2));
       const n = tiles.length;
       const ratio = getShapeRatio();
+      const shapeCss = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
       const gap = 8;
 
       let best = { w: 0, h: 0, cols: 1 };
@@ -1904,16 +1914,50 @@
         const rows = Math.ceil(n / cols);
         const maxW = (availW - (cols - 1) * gap) / cols;
         const maxH = (availH - (rows - 1) * gap) / rows;
-        const tileW = Math.min(maxW, maxH * ratio);
-        const tileH = tileW / ratio;
-        if (tileW * tileH > best.w * best.h) {
-          best = { w: tileW, h: tileH, cols };
+        let tw = Math.floor(Math.min(maxW, maxH * ratio));
+        let th = Math.round(tw / ratio);
+        if (th > Math.floor(maxH)) {
+          th = Math.floor(maxH);
+          tw = Math.floor(th * ratio);
+        }
+        if (tw > 0 && th > 0 && tw * th > best.w * best.h) {
+          best = { w: tw, h: th, cols };
         }
       }
 
       tiles.forEach(el => {
-        el.style.width = Math.floor(best.w) + 'px';
-        el.style.height = Math.floor(best.h) + 'px';
+        el.style.flexShrink = '0';
+        el.style.width = Math.max(40, best.w) + 'px';
+        el.style.height = Math.max(24, best.h) + 'px';
+        el.style.aspectRatio = shapeCss;
+      });
+    }
+
+    function recalcPptSideTiles() {
+      const zone = document.getElementById('stageVideoZone');
+      if (!zone) return;
+      const col = zone.querySelector('.ppt-side-col');
+      if (!col) return;
+      const cells = col.querySelectorAll('.ppt-side-cell');
+      if (!cells.length) return;
+      const ratio = getShapeRatio();
+      const shapeCss = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
+      cells.forEach(cell => {
+        const box = cell.querySelector('.ppt-side-tile');
+        if (!box) return;
+        const r = cell.getBoundingClientRect();
+        const cw = Math.max(30, Math.floor(r.width - 2));
+        const ch = Math.max(20, Math.floor(r.height - 2));
+        let tw = Math.floor(Math.min(cw, ch * ratio));
+        let th = Math.round(tw / ratio);
+        if (th > ch) {
+          th = ch;
+          tw = Math.floor(th * ratio);
+        }
+        box.style.flexShrink = '0';
+        box.style.width = Math.max(28, tw) + 'px';
+        box.style.height = Math.max(20, th) + 'px';
+        box.style.aspectRatio = shapeCss;
       });
     }
 
@@ -1923,10 +1967,10 @@
       const pctA = tot > 0 ? Math.round((p.votesA / tot) * 100) : 0;
       const pctB = tot > 0 ? (100 - pctA) : 0;
       const leadText = tot === 0
-        ? 'वोटिंग चालू है — पहले वोट की प्रतीक्षा...'
+        ? 'Voting open — waiting for votes...'
         : (p.votesA === p.votesB
-            ? 'दोनों विकल्प बराबर (50% - 50%)'
-            : `${p.votesA > p.votesB ? p.optA : p.optB} (+${Math.abs(pctA - pctB)}% आगे)`);
+            ? 'Tied (50% - 50%)'
+            : `${p.votesA > p.votesB ? p.optA : p.optB} (+${Math.abs(pctA - pctB)}% lead)`);
       const votePath = getPublicVoteUrl();
       return `
         <div class="poll-split-arena h-full">
@@ -1960,13 +2004,13 @@
 
           <div class="pt-1.5 border-t border-white/15 space-y-1 text-[8px] sm:text-[9px]">
             <div class="flex flex-wrap items-center justify-between gap-1 text-amber-300 font-bold">
-              <span>📊 लाइव स्टेटस: ${escHtmlAttr(leadText)}</span>
-              <span class="text-zinc-300 font-mono">YT चैट: ${p.chatVotes || 0} | Web: ${p.webVotes || 0}</span>
+              <span>Status: ${escHtmlAttr(leadText)}</span>
+              <span class="text-zinc-300 font-mono">YT Chat: ${p.chatVotes || 0} | Web: ${p.webVotes || 0}</span>
             </div>
             <div class="flex items-center justify-between gap-1 text-zinc-300 bg-black/40 rounded px-2 py-0.5">
-              <span class="truncate">💬 YouTube चैट में <b>1</b> या <b>2</b> लिखें • लिंक: <span class="text-sky-300 font-mono">${escHtmlAttr(votePath.replace(/^https?:\/\//, ''))}</span></span>
+              <span class="truncate">Type <b>1</b> or <b>2</b> in YouTube Chat • Link: <span class="text-sky-300 font-mono">${escHtmlAttr(votePath.replace(/^https?:\/\//, ''))}</span></span>
             </div>
-            ${p.lastVoterText ? `<div class="text-emerald-300 font-semibold truncate">⚡ आख़िरी रियल वोट: ${escHtmlAttr(p.lastVoterText)}</div>` : ''}
+            ${p.lastVoterText ? `<div class="text-emerald-300 font-semibold truncate">Latest: ${escHtmlAttr(p.lastVoterText)}</div>` : ''}
           </div>
         </div>
       `;
@@ -2026,11 +2070,11 @@
         return;
       }
 
-      // 2. VS DEBATE CLASH (Full 1:1 Square + Curated Resizable Emblems)
+      // 2. VS DEBATE CLASH (Full 1:1 Square + Sword Crest or Custom PNG)
       if (app.layout === 'vs' && onStage.length >= 2) {
         const c1 = onStage[0];
         const c2 = onStage[1];
-        const sz = Math.max(32, Math.min(150, Number(app.vsSize || 74)));
+        const sz = Math.max(32, Math.min(160, Number(app.vsSize || 74)));
         zone.innerHTML = `
           <div class="relative w-full h-full flex items-center justify-center gap-1.5">
             <div class="h-full aspect-square max-w-[49%]">${buildTileHTML(c1, 'A')}</div>
@@ -2043,28 +2087,29 @@
         return;
       }
 
-      // 3. PPT + RIGHT SIDE COLUMN (With Draggable Divider & 1:1 / 16:9 Shape)
+      // 3. PPT + RIGHT SIDE COLUMN (With Draggable Divider & Exact Tile Aspect Ratio)
       if (app.layout === 'ppt') {
         const others = onStage.slice(0, 4);
         const s = app.slides[app.slideIdx] || app.slides[0];
         const isDense = others.length >= 3;
-        const sideRatio = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
         zone.innerHTML = `
           <div class="w-full h-full flex items-center gap-0.5 overflow-hidden">
             <div style="flex: 0 0 ${app.pptSplit}%;" class="h-full min-w-0 flex items-center justify-center">
               ${buildSlideFrameHTML(s)}
             </div>
             <div class="ppt-resizer-line" onpointerdown="startPptResize(event)"></div>
-            <div class="flex-1 h-full min-w-0 flex flex-col justify-center gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
+            <div class="ppt-side-col flex-1 h-full min-w-0 flex flex-col justify-center gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
               ${others.map(c => `
-                <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
-                  <div class="max-w-full max-h-full h-full" style="aspect-ratio:${sideRatio}; width:auto;">${buildTileHTML(c)}</div>
+                <div class="ppt-side-cell flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                  <div class="ppt-side-tile overflow-hidden">${buildTileHTML(c)}</div>
                 </div>
               `).join('')}
             </div>
           </div>
         `;
         attachHostVideo();
+        recalcPptSideTiles();
+        requestAnimationFrame(recalcPptSideTiles);
         return;
       }
 
@@ -2074,13 +2119,14 @@
         zone.innerHTML = `
           <div class="ppt-strip-wrap w-full h-full flex flex-col items-center justify-center gap-1 overflow-hidden">
             <div class="ppt-strip-slide-box shrink-0 flex items-center justify-center">${buildSlideFrameHTML(s)}</div>
-            <div class="ppt-h-resizer-line" onpointerdown="startPptStripResize(event)" title="ऊपर/नीचे खींचकर PPT बड़ा या छोटा करें"></div>
+            <div class="ppt-h-resizer-line" onpointerdown="startPptStripResize(event)" title="Drag up/down to resize PPT"></div>
             <div class="ppt-strip-callers shrink-0 w-full flex items-center justify-center gap-1.5 overflow-hidden dense-col">
               ${onStage.map(c => `<div class="ppt-strip-caller shrink-0">${buildTileHTML(c)}</div>`).join('')}
             </div>
           </div>
         `;
         attachHostVideo();
+        recalcPptStripGeometry();
         requestAnimationFrame(recalcPptStripGeometry);
         return;
       }
@@ -2089,6 +2135,7 @@
       if (app.layout === 'solo') {
         zone.innerHTML = `<div class="w-full h-full flex items-center justify-center"><div class="smart-tile-box">${buildTileHTML(onStage[0])}</div></div>`;
         attachHostVideo();
+        recalcGridGeometry();
         requestAnimationFrame(() => recalcGridGeometry());
         return;
       }
@@ -2096,11 +2143,12 @@
       // 6. DUO OR AUTO-GRID (Tight Proportional Packing for 1..6+ Callers)
       const list = app.layout === 'duo' ? onStage.slice(0, 2) : onStage;
       zone.innerHTML = `
-        <div class="w-full h-full flex flex-wrap items-center justify-center content-center gap-2">
+        <div class="w-full h-full flex flex-wrap items-center justify-center content-center" style="gap:8px;">
           ${list.map(c => `<div class="smart-tile-box">${buildTileHTML(c)}</div>`).join('')}
         </div>
       `;
       attachHostVideo();
+      recalcGridGeometry();
       requestAnimationFrame(() => recalcGridGeometry());
     }
 
@@ -2189,59 +2237,98 @@
       `;
     }
 
-    const VS_TEMPLATES = [
-      { id: 'sword_crest', label: '⚔️ क्रॉस स्वॉर्ड्स', beam: 'linear-gradient(180deg, transparent 0%, #d97706 30%, #fef08a 50%, #d97706 70%, transparent 100%)', c1: '#78350f', accent: '#fbbf24' },
-      { id: 'crown_heritage', label: '👑 राजदरबार मेहराब', beam: 'linear-gradient(180deg, transparent 0%, #b45309 25%, #fde68a 50%, #b45309 75%, transparent 100%)', c1: '#451a03', accent: '#fbbf24' },
-      { id: 'text_royal', label: "✨ 'VS' रॉयल गोल्ड", beam: 'linear-gradient(180deg, transparent 0%, #b45309 35%, #fef08a 50%, #b45309 65%, transparent 100%)', c1: '#f59e0b', accent: '#fef08a' },
-      { id: 'text_clash', label: "⚡ 'VS' डुअल-टोन", beam: 'linear-gradient(180deg, transparent 0%, #3b82f6 35%, #ffffff 50%, #ef4444 65%, transparent 100%)', c1: '#38bdf8', accent: '#ffffff' },
-      { id: 'text_minimal', label: "🎬 'VS' क्लीन स्टूडियो", beam: 'linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)', c1: '#ffffff', accent: '#f8fafc' },
-      { id: 'text_editorial', label: "🔥 'VS' बोल्ड न्यूज़", beam: 'linear-gradient(180deg, transparent 0%, #f59e0b 45%, #ef4444 55%, transparent 100%)', c1: '#fb923c', accent: '#fde047' }
-    ];
+    const VS_SWORD_META = {
+      id: 'sword_crest',
+      beam: 'linear-gradient(180deg, transparent 0%, #d97706 30%, #fef08a 50%, #d97706 70%, transparent 100%)',
+      accent: '#fbbf24'
+    };
 
     function buildVsDividerBeamHTML() {
-      const m = VS_TEMPLATES.find(x => x.id === app.vsStyle) || VS_TEMPLATES[0];
-      return `<div class="vs-divider-beam" style="background:${m.beam}; box-shadow: 0 0 12px ${m.accent};"></div>`;
+      return `<div class="vs-divider-beam" style="background:${VS_SWORD_META.beam}; box-shadow: 0 0 12px ${VS_SWORD_META.accent};"></div>`;
     }
 
     function buildVsBadgeHTML() {
-      const st = app.vsStyle || 'sword_crest';
-      const uid = 'vsg_' + st;
-      if (st === 'sword_crest') {
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><line x1="16" y1="16" x2="84" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><line x1="84" y1="16" x2="16" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><polygon points="50,10 86,28 78,76 50,92 22,76 14,28" fill="#0f172a" stroke="url(#${uid})" stroke-width="4"/><text x="50" y="57" text-anchor="middle" fill="#fde68a" font-size="28" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
+      if (app.vsMode === 'custom' && app.vsCustomImgUrl) {
+        return `<img src="${escHtmlAttr(app.vsCustomImgUrl)}" alt="VS Logo" />`;
       }
-      if (st === 'crown_heritage') {
-        return `<svg viewBox="0 0 100 100"><polygon points="18,32 32,16 50,28 68,16 82,32 82,42 18,42" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/><polygon points="18,44 82,44 76,84 50,94 24,84" fill="#1c0d04" stroke="#fbbf24" stroke-width="3.5"/><text x="50" y="74" text-anchor="middle" fill="#fde68a" font-size="26" font-weight="700" font-family="Lora,serif">VS</text></svg>`;
+      return `<svg viewBox="0 0 100 100"><defs><linearGradient id="vsg_sword" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><line x1="16" y1="16" x2="84" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><line x1="84" y1="16" x2="16" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><polygon points="50,10 86,28 78,76 50,92 22,76 14,28" fill="#0f172a" stroke="url(#vsg_sword)" stroke-width="4"/><text x="50" y="57" text-anchor="middle" fill="#fde68a" font-size="28" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
+    }
+
+    function setVsMode(mode) {
+      app.vsMode = (mode === 'custom' && app.vsCustomImgUrl) ? 'custom' : 'sword';
+      if (mode === 'custom' && !app.vsCustomImgUrl) {
+        document.getElementById('inpVsCustomFile')?.click();
       }
-      if (st === 'text_clash') {
-        return `<svg viewBox="0 0 120 100"><text x="37" y="64" text-anchor="middle" fill="#38bdf8" stroke="#020617" stroke-width="2.5" font-size="52" font-weight="700" font-family="Outfit,Poppins,sans-serif">V</text><text x="82" y="64" text-anchor="middle" fill="#fb7185" stroke="#020617" stroke-width="2.5" font-size="52" font-weight="700" font-family="Outfit,Poppins,sans-serif">S</text></svg>`;
+      syncLayoutButtons();
+      renderStage();
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function applyCustomVsLogoUrl(url) {
+      app.vsCustomImgUrl = url || '';
+      if (url) {
+        app.vsMode = 'custom';
+        const img = new Image();
+        img.onload = () => { canvasAssets.vsLogoImg = img; drawProgramCanvasFrame(); };
+        img.src = url;
+      } else {
+        canvasAssets.vsLogoImg = null;
+        app.vsMode = 'sword';
       }
-      if (st === 'text_minimal') {
-        return `<svg viewBox="0 0 120 100"><line x1="26" y1="22" x2="94" y2="22" stroke="#facc15" stroke-width="3" stroke-linecap="round"/><text x="60" y="64" text-anchor="middle" fill="#ffffff" stroke="#090d16" stroke-width="1.5" font-size="48" font-weight="600" letter-spacing="3" font-family="Plus Jakarta Sans,Inter,sans-serif">VS</text><line x1="26" y1="78" x2="94" y2="78" stroke="#facc15" stroke-width="3" stroke-linecap="round"/></svg>`;
-      }
-      if (st === 'text_editorial') {
-        return `<svg viewBox="0 0 120 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><text x="60" y="66" text-anchor="middle" fill="url(#${uid})" stroke="#090b11" stroke-width="2.5" font-size="54" font-weight="700" font-family="Hind,Poppins,sans-serif">VS</text></svg>`;
-      }
-      // text_royal (Pure Sculpted Brushed Gold VS Letters Only)
-      return `<svg viewBox="0 0 120 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><text x="60" y="66" text-anchor="middle" fill="url(#${uid})" stroke="#0f172a" stroke-width="2.5" font-size="54" font-weight="700" font-family="Noto Serif Devanagari,Lora,serif">VS</text></svg>`;
+    }
+
+    function uploadCustomVsLogo(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const localObjUrl = URL.createObjectURL(f);
+      applyCustomVsLogoUrl(localObjUrl);
+      syncLayoutButtons();
+      if (app.layout !== 'vs') setLayout('vs');
+      else renderStage();
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const r = await fetch('/api/assets/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, dataUrl: reader.result, category: 'frame' })
+          });
+          const d = await r.json();
+          if (d && d.ok && d.item && d.item.url) {
+            applyCustomVsLogoUrl(d.item.url);
+            syncLayoutButtons();
+            renderStage();
+            if (app._initialized) saveStudioPrefs();
+            return;
+          }
+        } catch (e) {}
+        if (String(reader.result || '').length < 900000) {
+          applyCustomVsLogoUrl(String(reader.result));
+          if (app._initialized) saveStudioPrefs();
+        }
+      };
+      reader.readAsDataURL(f);
+      ev.target.value = '';
+    }
+
+    function clearCustomVsLogo() {
+      applyCustomVsLogoUrl('');
+      syncLayoutButtons();
+      renderStage();
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
     }
 
     function setVsLogoSize(val) {
-      app.vsSize = Math.max(32, Math.min(150, Number(val || 74)));
+      app.vsSize = Math.max(32, Math.min(160, Number(val || 74)));
       const lbl = document.getElementById('lblVsSize');
       if (lbl) lbl.innerText = app.vsSize + 'px';
       const emblem = document.querySelector('#stageVideoZone .vs-emblem-badge');
       if (emblem) emblem.style.setProperty('--vs-logo-size', app.vsSize + 'px');
       if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
-    }
-
-    function renderVsGalleryStrip() {
-      const strip = document.getElementById('vsGalleryStrip');
-      if (!strip) return;
-      strip.classList.toggle('hidden', app.layout !== 'vs');
-      if (app.layout !== 'vs') return;
-      strip.innerHTML = VS_TEMPLATES.map(t => `
-        <button onclick="changeVsLogoStyle('${t.id}')" class="vs-tpl-chip ${app.vsStyle === t.id ? 'active' : ''}">${t.label}</button>
-      `).join('');
+      if (app._initialized) saveStudioPrefs();
     }
 
     function attachHostVideo() {
@@ -2484,7 +2571,7 @@
       if (!box) return;
       const guests = app.callers.filter(c => !c.isHost);
       if (!guests.length) {
-        box.innerHTML = '<div class="text-[10.5px] text-zinc-500 text-center py-6">अभी कोई गेस्ट नहीं जुड़ा है। Invite बटन से गेस्ट लिंक भेजें।</div>';
+        box.innerHTML = '<div class="text-[10.5px] text-zinc-500 text-center py-6">No guests joined yet. Share the Invite link.</div>';
         return;
       }
       box.innerHTML = guests.map(g => `
@@ -2618,22 +2705,24 @@
         const el = document.getElementById('lay_' + k);
         if (el) el.classList.toggle('active', app.layout === k);
       });
-      const selVs = document.getElementById('selVsLogoStyle');
-      if (selVs) {
-        selVs.classList.toggle('hidden', app.layout !== 'vs');
-        selVs.value = app.vsStyle || 'sword_crest';
+      const vsWrap = document.getElementById('vsCtrlWrap');
+      if (vsWrap) {
+        vsWrap.classList.toggle('hidden', app.layout !== 'vs');
+        vsWrap.classList.toggle('flex', app.layout === 'vs');
       }
-      const vsSzWrap = document.getElementById('vsSizeWrap');
-      if (vsSzWrap) {
-        vsSzWrap.classList.toggle('hidden', app.layout !== 'vs');
-        vsSzWrap.classList.toggle('flex', app.layout === 'vs');
-      }
+      const selVs = document.getElementById('selVsLogoMode');
+      if (selVs) selVs.value = (app.vsMode === 'custom' && app.vsCustomImgUrl) ? 'custom' : 'sword';
+      const btnClearPng = document.getElementById('btnClearVsPng');
+      if (btnClearPng) btnClearPng.classList.toggle('hidden', !app.vsCustomImgUrl);
+      const rngVs = document.getElementById('rngVsSize');
+      if (rngVs) rngVs.value = String(app.vsSize || 74);
+      const lblVs = document.getElementById('lblVsSize');
+      if (lblVs) lblVs.innerText = (app.vsSize || 74) + 'px';
       const pptStripWrap = document.getElementById('pptStripSizeWrap');
       if (pptStripWrap) {
         pptStripWrap.classList.toggle('hidden', app.layout !== 'ppt_strip');
         pptStripWrap.classList.toggle('flex', app.layout === 'ppt_strip');
       }
-      if (typeof renderVsGalleryStrip === 'function') renderVsGalleryStrip();
       const et = document.getElementById('editStageTools');
       et.classList.toggle('hidden', app.layout !== 'edit');
       et.classList.toggle('flex', app.layout === 'edit');
@@ -2645,15 +2734,6 @@
       document.getElementById('shp_11').classList.toggle('active', s === '1:1');
       document.getElementById('shp_34').classList.toggle('active', s === '3:4');
       renderStage();
-    }
-
-    function changeVsLogoStyle(st) {
-      app.vsStyle = st || 'sword_crest';
-      const selVs = document.getElementById('selVsLogoStyle');
-      if (selVs) selVs.value = app.vsStyle;
-      if (typeof renderVsGalleryStrip === 'function') renderVsGalleryStrip();
-      renderStage();
-      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
     }
 
     function setPptStripSplit(val) {
@@ -2900,18 +2980,18 @@
       if (lbl) lbl.innerText = val + 'px';
     }
     const STUDIO_FONT_CATALOG = [
-      { label: "Noto Sans Devanagari + Inter (क्लीन स्टैंडर्ड)", value: "'Noto Sans Devanagari', 'Inter', sans-serif" },
-      { label: "Poppins + Devanagari (मॉडर्न यूट्यूब)", value: "'Poppins', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Hind (प्रो न्यूज़ व डॉक्यूमेंट्री)", value: "'Hind', sans-serif" },
-      { label: "Mukta (सॉफ्ट पॉडकास्ट स्टाइल)", value: "'Mukta', sans-serif" },
-      { label: "Plus Jakarta Sans (लग्ज़री मिनिमल)", value: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Outfit (स्टाइलिश जियोमेट्रिक)", value: "'Outfit', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Rajdhani (शार्प टेक व एनालिसिस)", value: "'Rajdhani', 'Noto Sans Devanagari', sans-serif" },
-      { label: "DM Sans (साफ़ और हल्का)", value: "'DM Sans', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Manrope (सलीकेदार मॉडर्न)", value: "'Manrope', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Baloo 2 (फ़्रेंडली राउंडेड)", value: "'Baloo 2', 'Noto Sans Devanagari', sans-serif" },
-      { label: "Noto Serif Devanagari (क्लासिक हेरिटेज)", value: "'Noto Serif Devanagari', 'Lora', serif" },
-      { label: "Tiro Devanagari (इतिहास बुक स्टाइल)", value: "'Tiro Devanagari Hindi', 'Lora', serif" }
+      { label: "Noto Sans + Inter (Standard)", value: "'Noto Sans Devanagari', 'Inter', sans-serif" },
+      { label: "Poppins (Modern YouTube)", value: "'Poppins', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Hind (News & Docs)", value: "'Hind', sans-serif" },
+      { label: "Mukta (Podcast Soft)", value: "'Mukta', sans-serif" },
+      { label: "Plus Jakarta (Minimal)", value: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Outfit (Geometric)", value: "'Outfit', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Rajdhani (Tech Sharp)", value: "'Rajdhani', 'Noto Sans Devanagari', sans-serif" },
+      { label: "DM Sans (Light Clean)", value: "'DM Sans', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Manrope (Balanced)", value: "'Manrope', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Baloo 2 (Friendly)", value: "'Baloo 2', 'Noto Sans Devanagari', sans-serif" },
+      { label: "Noto Serif (Heritage)", value: "'Noto Serif Devanagari', 'Lora', serif" },
+      { label: "Tiro (Classic Book)", value: "'Tiro Devanagari Hindi', 'Lora', serif" }
     ];
 
     function getCanvasFontStr(cssVar, weight, px) {
@@ -3005,7 +3085,7 @@
       const bar = document.getElementById('activeAudioMemeBar');
       const txt = document.getElementById('txtActiveAudioMeme');
       if (bar) bar.classList.toggle('hidden', !memePlaying);
-      if (txt && memePlaying) txt.innerText = '🔊 ऑडियो चल रहा है: ' + (app.activeAudioMemeTitle || 'Meme Audio');
+      if (txt && memePlaying) txt.innerText = 'Playing: ' + (app.activeAudioMemeTitle || 'Audio');
     }
 
     function stopAllStudioAudio() {
@@ -3091,7 +3171,7 @@
         if (isPdf) {
           if (statusEl) {
             statusEl.classList.remove('hidden');
-            statusEl.innerText = `PDF प्रोसेस हो रहा है (${f.name})...`;
+            statusEl.innerText = `Loading PDF (${f.name})...`;
           }
           try {
             const pdfjs = await loadPdfJsLib();
@@ -3111,10 +3191,10 @@
                 imgUrl: cvs.toDataURL('image/jpeg', 0.88)
               });
             }
-            if (statusEl) statusEl.innerText = `✅ ${total} PDF स्लाइड्स जुड़ गईं!`;
+            if (statusEl) statusEl.innerText = `Added ${total} slides!`;
             setTimeout(() => statusEl?.classList.add('hidden'), 2500);
           } catch (err) {
-            if (statusEl) statusEl.innerText = '❌ PDF लोड नहीं हो सका (इंटरनेट या PDF जाँचें)';
+            if (statusEl) statusEl.innerText = 'Failed to load PDF';
           }
         } else {
           app.slides.push({ tag: 'CUSTOM SLIDE', title: f.name, imgUrl: URL.createObjectURL(f) });
@@ -3152,7 +3232,7 @@
       if (app.introCountdown.timer) clearInterval(app.introCountdown.timer);
       app.introCountdown.active = false;
       const st = document.getElementById('hostMediaVidStatus');
-      if (st) st.innerText = 'कोई वीडियो क्लिप लोड नहीं है';
+      if (st) st.innerText = 'No clip loaded';
       renderStage();
       if (typeof updateGlobalAudioIndicator === 'function') updateGlobalAudioIndicator();
     }
@@ -3291,11 +3371,11 @@
       app.bgmTrack = track;
       const aud = document.getElementById('hostBgmAudioEl');
       const labels = {
-        custom: aud && aud.src ? document.getElementById('bgmFileName')?.innerText : 'कस्टम MP3 अपलोड करें या बिल्ट-इन चुनें',
-        lofi: '🎹 Royalty-Free: Chill Lo-Fi History Bed',
-        news: '📰 Royalty-Free: Breaking News Pulse Bed',
-        epic: '🏛️ Royalty-Free: Epic Heritage Cinematic',
-        calm: '🌌 Royalty-Free: Calm Deep-Focus Ambient'
+        custom: aud && aud.src ? document.getElementById('bgmFileName')?.innerText : 'Select preset or upload MP3',
+        lofi: 'Chill Lo-Fi Bed',
+        news: 'News Pulse Bed',
+        epic: 'Heritage Cinematic',
+        calm: 'Calm Ambient Bed'
       };
       const fn = document.getElementById('bgmFileName');
       if (fn) fn.innerText = labels[track] || labels.custom;
@@ -3417,7 +3497,7 @@
     }
 
     function applyScene(s) {
-      if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE परिचर्चा शीघ्र शुरू हो रही है • TheHistoFy Studio' }; renderHighlightDock(); }
+      if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE Stream Starting Soon • TheHistoFy Studio' }; renderHighlightDock(); }
       else if (s === 'debate') { clearOverlay(); setLayout('vs'); }
       else if (s === 'deck') { clearOverlay(); setLayout('ppt'); }
       else if (s === 'panel') { clearOverlay(); setLayout('grid'); }
@@ -4024,95 +4104,48 @@
     }
 
     function drawVsEmblemOnCanvas(ctx, cx, cy, style, sy, sq) {
-      const st = style || 'sword_crest';
-      const meta = VS_TEMPLATES.find(x => x.id === st) || VS_TEMPLATES[0];
-      const scale = Math.max(0.45, Math.min(2.1, Number(app.vsSize || 74) / 74));
+      const sz = Math.max(32, Math.min(160, Number(app.vsSize || 74)));
+      const scale = sz / 74;
       ctx.save();
 
       // Center divider glow beam
       if (typeof sy === 'number' && typeof sq === 'number') {
         const bGrad = ctx.createLinearGradient(cx, sy, cx, sy + sq);
         bGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        bGrad.addColorStop(0.5, meta.accent);
+        bGrad.addColorStop(0.5, VS_SWORD_META.accent);
         bGrad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = bGrad;
         ctx.fillRect(cx - 2, sy, 4, sq);
       }
 
+      if (app.vsMode === 'custom' && canvasAssets.vsLogoImg && canvasAssets.vsLogoImg.complete && canvasAssets.vsLogoImg.naturalWidth > 0) {
+        const box = 128 * scale;
+        drawMediaContain(ctx, canvasAssets.vsLogoImg, cx - box / 2, cy - box / 2, box, box);
+        ctx.restore();
+        return;
+      }
+
       ctx.translate(cx, cy);
       ctx.scale(scale, scale);
 
-      if (st === 'sword_crest') {
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(-36, -36); ctx.lineTo(36, 36); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(36, -36); ctx.lineTo(-36, 36); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, -40); ctx.lineTo(36, -20); ctx.lineTo(28, 24);
-        ctx.lineTo(0, 42); ctx.lineTo(-28, 24); ctx.lineTo(-36, -20);
-        ctx.closePath();
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.fillStyle = '#fde68a';
-        ctx.font = getCanvasFontStr('--stage-font', 700, 26);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('VS', 0, 1);
-      } else if (st === 'crown_heritage') {
-        ctx.beginPath();
-        ctx.moveTo(-30, -14); ctx.lineTo(-16, -32); ctx.lineTo(0, -20); ctx.lineTo(16, -32); ctx.lineTo(30, -14);
-        ctx.closePath();
-        ctx.fillStyle = '#f59e0b';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-32, -8); ctx.lineTo(32, -8); ctx.lineTo(26, 30); ctx.lineTo(0, 40); ctx.lineTo(-26, 30);
-        ctx.closePath();
-        ctx.fillStyle = '#1c0d04';
-        ctx.fill();
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 3.5;
-        ctx.stroke();
-        ctx.fillStyle = '#fde68a';
-        ctx.font = getCanvasFontStr('--stage-font', 700, 24);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('VS', 0, 14);
-      } else if (st === 'text_clash') {
-        ctx.font = getCanvasFontStr('--stage-font', 700, 46);
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#020617';
-        ctx.textAlign = 'center';
-        ctx.strokeText('V', -16, 0);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillText('V', -16, 0);
-        ctx.strokeText('S', 17, 0);
-        ctx.fillStyle = '#fb7185';
-        ctx.fillText('S', 17, 0);
-      } else if (st === 'text_minimal') {
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(-30, -24); ctx.lineTo(30, -24); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-30, 24); ctx.lineTo(30, 24); ctx.stroke();
-        ctx.font = getCanvasFontStr('--stage-font', 600, 42);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('VS', 0, 1);
-      } else {
-        // Pure styled text (text_royal or text_editorial)
-        ctx.font = getCanvasFontStr('--stage-font', 700, 48);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#090b11';
-        ctx.strokeText('VS', 0, 1);
-        ctx.fillStyle = st === 'text_editorial' ? '#fb923c' : '#fbbf24';
-        ctx.fillText('VS', 0, 1);
-      }
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-36, -36); ctx.lineTo(36, 36); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(36, -36); ctx.lineTo(-36, 36); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -40); ctx.lineTo(36, -20); ctx.lineTo(28, 24);
+      ctx.lineTo(0, 42); ctx.lineTo(-28, 24); ctx.lineTo(-36, -20);
+      ctx.closePath();
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = getCanvasFontStr('--stage-font', 700, 26);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VS', 0, 1);
       ctx.restore();
     }
 
@@ -4735,7 +4768,7 @@
           const hint = document.getElementById('destHintBanner');
           if (hint) {
             hint.className = 'text-[10.5px] text-amber-300 bg-amber-950/50 px-2.5 py-1.5 rounded-lg border border-amber-600/50';
-            hint.innerText = 'कृपया लाइव जाने से पहले कम से कम एक प्लेटफॉर्म की Stream Key या RTMP URL डालें।';
+            hint.innerText = 'Add at least one Stream Key or RTMP URL before going live.';
           }
           openModal('destModal');
           return;
@@ -5183,26 +5216,26 @@
     }
 
     const BUILT_IN_PRESETS = [
-      { id: 'p01', name: '1. TheHistoFy Heritage', bgId: 'bg_heritage_gold', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c1206', hlAccent: '#d97706', hlText: '#fef3c7', ring: '#f59e0b', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p02', name: '2. ब्रेकिंग न्यूज़ (News Red)', bgId: 'bg_breaking_red', font: "'Hind', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'slim', hlBg: '#1a0608', hlAccent: '#dc2626', hlText: '#ffffff', ring: '#ef4444', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
-      { id: 'p03', name: '3. मिडनाइट डिबेट (Neon)', bgId: 'bg_neon_violet', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'std', hlBg: '#0b0618', hlAccent: '#a855f7', hlText: '#f5f3ff', ring: '#c084fc', filter: 'none', light: false },
-      { id: 'p04', name: '4. राखीगढ़ी आर्कियोलॉजी', bgId: 'bg_archaeology', font: "'Mukta', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'full', hlDensity: 'std', hlBg: '#180d07', hlAccent: '#ea580c', hlText: '#ffedd5', ring: '#fb923c', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p05', name: '5. प्राइम पॉडकास्ट (Emerald)', bgId: 'bg_emerald_velvet', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#051912', hlAccent: '#10b981', hlText: '#ecfdf5', ring: '#34d399', filter: 'none', light: false },
-      { id: 'p06', name: '6. क्लीन स्टूडियो लाइट (Day)', bgId: 'bg_slate_minimal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0f172a', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: true },
-      { id: 'p07', name: '7. डॉक्यूमेंट्री डेस्क (Teal)', bgId: 'bg_midnight_teal', font: "'Noto Sans Devanagari', 'Inter', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'left', hlDensity: 'std', hlBg: '#06171a', hlAccent: '#14b8a6', hlText: '#f0fdfa', ring: '#2dd4bf', filter: 'none', light: false },
-      { id: 'p08', name: '8. VS क्लैश एरीना (Debate)', bgId: 'bg_crimson_clash', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'slim', hlBg: '#120810', hlAccent: '#f59e0b', hlText: '#ffffff', ring: '#fbbf24', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
-      { id: 'p09', name: '9. क्लासिक हिंदी बुक लुक', bgId: 'bg_vedic_sandstone', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1f1206', hlAccent: '#f59e0b', hlText: '#fef3c7', ring: '#fbbf24', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p10', name: '10. केसरिया संवाद स्पेशल', bgId: 'bg_saffron_pride', font: "'Baloo 2', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'std', hlBg: '#231004', hlAccent: '#f97316', hlText: '#fff7ed', ring: '#fb923c', filter: 'none', light: false },
-      { id: 'p11', name: '11. साइबर टेक और विज्ञान', bgId: 'bg_cyber_matrix', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'right', hlDensity: 'slim', hlBg: '#04141d', hlAccent: '#06b6d4', hlText: '#ecfeff', ring: '#22d3ee', filter: "hue-rotate(185deg) contrast(1.14) saturate(1.2)", light: false },
-      { id: 'p12', name: '12. न्यूज़ रूम डेस्क (Cyan)', bgId: 'bg_news_cyan', font: "'DM Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'slim', hlBg: '#061524', hlAccent: '#0ea5e9', hlText: '#f0f9ff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
-      { id: 'p13', name: '13. रॉयल ऑडिटोरियम', bgId: 'bg_royal_indigo', font: "'Manrope', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'center', hlDensity: 'std', hlBg: '#0c0b24', hlAccent: '#6366f1', hlText: '#eef2ff', ring: '#818cf8', filter: 'none', light: false },
-      { id: 'p14', name: '14. थियेटर स्पेशल (Burgundy)', bgId: 'bg_burgundy_stage', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c050d', hlAccent: '#f43f5e', hlText: '#fff1f2', ring: '#fb7185', filter: 'none', light: false },
-      { id: 'p15', name: '15. ब्लैक एंड व्हाइट न्वार', bgId: 'bg_noir_charcoal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#111114', hlAccent: '#a1a1aa', hlText: '#ffffff', ring: '#e4e4e7', filter: "grayscale(1) contrast(1.22) brightness(1.02)", light: false },
-      { id: 'p16', name: '16. कॉस्मिक स्पेस और साइंस', bgId: 'bg_cosmic_blue', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'full', hlDensity: 'std', hlBg: '#060a24', hlAccent: '#3b82f6', hlText: '#eff6ff', ring: '#60a5fa', filter: 'none', light: false },
-      { id: 'p17', name: '17. ब्रॉन्ज़ म्यूज़ियम एडिशन', bgId: 'bg_bronze_museum', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#181205', hlAccent: '#eab308', hlText: '#fef9c3', ring: '#facc15', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
-      { id: 'p18', name: '18. नेचर व भूगोल लाइव', bgId: 'bg_forest_doc', font: "'Mukta', sans-serif", weight: 500, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'std', hlBg: '#061a0e', hlAccent: '#22c55e', hlText: '#f0fdf4', ring: '#4ade80', filter: 'none', light: false },
-      { id: 'p19', name: '19. सनसेट टॉक शो', bgId: 'bg_sunset_debate', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'slim', hlBg: '#1b0816', hlAccent: '#ec4899', hlText: '#fdf2f8', ring: '#f472b6', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
-      { id: 'p20', name: '20. अल्ट्रा डीप स्टूडियो (Navy)', bgId: 'bg_studio_navy', font: "'Hind', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0c111e', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#10b981', filter: 'none', light: false }
+      { id: 'p01', name: '1. Heritage Gold', bgId: 'bg_heritage_gold', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c1206', hlAccent: '#d97706', hlText: '#fef3c7', ring: '#f59e0b', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p02', name: '2. Breaking News', bgId: 'bg_breaking_red', font: "'Hind', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'slim', hlBg: '#1a0608', hlAccent: '#dc2626', hlText: '#ffffff', ring: '#ef4444', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p03', name: '3. Midnight Neon', bgId: 'bg_neon_violet', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'std', hlBg: '#0b0618', hlAccent: '#a855f7', hlText: '#f5f3ff', ring: '#c084fc', filter: 'none', light: false },
+      { id: 'p04', name: '4. Archaeology', bgId: 'bg_archaeology', font: "'Mukta', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'full', hlDensity: 'std', hlBg: '#180d07', hlAccent: '#ea580c', hlText: '#ffedd5', ring: '#fb923c', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p05', name: '5. Prime Emerald', bgId: 'bg_emerald_velvet', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#051912', hlAccent: '#10b981', hlText: '#ecfdf5', ring: '#34d399', filter: 'none', light: false },
+      { id: 'p06', name: '6. Daylight Clean', bgId: 'bg_slate_minimal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0f172a', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: true },
+      { id: 'p07', name: '7. Docu Teal', bgId: 'bg_midnight_teal', font: "'Noto Sans Devanagari', 'Inter', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'left', hlDensity: 'std', hlBg: '#06171a', hlAccent: '#14b8a6', hlText: '#f0fdfa', ring: '#2dd4bf', filter: 'none', light: false },
+      { id: 'p08', name: '8. VS Arena', bgId: 'bg_crimson_clash', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'slim', hlBg: '#120810', hlAccent: '#f59e0b', hlText: '#ffffff', ring: '#fbbf24', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p09', name: '9. Classic Book', bgId: 'bg_vedic_sandstone', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1f1206', hlAccent: '#f59e0b', hlText: '#fef3c7', ring: '#fbbf24', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p10', name: '10. Saffron Stage', bgId: 'bg_saffron_pride', font: "'Baloo 2', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'std', hlBg: '#231004', hlAccent: '#f97316', hlText: '#fff7ed', ring: '#fb923c', filter: 'none', light: false },
+      { id: 'p11', name: '11. Cyber Tech', bgId: 'bg_cyber_matrix', font: "'Rajdhani', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'right', hlDensity: 'slim', hlBg: '#04141d', hlAccent: '#06b6d4', hlText: '#ecfeff', ring: '#22d3ee', filter: "hue-rotate(185deg) contrast(1.14) saturate(1.2)", light: false },
+      { id: 'p12', name: '12. Newsroom Cyan', bgId: 'bg_news_cyan', font: "'DM Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'slim', hlBg: '#061524', hlAccent: '#0ea5e9', hlText: '#f0f9ff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p13', name: '13. Royal Indigo', bgId: 'bg_royal_indigo', font: "'Manrope', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'center', hlDensity: 'std', hlBg: '#0c0b24', hlAccent: '#6366f1', hlText: '#eef2ff', ring: '#818cf8', filter: 'none', light: false },
+      { id: 'p14', name: '14. Burgundy Stage', bgId: 'bg_burgundy_stage', font: "'Noto Serif Devanagari', 'Lora', serif", weight: 600, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c050d', hlAccent: '#f43f5e', hlText: '#fff1f2', ring: '#fb7185', filter: 'none', light: false },
+      { id: 'p15', name: '15. Noir B&W', bgId: 'bg_noir_charcoal', font: "'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#111114', hlAccent: '#a1a1aa', hlText: '#ffffff', ring: '#e4e4e7', filter: "grayscale(1) contrast(1.22) brightness(1.02)", light: false },
+      { id: 'p16', name: '16. Cosmic Space', bgId: 'bg_cosmic_blue', font: "'Outfit', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'neon', hlAlign: 'full', hlDensity: 'std', hlBg: '#060a24', hlAccent: '#3b82f6', hlText: '#eff6ff', ring: '#60a5fa', filter: 'none', light: false },
+      { id: 'p17', name: '17. Bronze Museum', bgId: 'bg_bronze_museum', font: "'Tiro Devanagari Hindi', 'Lora', serif", weight: 500, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#181205', hlAccent: '#eab308', hlText: '#fef9c3', ring: '#facc15', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p18', name: '18. Forest Docu', bgId: 'bg_forest_doc', font: "'Mukta', sans-serif", weight: 500, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'std', hlBg: '#061a0e', hlAccent: '#22c55e', hlText: '#f0fdf4', ring: '#4ade80', filter: 'none', light: false },
+      { id: 'p19', name: '19. Sunset Talk', bgId: 'bg_sunset_debate', font: "'Poppins', 'Noto Sans Devanagari', sans-serif", weight: 600, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'slim', hlBg: '#1b0816', hlAccent: '#ec4899', hlText: '#fdf2f8', ring: '#f472b6', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p20', name: '20. Deep Navy', bgId: 'bg_studio_navy', font: "'Hind', sans-serif", weight: 600, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0c111e', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#10b981', filter: 'none', light: false }
     ];
 
     function applyBuiltinPreset(id, skipSave) {
@@ -5245,7 +5278,7 @@
     function renderBuiltinPresetsUi() {
       const sel = document.getElementById('selBuiltinPreset');
       if (sel && sel.options.length <= 1) {
-        sel.innerHTML = '<option value="">-- 20 स्टूडियो प्रीसेट चुनें --</option>' +
+        sel.innerHTML = '<option value="">-- Select Preset --</option>' +
           BUILT_IN_PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
       }
       if (sel && app.activePresetId) sel.value = app.activePresetId;
@@ -5298,7 +5331,7 @@
         ? app.memesVault
         : app.memesVault.filter(m => m.kind === app.memeFilter);
       if (!filtered.length) {
-        box.innerHTML = '<div class="text-[9px] text-zinc-500 py-1">कोई सेव किया हुआ मीम नहीं — Upload, Direct URL या 🌐 Online Fetch इस्तेमाल करें</div>';
+        box.innerHTML = '<div class="text-[9px] text-zinc-500 py-1">No saved items. Use Upload, URL, or Online Fetch.</div>';
         return;
       }
       box.innerHTML = filtered.map((m, idx) => {
@@ -5309,8 +5342,8 @@
             <button onclick="triggerVaultMeme('${safeName}')" class="flex-1 min-w-0 text-left truncate font-semibold hover:text-amber-300" title="${escHtmlAttr(m.title)}">
               ${icon} ${escHtmlAttr(m.title)}
             </button>
-            <a href="${escHtmlAttr(m.url)}?download=1" download="${escHtmlAttr(m.name)}" class="px-1 text-sky-400 hover:text-sky-300 shrink-0" title="PC में डाउनलोड करें">⬇</a>
-            <button onclick="deleteDiskMeme('${safeName}')" class="px-1 text-zinc-500 hover:text-red-400 shrink-0" title="डिलीट करें">✕</button>
+            <a href="${escHtmlAttr(m.url)}?download=1" download="${escHtmlAttr(m.name)}" class="px-1 text-sky-400 hover:text-sky-300 shrink-0" title="Download">⬇</a>
+            <button onclick="deleteDiskMeme('${safeName}')" class="px-1 text-zinc-500 hover:text-red-400 shrink-0" title="Delete">✕</button>
           </div>
         `;
       }).join('');
@@ -5321,7 +5354,7 @@
       if (!f) return;
       if (f.size > 28 * 1024 * 1024) {
         const st = document.getElementById('onlineMemeStatus');
-        if (st) st.innerText = 'फ़ाइल 28MB से कम होनी चाहिए';
+        if (st) st.innerText = 'File must be under 28MB';
         return;
       }
       const reader = new FileReader();
@@ -5349,7 +5382,7 @@
       const title = directTitle || (tEl?.value.trim() || '');
       if (!url) return;
       const st = document.getElementById('onlineMemeStatus');
-      if (st) st.innerText = 'डाउनलोड होकर PC में सेव हो रहा है...';
+      if (st) st.innerText = 'Downloading to PC...';
       try {
         const r = await fetch('/api/memes/import-url', {
           method: 'POST',
@@ -5360,13 +5393,13 @@
         if (d && d.ok) {
           if (!directUrl && uEl) uEl.value = '';
           if (!directUrl && tEl) tEl.value = '';
-          if (st) st.innerText = `✅ सेव हो गया: ${d.item.title}`;
+          if (st) st.innerText = `Saved: ${d.item.title}`;
           await loadMemesVault();
         } else if (st) {
-          st.innerText = '⚠️ ' + (d.error || 'Import failed');
+          st.innerText = 'Error: ' + (d.error || 'Import failed');
         }
       } catch (e) {
-        if (st) st.innerText = '⚠️ नेटवर्क त्रुटि';
+        if (st) st.innerText = 'Network error';
       }
     }
 
@@ -5411,7 +5444,7 @@
       const rawExtra = document.getElementById('inpOnlineMemeKey')?.value.trim() || '';
       const st = document.getElementById('onlineMemeStatus');
       const box = document.getElementById('onlineMemeResultsList');
-      if (st && !isSilent) st.innerText = '🌐 ऑनलाइन ट्रेंडिंग मीम्स खोजे जा रहे हैं...';
+      if (st && !isSilent) st.innerText = 'Searching online items...';
       try {
         const payload = {
           provider,
@@ -5426,11 +5459,11 @@
         });
         const data = await r.json();
         if (!data || !data.ok) {
-          if (st) st.innerText = '⚠️ ' + (data && data.error ? data.error : 'ऑनलाइन डेटा नहीं मिला');
+          if (st) st.innerText = data && data.error ? data.error : 'No online results';
           return;
         }
         app.onlineMemeResults = data.results || [];
-        if (st) st.innerText = `✅ ${app.onlineMemeResults.length} ऑनलाइन आइटम मिले (${provider})`;
+        if (st) st.innerText = `Found ${app.onlineMemeResults.length} items (${provider})`;
         if (box) {
           box.innerHTML = app.onlineMemeResults.length
             ? app.onlineMemeResults.map((item, idx) => `
@@ -5440,10 +5473,10 @@
                 <button onclick="saveOnlineMemeIdx(${idx})" class="px-1.5 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold shrink-0">Save</button>
               </div>
             `).join('')
-            : '<div class="text-[8.5px] text-zinc-500">कोई नतीजा नहीं मिला</div>';
+            : '<div class="text-[8.5px] text-zinc-500">No results found</div>';
         }
       } catch (e) {
-        if (st && !isSilent) st.innerText = '⚠️ इंटरनेट या सोर्स उपलब्ध नहीं है (ऑफ़लाइन लाइब्रेरी उपलब्ध है)';
+        if (st && !isSilent) st.innerText = 'Offline or source unavailable';
       }
     }
 
@@ -5563,7 +5596,7 @@
       const btn = document.getElementById('btnCopyVoteUrl');
       if (btn) {
         const old = btn.innerText;
-        btn.innerText = '✅ कॉपी हो गया!';
+        btn.innerText = 'Copied!';
         setTimeout(() => { btn.innerText = old; }, 1600);
       }
     }
@@ -5674,11 +5707,11 @@
       if (cb) cb.innerText = String(p.votesB);
       const st = document.getElementById('txtPollRealStats');
       if (st) {
-        st.innerText = `कुल रियल वोट: ${tot} (YT चैट: ${p.chatVotes || 0} • Web लिंक: ${p.webVotes || 0})`;
+        st.innerText = `Total: ${tot} (YT: ${p.chatVotes || 0} • Web: ${p.webVotes || 0})`;
       }
       const btn = document.getElementById('btnTogglePollStage');
       if (btn) {
-        btn.innerText = p.visible ? '🙈 Stage से Split Poll हटाएँ' : '📊 Stage पर Split Poll दिखाएँ';
+        btn.innerText = p.visible ? 'Hide Split Poll' : 'Show Split Poll';
         btn.className = p.visible
           ? 'w-full py-1.5 rounded bg-sky-600 text-white text-[9.5px] font-bold'
           : 'w-full py-1.5 rounded bg-[var(--bg-base)] border border-sky-500/50 text-sky-300 text-[9.5px] font-bold hover:bg-sky-600 hover:text-white transition';
@@ -5785,26 +5818,26 @@
       ctx.stroke();
 
       const leadMsg = tot === 0
-        ? 'वोटिंग चालू है — कमेंट में 1 या 2 लिखें'
-        : (p.votesA === p.votesB ? 'दोनों पक्ष बराबर (50% - 50%)' : `${p.votesA > p.votesB ? p.optA : p.optB} आगे (+${Math.abs(pctA - pctB)}%)`);
+        ? 'Voting open — type 1 or 2 in chat'
+        : (p.votesA === p.votesB ? 'Tied (50% - 50%)' : `${p.votesA > p.votesB ? p.optA : p.optB} leads (+${Math.abs(pctA - pctB)}%)`);
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fcd34d';
       ctx.font = getCanvasFontStr('--stage-font', 700, 13);
-      ctx.fillText(`लाइव स्टेटस: ${leadMsg}`, px + 34, statY + 12, pw - 220);
+      ctx.fillText(`Status: ${leadMsg}`, px + 34, statY + 12, pw - 220);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#cbd5e1';
       ctx.font = getCanvasFontStr('--stage-font', 600, 12);
-      ctx.fillText(`YT चैट: ${p.chatVotes || 0}  •  Web: ${p.webVotes || 0}`, px + pw - 34, statY + 12);
+      ctx.fillText(`YT Chat: ${p.chatVotes || 0}  •  Web: ${p.webVotes || 0}`, px + pw - 34, statY + 12);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#93c5fd';
       ctx.font = getCanvasFontStr('--stage-font', 500, 12);
-      ctx.fillText(`वोट कैसे करें: Live Chat में 1 या 2 लिखें  •  लिंक: ${getPublicVoteUrl().replace(/^https?:\/\//, '')}`, px + 34, statY + 33, pw - 68);
+      ctx.fillText(`Vote: Type 1 or 2 in Live Chat  •  ${getPublicVoteUrl().replace(/^https?:\/\//, '')}`, px + 34, statY + 33, pw - 68);
 
       ctx.fillStyle = '#6ee7b7';
       ctx.font = getCanvasFontStr('--stage-font', 600, 12);
-      ctx.fillText(p.lastVoterText ? `आख़िरी वोट: ${p.lastVoterText}` : 'आख़िरी वोट: रियल वोटर की प्रतीक्षा...', px + 34, statY + 53, pw - 68);
+      ctx.fillText(p.lastVoterText ? `Latest Vote: ${p.lastVoterText}` : 'Latest Vote: Waiting for voters...', px + 34, statY + 53, pw - 68);
 
       ctx.restore();
     }
@@ -5883,7 +5916,11 @@
           selectedBgId: app.selectedBgId,
           activePresetId: app.activePresetId,
           persistedBgUrl: app.persistedBgUrl || '',
-          persistedOverlayUrl: app.persistedOverlayUrl || ''
+          persistedOverlayUrl: app.persistedOverlayUrl || '',
+          vsMode: app.vsMode || 'sword',
+          vsCustomImgUrl: app.vsCustomImgUrl || '',
+          vsSize: app.vsSize || 74,
+          pptStripSplit: app.pptStripSplit || 75
         };
         localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
       } catch (e) {}
@@ -5956,6 +5993,17 @@
           app.persistedOverlayUrl = p.persistedOverlayUrl;
           applyStageFrameUrl(p.persistedOverlayUrl);
         }
+        if (p.vsCustomImgUrl) applyCustomVsLogoUrl(p.vsCustomImgUrl);
+        if (p.vsMode && (p.vsMode === 'sword' || (p.vsMode === 'custom' && app.vsCustomImgUrl))) {
+          app.vsMode = p.vsMode;
+        }
+        if (typeof p.vsSize === 'number') setVsLogoSize(p.vsSize);
+        if (typeof p.pptStripSplit === 'number') app.pptStripSplit = Math.max(55, Math.min(90, p.pptStripSplit));
+        const rSplit = document.getElementById('rngPptStripSplit');
+        if (rSplit) rSplit.value = String(app.pptStripSplit);
+        const lSplit = document.getElementById('lblPptStripSplit');
+        if (lSplit) lSplit.innerText = app.pptStripSplit + '%';
+        syncLayoutButtons();
         if (p.hlAlign) setHlAlign(p.hlAlign);
         if (p.hlTheme) setHlTheme(p.hlTheme);
         if (p.hlDensity) setHlDensity(p.hlDensity);
@@ -6039,7 +6087,7 @@
       if (!box) return;
       const list = getSavedShowPresets();
       if (!list.length) {
-        box.innerHTML = '<div class="text-[9.5px] text-zinc-500">कोई सेव किया हुआ कस्टम प्रीसेट नहीं है</div>';
+        box.innerHTML = '<div class="text-[9.5px] text-zinc-500">No custom presets saved</div>';
         return;
       }
       box.innerHTML = list.map(p => `
@@ -6222,7 +6270,7 @@
         if (listEl) {
           const items = data.items || [];
           if (!items.length) {
-            listEl.innerHTML = '<div class="text-[10px] text-zinc-500">कोई स्थायी इमेज/बैकग्राउंड सेव नहीं है। + PC में इमेज सेव करें या Style टैब से + Stage BG अपलोड करें।</div>';
+            listEl.innerHTML = '<div class="text-[10px] text-zinc-500">No saved images yet. Click + Save Image or upload a Stage BG.</div>';
             return;
           }
           listEl.innerHTML = items.map(it => {
@@ -6320,7 +6368,7 @@
         const d = await r.json();
         const st = document.getElementById('txtHostPinStatus');
         if (st) {
-          st.innerText = d.hasPin ? '🔒 Host PIN सक्रिय है (रिमोट लॉक ऑन)' : '🔓 कोई Host PIN सेट नहीं (सीधे खुलता है)';
+          st.innerText = d.hasPin ? '🔒 Host PIN Active' : '🔓 No PIN Set';
         }
         if (enforceGate && d.hasPin) {
           const unlocked = sessionStorage.getItem('histofy_pin_ok') === '1';
@@ -6341,14 +6389,14 @@
         });
         const d = await r.json();
         if (!r.ok || !d.ok) {
-          if (st) st.innerText = '⚠️ ' + (d.error || 'PIN अपडेट असफल');
+          if (st) st.innerText = 'Error: ' + (d.error || 'PIN update failed');
           return;
         }
         if (nw) sessionStorage.setItem('histofy_pin_ok', '1');
         else sessionStorage.removeItem('histofy_pin_ok');
         document.getElementById('inpCurHostPin').value = '';
         document.getElementById('inpNewHostPin').value = '';
-        if (st) st.innerText = d.hasPin ? '✅ नया Host PIN सुरक्षित रूप से सेव हो गया' : '🔓 Host PIN हटाया गया';
+        if (st) st.innerText = d.hasPin ? '✅ Host PIN saved' : '🔓 Host PIN removed';
       } catch (e) {}
     }
 
@@ -6366,7 +6414,7 @@
           sessionStorage.setItem('histofy_pin_ok', '1');
           document.getElementById('hostPinLockOverlay')?.classList.add('hidden');
         } else if (errEl) {
-          errEl.innerText = 'गलत PIN — दोबारा प्रयास करें';
+          errEl.innerText = 'Incorrect PIN';
         }
       } catch (e) {}
     }
@@ -6380,7 +6428,7 @@
       if (!videoId || !apiKey) {
         if (statusEl) {
           statusEl.className = 'text-[10.5px] text-amber-400 min-h-[16px]';
-          statusEl.innerText = 'कृपया YouTube Live Video ID (या लिंक) और Data API v3 Key दोनों भरें।';
+          statusEl.innerText = 'Please enter both YouTube Live Video ID and API v3 Key.';
         }
         return;
       }
@@ -6392,7 +6440,7 @@
       if (btn) btn.disabled = true;
       if (statusEl) {
         statusEl.className = 'text-[10.5px] text-sky-400 min-h-[16px]';
-        statusEl.innerText = 'YouTube Live Chat से जुड़ रहे हैं...';
+        statusEl.innerText = 'Connecting to YouTube Live Chat...';
       }
 
       try {
@@ -6405,19 +6453,19 @@
         if (resp.ok && data.ok) {
           if (statusEl) {
             statusEl.className = 'text-[10.5px] text-emerald-400 font-bold min-h-[16px]';
-            statusEl.innerText = '✅ जुड़ाव सफल! लाइव कमेंट्स और Super Chat अब सीधे Chat टैब में आएँगे।';
+            statusEl.innerText = '✅ Connected! Live chat & Super Chats active.';
           }
           setTimeout(() => closeModal('ytSyncModal'), 1000);
         } else {
           if (statusEl) {
             statusEl.className = 'text-[10.5px] text-red-400 min-h-[16px]';
-            statusEl.innerText = '❌ ' + (data.error || 'YouTube से जुड़ने में समस्या आई।');
+            statusEl.innerText = 'Error: ' + (data.error || 'Failed to connect to YouTube.');
           }
         }
       } catch (err) {
         if (statusEl) {
           statusEl.className = 'text-[10.5px] text-red-400 min-h-[16px]';
-          statusEl.innerText = '❌ सर्वर से संपर्क नहीं हो पाया: ' + err.message;
+          statusEl.innerText = 'Server error: ' + err.message;
         }
       } finally {
         if (btn) btn.disabled = false;
