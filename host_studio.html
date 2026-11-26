@@ -2146,9 +2146,40 @@
       });
     }
 
+    function getActiveSlideAspectRatio() {
+      const hsv = document.querySelector('#stageVideoZone video[data-host-screen="1"]');
+      if (app.hostScreenStream && hsv && hsv.videoWidth > 0 && hsv.videoHeight > 0) return hsv.videoWidth / hsv.videoHeight;
+      const mv = document.getElementById('hostStageMediaVid');
+      if (app.hostMediaVideoUrl && mv && mv.videoWidth > 0 && mv.videoHeight > 0) return mv.videoWidth / mv.videoHeight;
+      const gsv = document.querySelector('#stageVideoZone video[data-guest-screen="1"]');
+      if (app.guestSharedScreen && gsv && gsv.videoWidth > 0 && gsv.videoHeight > 0) return gsv.videoWidth / gsv.videoHeight;
+      const s = app.slides[app.slideIdx] || app.slides[0];
+      if (s && s.imgUrl) {
+        const im = document.querySelector('#stageVideoZone .ppt-slide-fit img');
+        if (im && im.naturalWidth > 0 && im.naturalHeight > 0) return im.naturalWidth / im.naturalHeight;
+      }
+      return 16 / 9;
+    }
+
     function recalcPptSideTiles() {
       const zone = document.getElementById('stageVideoZone');
       if (!zone) return;
+      const slot = zone.querySelector('.ppt-slide-slot');
+      const fit = zone.querySelector('.ppt-slide-fit');
+      if (slot && fit) {
+        const sr = slot.getBoundingClientRect();
+        const sw = Math.max(40, Math.floor(sr.width));
+        const sh = Math.max(30, Math.floor(sr.height));
+        const natRatio = getActiveSlideAspectRatio();
+        let fw = Math.floor(Math.min(sw, sh * natRatio));
+        let fh = Math.round(fw / natRatio);
+        if (fh > sh) {
+          fh = sh;
+          fw = Math.floor(fh * natRatio);
+        }
+        fit.style.width = Math.max(40, fw) + 'px';
+        fit.style.height = Math.max(30, fh) + 'px';
+      }
       const col = zone.querySelector('.ppt-side-col');
       if (!col) return;
       const cells = col.querySelectorAll('.ppt-side-cell');
@@ -2311,7 +2342,7 @@
         const s = app.slides[app.slideIdx] || app.slides[0];
         const isDense = others.length >= 3;
         const twoCol = others.length > 4;
-        const slideColHTML = `<div style="flex: 0 0 ${app.pptSplit}%;" class="h-full min-w-0 flex items-center justify-center">${buildSlideFrameHTML(s)}</div>`;
+        const slideColHTML = `<div style="flex: 0 0 ${app.pptSplit}%;" class="ppt-slide-slot h-full min-w-0 flex items-center justify-center overflow-hidden"><div class="ppt-slide-fit overflow-hidden rounded-md">${buildSlideFrameHTML(s)}</div></div>`;
         const resizerHTML = `<div class="ppt-resizer-line" onpointerdown="startPptResize(event)"></div>`;
         const callersColHTML = `
           <div class="ppt-side-col flex-1 h-full min-w-0 ${twoCol ? 'grid grid-cols-2 auto-rows-fr' : 'flex flex-col justify-center'} gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
@@ -2356,14 +2387,14 @@
 
     function buildSlideFrameHTML(s) {
       if (app.hostScreenStream && app.hostScreenStream.getVideoTracks().length) {
-        return `<div class="w-full h-full bg-black rounded-md border border-sky-500/60 overflow-hidden flex items-center justify-center relative">
-          <video data-host-screen="1" autoplay playsinline muted class="w-full h-full object-contain"></video>
+        return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
+          <video data-host-screen="1" autoplay playsinline muted onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
           <span class="absolute top-2 left-2 bg-sky-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">HOST SCREEN SHARE</span>
         </div>`;
       }
       if (app.hostMediaVideoUrl) {
-        return `<div class="w-full h-full bg-black rounded-md border border-purple-500/60 overflow-hidden flex items-center justify-center relative">
-          <video id="hostStageMediaVid" src="${app.hostMediaVideoUrl}" autoplay loop playsinline class="w-full h-full object-contain"></video>
+        return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
+          <video id="hostStageMediaVid" src="${app.hostMediaVideoUrl}" autoplay loop playsinline onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
           <span class="absolute top-2 left-2 bg-purple-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">VIDEO CLIP</span>
         </div>`;
       }
@@ -2380,13 +2411,13 @@
         `;
       }
       if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
-        return `<div class="w-full h-full bg-black rounded-md border border-emerald-600/60 overflow-hidden flex items-center justify-center relative">
-          <video data-guest-screen="1" autoplay playsinline muted class="w-full h-full object-contain"></video>
+        return `<div class="w-full h-full overflow-hidden flex items-center justify-center relative">
+          <video data-guest-screen="1" autoplay playsinline muted onloadedmetadata="recalcPptSideTiles()" class="w-full h-full object-cover"></video>
           <span class="absolute top-2 left-2 bg-emerald-600/90 text-white text-[9px] font-bold px-2 py-0.5 rounded">GUEST SCREEN SHARE</span>
         </div>`;
       }
       if (s && s.imgUrl) {
-        return `<div class="w-full h-full bg-black rounded-md border border-zinc-700 overflow-hidden flex items-center justify-center"><img src="${s.imgUrl}" class="w-full h-full object-contain" /></div>`;
+        return `<div class="w-full h-full overflow-hidden flex items-center justify-center"><img src="${s.imgUrl}" onload="recalcPptSideTiles()" class="w-full h-full object-cover block" /></div>`;
       }
       return `
         <div class="w-full h-full bg-gradient-to-br from-[#0e172a] via-[#0b101d] to-[#060911] rounded-md border border-zinc-700/80 p-4 flex flex-col justify-between overflow-hidden">
@@ -4810,17 +4841,26 @@
       ctx.restore();
     }
 
-    function drawSlideBoxOnCanvas(ctx, x, y, w, h) {
-      ctx.save();
-      drawRoundedRectPath(ctx, x, y, w, h, 10);
-      ctx.fillStyle = '#050811';
-      ctx.fill();
-      ctx.clip();
+    function fitSlideRectInBox(x, y, w, h, natRatio) {
+      const r = natRatio > 0 ? natRatio : (16 / 9);
+      let fw = Math.min(w, h * r);
+      let fh = fw / r;
+      if (fh > h) {
+        fh = h;
+        fw = fh * r;
+      }
+      return { fx: x + (w - fw) / 2, fy: y + (h - fh) / 2, fw, fh };
+    }
 
+    function drawSlideBoxOnCanvas(ctx, x, y, w, h) {
       if (app.hostScreenStream && app.hostScreenStream.getVideoTracks().length) {
         const hsv = getCanvasVideoForStream('host_screen', app.hostScreenStream);
-        if (hsv) {
-          drawMediaContain(ctx, hsv, x, y, w, h);
+        if (hsv && hsv.videoWidth > 0) {
+          const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, hsv.videoWidth / hsv.videoHeight);
+          ctx.save();
+          drawRoundedRectPath(ctx, fx, fy, fw, fh, 8);
+          ctx.clip();
+          ctx.drawImage(hsv, fx, fy, fw, fh);
           ctx.restore();
           return;
         }
@@ -4828,39 +4868,51 @@
 
       const mediaVid = document.getElementById('hostStageMediaVid');
       if (app.hostMediaVideoUrl && mediaVid && mediaVid.readyState >= 2 && mediaVid.videoWidth > 0) {
-        drawMediaContain(ctx, mediaVid, x, y, w, h);
+        const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, mediaVid.videoWidth / mediaVid.videoHeight);
+        ctx.save();
+        drawRoundedRectPath(ctx, fx, fy, fw, fh, 8);
+        ctx.clip();
+        ctx.drawImage(mediaVid, fx, fy, fw, fh);
         ctx.restore();
         return;
       }
 
       if (app.introCountdown && app.introCountdown.active) {
-        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, 16 / 9);
+        ctx.save();
+        drawRoundedRectPath(ctx, fx, fy, fw, fh, 10);
+        ctx.clip();
+        const g = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
         g.addColorStop(0, '#0f172a');
         g.addColorStop(0.5, '#1e1b4b');
         g.addColorStop(1, '#020617');
         ctx.fillStyle = g;
-        ctx.fillRect(x, y, w, h);
+        ctx.fillRect(fx, fy, fw, fh);
         const mm = String(Math.floor(app.introCountdown.remaining / 60)).padStart(2, '0');
         const ss = String(app.introCountdown.remaining % 60).padStart(2, '0');
         ctx.fillStyle = '#c084fc';
         ctx.font = '900 15px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('BROADCAST STARTING SOON', x + w / 2, y + h * 0.34);
+        ctx.fillText('BROADCAST STARTING SOON', fx + fw / 2, fy + fh * 0.34);
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 72px monospace';
-        ctx.fillText(`${mm}:${ss}`, x + w / 2, y + h * 0.52);
+        ctx.fillText(`${mm}:${ss}`, fx + fw / 2, fy + fh * 0.52);
         ctx.fillStyle = '#34d399';
         ctx.font = getCanvasFontStr('--stage-font', 600, 20);
-        ctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', x + w / 2, y + h * 0.7, w - 60);
+        ctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', fx + fw / 2, fy + fh * 0.7, fw - 60);
         ctx.restore();
         return;
       }
 
       if (app.guestSharedScreen && app.guestSharedScreen.getVideoTracks().length) {
         const sv = getCanvasVideoForStream('guest_screen', app.guestSharedScreen);
-        if (sv) {
-          drawMediaContain(ctx, sv, x, y, w, h);
+        if (sv && sv.videoWidth > 0) {
+          const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, sv.videoWidth / sv.videoHeight);
+          ctx.save();
+          drawRoundedRectPath(ctx, fx, fy, fw, fh, 8);
+          ctx.clip();
+          ctx.drawImage(sv, fx, fy, fw, fh);
           ctx.restore();
           return;
         }
@@ -4869,55 +4921,63 @@
       const s = app.slides[app.slideIdx] || app.slides[0];
       if (s && s.imgUrl) {
         const img = getCachedSlideImage(s.imgUrl);
-        if (img) {
-          drawMediaContain(ctx, img, x, y, w, h);
+        if (img && img.naturalWidth > 0) {
+          const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, img.naturalWidth / img.naturalHeight);
+          ctx.save();
+          drawRoundedRectPath(ctx, fx, fy, fw, fh, 8);
+          ctx.clip();
+          ctx.drawImage(img, fx, fy, fw, fh);
           ctx.restore();
           return;
         }
       }
 
-      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      const { fx, fy, fw, fh } = fitSlideRectInBox(x, y, w, h, 16 / 9);
+      ctx.save();
+      drawRoundedRectPath(ctx, fx, fy, fw, fh, 10);
+      ctx.clip();
+      const grad = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
       grad.addColorStop(0, '#0e172a');
       grad.addColorStop(0.55, '#0b101d');
       grad.addColorStop(1, '#060911');
       ctx.fillStyle = grad;
-      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(fx, fy, fw, fh);
 
       if (s) {
         ctx.fillStyle = '#60a5fa';
         ctx.font = '700 14px monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(s.tag || 'PRESENTATION', x + 28, y + 24, w - 56);
+        ctx.fillText(s.tag || 'PRESENTATION', fx + 28, fy + 24, fw - 56);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = getCanvasFontStr('--stage-font', 700, 32);
-        const titleLines = wrapCanvasLines(ctx, s.title || '', w - 56, 3);
-        let cy = y + h * 0.32;
+        const titleLines = wrapCanvasLines(ctx, s.title || '', fw - 56, 3);
+        let cy = fy + fh * 0.32;
         titleLines.forEach(line => {
-          ctx.fillText(line, x + 28, cy);
+          ctx.fillText(line, fx + 28, cy);
           cy += 40;
         });
 
         ctx.fillStyle = '#34d399';
         ctx.font = getCanvasFontStr('--stage-font', 500, 20);
         const subText = s.sub || (Array.isArray(s.points) ? s.points.join(' • ') : '');
-        const subLines = wrapCanvasLines(ctx, subText, w - 56, 3);
+        const subLines = wrapCanvasLines(ctx, subText, fw - 56, 3);
         subLines.forEach(line => {
-          ctx.fillText(line, x + 28, cy + 6);
+          ctx.fillText(line, fx + 28, cy + 6);
           cy += 28;
         });
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = getCanvasFontStr('--stage-font', 500, 13);
-        ctx.fillText('TheHistoFy Presentation Deck', x + 28, y + h - 32);
+        ctx.fillText('TheHistoFy Presentation Deck', fx + 28, fy + fh - 32);
         ctx.textAlign = 'right';
-        ctx.fillText(`${app.slideIdx + 1} / ${app.slides.length}`, x + w - 28, y + h - 32);
+        ctx.fillText(`${app.slideIdx + 1} / ${app.slides.length}`, fx + fw - 28, fy + fh - 32);
       }
       ctx.restore();
 
       ctx.save();
-      drawRoundedRectPath(ctx, x, y, w, h, 10);
+      drawRoundedRectPath(ctx, fx, fy, fw, fh, 10);
       ctx.strokeStyle = 'rgba(148,163,184,0.3)';
       ctx.lineWidth = 2;
       ctx.stroke();
