@@ -113,7 +113,17 @@
           <input id="guestRoleInput" type="text" value="" placeholder="e.g. Guest, Historian, Panelist" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
         </div>
         <div>
-          <label for="guestEmailInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Email</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="guestEmailInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Email</label>
+            <span id="googleVerifiedBadge" class="hidden text-[10px] font-bold text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-shield-check"></i> Google Verified</span>
+          </div>
+          <div id="googleSignInSection" class="hidden mb-2 p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-700 space-y-2">
+            <div class="text-[11px] font-semibold text-zinc-300 flex items-center justify-between gap-2">
+              <span><i class="fa-brands fa-google text-sky-400 mr-1.5"></i>Verify Real Gmail</span>
+              <span id="lblGoogleReqTag" class="hidden text-[9.5px] px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-amber-300 font-bold">Required</span>
+            </div>
+            <div id="googleSignInBtnWrap" class="flex justify-center"></div>
+          </div>
           <input id="guestEmailInput" type="email" value="" oninput="checkEmailGpsGateUI()" placeholder="Enter your email" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
         </div>
       </div>
@@ -538,6 +548,10 @@
       guestName: '',
       guestRole: '',
       guestEmail: '',
+      googleVerified: false,
+      googleVerifiedToken: '',
+      googleAvatar: '',
+      requireGoogleAuth: false,
       guestIp: 'Detecting...',
       guestWanIp: '',
       guestIsp: 'WebRTC Direct',
@@ -725,7 +739,14 @@
           try { localStorage.setItem('histofy_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
         }
         if (typeof msg.requireAllGps === 'boolean') state.requireAllGps = msg.requireAllGps;
+        if (typeof msg.requireGoogleAuth === 'boolean') {
+          state.requireGoogleAuth = msg.requireGoogleAuth;
+          const reqTag = document.getElementById('lblGoogleReqTag');
+          if (reqTag) reqTag.classList.toggle('hidden', !state.requireGoogleAuth);
+        }
         checkEmailGpsGateUI();
+      } else if (msg.type === 'guest:rejected') {
+        showToast(msg.reason || 'Entry rejected by Host');
       } else if (msg.type === 'host:hello') {
         state.hostConnected = true;
         if (msg.hostName) state.hostName = msg.hostName;
@@ -983,6 +1004,9 @@
           name: state.guestName,
           role: state.guestRole,
           email: state.guestEmail,
+          googleVerified: Boolean(state.googleVerified),
+          googleVerifiedToken: state.googleVerifiedToken || '',
+          avatar: state.googleAvatar || '',
           ip: state.guestIp,
           isp: state.guestIsp,
           city: state.guestCity,
@@ -1051,6 +1075,72 @@
       return String(name || 'GS').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GS';
     }
 
+    async function initGuestGoogleSignIn() {
+      try {
+        const base = state.serverUrl ? state.serverUrl.replace(/\/+$/, '') : '';
+        const r = await fetch(`${base}/api/auth/guest-google-config`);
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.enabled || !d.clientId) return;
+        const sec = document.getElementById('googleSignInSection');
+        if (sec) sec.classList.remove('hidden');
+
+        const renderBtn = () => {
+          if (!window.google || !window.google.accounts || !window.google.accounts.id) return;
+          window.google.accounts.id.initialize({
+            client_id: d.clientId,
+            callback: async resp => {
+              try {
+                const vr = await fetch(`${base}/api/auth/google-verify`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ credential: resp.credential })
+                });
+                const vd = await vr.json().catch(() => ({}));
+                if (!vr.ok || !vd.ok) {
+                  showToast(vd.error || 'Google verification failed');
+                  return;
+                }
+                state.googleVerified = true;
+                state.googleVerifiedToken = vd.verifiedToken || '';
+                state.googleAvatar = vd.picture || '';
+                const emailEl = document.getElementById('guestEmailInput');
+                if (emailEl) {
+                  emailEl.value = vd.email;
+                  emailEl.readOnly = true;
+                  emailEl.classList.add('opacity-80', 'border-emerald-500/60');
+                }
+                const nameEl = document.getElementById('guestNameInput');
+                if (nameEl && !nameEl.value.trim() && vd.name) nameEl.value = vd.name;
+                document.getElementById('googleVerifiedBadge')?.classList.remove('hidden');
+                if (sec) sec.classList.add('hidden');
+                checkEmailGpsGateUI();
+                showToast('Gmail verified: ' + vd.email);
+              } catch (err) {
+                showToast('Google verify error');
+              }
+            }
+          });
+          const wrap = document.getElementById('googleSignInBtnWrap');
+          if (wrap) {
+            wrap.innerHTML = '';
+            window.google.accounts.id.renderButton(wrap, { theme: 'filled_black', size: 'medium', text: 'continue_with', width: 260 });
+          }
+        };
+
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          renderBtn();
+        } else {
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.defer = true;
+          s.onload = renderBtn;
+          document.head.appendChild(s);
+        }
+      } catch (e) {}
+    }
+    initGuestGoogleSignIn();
+
     function completeGoogleAuth() {
       const nameVal = document.getElementById('guestNameInput').value.trim();
       const roleVal = document.getElementById('guestRoleInput').value.trim();
@@ -1058,6 +1148,10 @@
 
       if (!nameVal) {
         showToast('Please enter your display name');
+        return;
+      }
+      if (state.requireGoogleAuth && !state.googleVerified) {
+        showToast('Please verify your real Gmail with Google Sign-In');
         return;
       }
       if (isGpsRequiredForEmail(emailVal) && !state.gpsVerified) {

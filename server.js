@@ -218,15 +218,153 @@ function stopFfmpegRoom(rid) {
   proc.once('close', () => clearTimeout(killTimer));
 }
 
+const VAULT_DIR = path.join(__dirname, 'assets');
+const VAULT_KEY_PATH = path.join(VAULT_DIR, '.vault.key');
+const VAULT_ENC_PATH = path.join(VAULT_DIR, 'oauth_vault.enc');
+const pendingOauthStates = new Map();
+const preparedOauthTargets = new Map();
+
+function ensureVaultDir() {
+  try {
+    if (!fs.existsSync(VAULT_DIR)) fs.mkdirSync(VAULT_DIR, { recursive: true });
+  } catch (e) {}
+}
+
+function getOrCreateVaultKey() {
+  ensureVaultDir();
+  try {
+    if (fs.existsSync(VAULT_KEY_PATH)) {
+      const hex = fs.readFileSync(VAULT_KEY_PATH, 'utf8').trim();
+      if (/^[0-9a-f]{64}$/i.test(hex)) return Buffer.from(hex, 'hex');
+    }
+  } catch (e) {}
+  const key = crypto.randomBytes(32);
+  try {
+    fs.writeFileSync(VAULT_KEY_PATH, key.toString('hex'), { mode: 0o600 });
+  } catch (e) {}
+  return key;
+}
+
+function readEncryptedVault() {
+  const defaults = {
+    googleClientId: GOOGLE_CLIENT_ID || '',
+    googleClientSecret: '',
+    youtubeChannels: []
+  };
+  try {
+    if (!fs.existsSync(VAULT_ENC_PATH)) return defaults;
+    const payload = JSON.parse(fs.readFileSync(VAULT_ENC_PATH, 'utf8'));
+    if (!payload || !payload.iv || !payload.tag || !payload.data) return defaults;
+    const key = getOrCreateVaultKey();
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(payload.iv, 'hex'));
+    decipher.setAuthTag(Buffer.from(payload.tag, 'hex'));
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(payload.data, 'hex')),
+      decipher.final()
+    ]).toString('utf8');
+    const parsed = JSON.parse(plain);
+    return Object.assign(defaults, parsed, {
+      youtubeChannels: Array.isArray(parsed.youtubeChannels) ? parsed.youtubeChannels : []
+    });
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function writeEncryptedVault(vaultObj) {
+  ensureVaultDir();
+  const key = getOrCreateVaultKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([
+    cipher.update(JSON.stringify(vaultObj), 'utf8'),
+    cipher.final()
+  ]);
+  const tag = cipher.getAuthTag();
+  const payload = {
+    v: 1,
+    alg: 'aes-256-gcm',
+    iv: iv.toString('hex'),
+    tag: tag.toString('hex'),
+    data: encrypted.toString('hex'),
+    updatedAt: new Date().toISOString()
+  };
+  fs.writeFileSync(VAULT_ENC_PATH, JSON.stringify(payload), { mode: 0o600 });
+}
+
+function signVerifiedGoogleToken(email, name, sub) {
+  const key = getOrCreateVaultKey();
+  const exp = Date.now() + 12 * 3600 * 1000;
+  const body = Buffer.from(JSON.stringify({ email, name, sub, exp }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', key).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyGoogleProofToken(token, expectedEmail) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 2) return null;
+    const [body, sig] = parts;
+    const key = getOrCreateVaultKey();
+    const expectedSig = crypto.createHmac('sha256', key).update(body).digest('base64url');
+    if (sig !== expectedSig) return null;
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!parsed || !parsed.email || Date.now() > Number(parsed.exp || 0)) return null;
+    if (expectedEmail && String(parsed.email).toLowerCase() !== String(expectedEmail).trim().toLowerCase()) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function refreshYouTubeChannelToken(channelId) {
+  const vault = readEncryptedVault();
+  const ch = vault.youtubeChannels.find(c => c.channelId === channelId);
+  if (!ch) throw new Error('YouTube channel not found in encrypted vault');
+  if (ch.accessToken && ch.expiresAt && Date.now() < Number(ch.expiresAt) - 60000) {
+    return ch.accessToken;
+  }
+  if (!ch.refreshToken) {
+    if (ch.accessToken) return ch.accessToken;
+    throw new Error('Refresh token missing — please reconnect this YouTube channel');
+  }
+  if (!vault.googleClientId || !vault.googleClientSecret) {
+    throw new Error('Google OAuth Client ID & Secret not configured');
+  }
+  const fetchFn = await getFetchInstance();
+  const body = new URLSearchParams({
+    client_id: vault.googleClientId,
+    client_secret: vault.googleClientSecret,
+    refresh_token: ch.refreshToken,
+    grant_type: 'refresh_token'
+  });
+  const r = await fetchFn('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || !data.access_token) {
+    throw new Error(data.error_description || data.error || 'Failed to refresh YouTube token');
+  }
+  ch.accessToken = data.access_token;
+  ch.expiresAt = Date.now() + (Number(data.expires_in || 3600) * 1000);
+  writeEncryptedVault(vault);
+  return ch.accessToken;
+}
+
 function getOrCreateRoom(roomId) {
   if (!rooms.has(roomId)) {
     rooms.set(roomId, {
       hostSocketId: null,
       flaggedGpsEmails: [],
       requireAllGps: false,
+      requireGoogleAuth: false,
       guests: new Map(),
       liveChatId: null,
       nextPageToken: null,
+      youtubeAccessToken: '',
+      youtubeChannelId: '',
       poll: {
         visible: false,
         question: 'Is Rakhigarhi the largest Harappan site?',
@@ -1148,6 +1286,321 @@ app.post('/api/security/verify-pin', (req, res) => {
   res.json({ ok: true, valid: false });
 });
 
+app.get('/api/oauth/status', requireHostAuth, (req, res) => {
+  const vault = readEncryptedVault();
+  res.json({
+    ok: true,
+    vaultEncrypted: true,
+    hasGoogleClient: Boolean(vault.googleClientId && vault.googleClientSecret),
+    googleClientId: vault.googleClientId || '',
+    youtubeChannels: (vault.youtubeChannels || []).map(ch => ({
+      channelId: ch.channelId,
+      title: ch.title || 'YouTube Channel',
+      handle: ch.handle || '',
+      thumbnail: ch.thumbnail || '',
+      enabled: ch.enabled !== false,
+      connectedAt: ch.connectedAt || ''
+    }))
+  });
+});
+
+app.post('/api/oauth/config', requireHostAuth, (req, res) => {
+  const { googleClientId, googleClientSecret } = req.body || {};
+  const cid = String(googleClientId || '').trim();
+  const csec = String(googleClientSecret || '').trim();
+  if (!cid) return res.status(400).json({ ok: false, error: 'Google OAuth Client ID is required' });
+  const vault = readEncryptedVault();
+  vault.googleClientId = cid;
+  if (csec) vault.googleClientSecret = csec;
+  if (!vault.googleClientSecret) {
+    return res.status(400).json({ ok: false, error: 'Google OAuth Client Secret is required' });
+  }
+  writeEncryptedVault(vault);
+  res.json({ ok: true, hasGoogleClient: true, vaultEncrypted: true });
+});
+
+app.get('/api/oauth/youtube/start', (req, res) => {
+  const pin = readHostPin();
+  if (pin) {
+    const qTok = String(req.query.token || '').trim();
+    const ok = isTokenValidForReq(req) || (qTok && validHostTokens.has(qTok));
+    if (!ok) return res.status(401).send('Host authentication required');
+  }
+  const vault = readEncryptedVault();
+  if (!vault.googleClientId || !vault.googleClientSecret) {
+    return res.status(400).send('Please save Google OAuth Client ID and Client Secret in Studio first.');
+  }
+  const state = crypto.randomBytes(24).toString('hex');
+  const redirectUri = `${req.protocol}://${req.get('host')}/api/oauth/youtube/callback`;
+  pendingOauthStates.set(state, { redirectUri, createdAt: Date.now() });
+  // Prune expired OAuth states
+  for (const [k, v] of pendingOauthStates.entries()) {
+    if (Date.now() - v.createdAt > 10 * 60 * 1000) pendingOauthStates.delete(k);
+  }
+  const params = new URLSearchParams({
+    client_id: vault.googleClientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl',
+    access_type: 'offline',
+    prompt: 'consent select_account',
+    state
+  });
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+app.get('/api/oauth/youtube/callback', async (req, res) => {
+  const { code, state, error } = req.query || {};
+  const renderResultPage = (ok, msg, chTitle = '') => `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YouTube Auth</title></head><body style="background:#0a0d16;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;"><div style="padding:24px;border:1px solid #27272a;border-radius:12px;max-width:400px;background:#111827;"><h2>${ok ? '✅ YouTube Connected!' : '❌ Auth Failed'}</h2><p style="font-size:13px;color:#a1a1aa;">${String(msg || '').replace(/[<>&"]/g, '')}</p><script>try{if(window.opener){window.opener.postMessage({type:'histofy:yt-oauth-done',ok:${ok},channelTitle:${JSON.stringify(chTitle)},error:${JSON.stringify(ok ? '' : msg)}},window.location.origin);}}catch(e){} setTimeout(function(){window.close();},1200);</script></div></body></html>`;
+
+  if (error) return res.send(renderResultPage(false, String(error)));
+  const stateRec = state && pendingOauthStates.get(String(state));
+  if (!stateRec) return res.status(400).send(renderResultPage(false, 'Invalid or expired OAuth state'));
+  pendingOauthStates.delete(String(state));
+  if (!code) return res.status(400).send(renderResultPage(false, 'Authorization code missing'));
+
+  try {
+    const vault = readEncryptedVault();
+    const fetchFn = await getFetchInstance();
+    const tokenResp = await fetchFn('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: vault.googleClientId,
+        client_secret: vault.googleClientSecret,
+        redirect_uri: stateRec.redirectUri,
+        grant_type: 'authorization_code'
+      }).toString()
+    });
+    const tokenData = await tokenResp.json().catch(() => ({}));
+    if (!tokenResp.ok || !tokenData.access_token) {
+      return res.status(400).send(renderResultPage(false, tokenData.error_description || tokenData.error || 'Token exchange failed'));
+    }
+
+    const chResp = await fetchFn('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` }
+    });
+    const chData = await chResp.json().catch(() => ({}));
+    const item = chData.items && chData.items[0];
+    if (!item || !item.id) {
+      return res.status(400).send(renderResultPage(false, 'No YouTube channel found on this Google account'));
+    }
+
+    const snippet = item.snippet || {};
+    const existingIdx = vault.youtubeChannels.findIndex(c => c.channelId === item.id);
+    const chRecord = {
+      channelId: item.id,
+      title: snippet.title || 'YouTube Channel',
+      handle: snippet.customUrl || '',
+      thumbnail: (snippet.thumbnails && snippet.thumbnails.default && snippet.thumbnails.default.url) || '',
+      accessToken: tokenData.access_token,
+      refreshToken: tokenData.refresh_token || (existingIdx >= 0 ? vault.youtubeChannels[existingIdx].refreshToken : ''),
+      expiresAt: Date.now() + (Number(tokenData.expires_in || 3600) * 1000),
+      enabled: existingIdx >= 0 ? vault.youtubeChannels[existingIdx].enabled !== false : true,
+      connectedAt: new Date().toISOString()
+    };
+    if (existingIdx >= 0) vault.youtubeChannels[existingIdx] = chRecord;
+    else vault.youtubeChannels.push(chRecord);
+    writeEncryptedVault(vault);
+    return res.send(renderResultPage(true, `Connected: ${chRecord.title}`, chRecord.title));
+  } catch (e) {
+    return res.status(500).send(renderResultPage(false, e.message || 'OAuth callback error'));
+  }
+});
+
+app.post('/api/oauth/youtube/toggle', requireHostAuth, (req, res) => {
+  const { channelId, enabled } = req.body || {};
+  const vault = readEncryptedVault();
+  const ch = vault.youtubeChannels.find(c => c.channelId === channelId);
+  if (!ch) return res.status(404).json({ ok: false, error: 'Channel not found' });
+  ch.enabled = Boolean(enabled);
+  writeEncryptedVault(vault);
+  res.json({ ok: true });
+});
+
+app.delete('/api/oauth/youtube/channel/:channelId', requireHostAuth, (req, res) => {
+  const cid = String(req.params.channelId || '');
+  const vault = readEncryptedVault();
+  vault.youtubeChannels = vault.youtubeChannels.filter(c => c.channelId !== cid);
+  preparedOauthTargets.delete(cid);
+  writeEncryptedVault(vault);
+  res.json({ ok: true });
+});
+
+app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) => {
+  const { roomId, title, privacyStatus, channelIds } = req.body || {};
+  const rid = roomId || 'room-histofy-01';
+  const vault = readEncryptedVault();
+  const chosen = (vault.youtubeChannels || []).filter(c =>
+    Array.isArray(channelIds) && channelIds.length ? channelIds.includes(c.channelId) : c.enabled !== false
+  );
+  if (!chosen.length) {
+    return res.status(400).json({ ok: false, error: 'No enabled YouTube OAuth channels selected' });
+  }
+
+  const fetchFn = await getFetchInstance();
+  const prepared = [];
+  let chatConnectedChannel = '';
+
+  for (const ch of chosen) {
+    try {
+      const accessToken = await refreshYouTubeChannelToken(ch.channelId);
+      const authHeaders = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+
+      // 1. Reuse existing active or upcoming broadcast if available
+      let broadcast = null;
+      for (const st of ['active', 'upcoming']) {
+        const bListResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&broadcastStatus=${st}&maxResults=5`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const bList = await bListResp.json().catch(() => ({}));
+        if (bListResp.ok && Array.isArray(bList.items) && bList.items.length) {
+          broadcast = bList.items[0];
+          break;
+        }
+      }
+
+      // 2. Otherwise create a fresh Live Broadcast
+      if (!broadcast) {
+        const startTime = new Date(Date.now() + 5000).toISOString();
+        const createB = await fetchFn('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status', {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            snippet: {
+              title: String(title || 'TheHistoFy Studio Pro Live').slice(0, 100),
+              scheduledStartTime: startTime
+            },
+            status: {
+              privacyStatus: ['public', 'unlisted', 'private'].includes(privacyStatus) ? privacyStatus : 'unlisted',
+              selfDeclaredMadeForKids: false
+            },
+            contentDetails: {
+              enableAutoStart: true,
+              enableAutoStop: true,
+              enableDvr: true
+            }
+          })
+        });
+        const bData = await createB.json().catch(() => ({}));
+        if (!createB.ok || !bData.id) {
+          throw new Error((bData.error && bData.error.message) || 'Failed to create YouTube broadcast');
+        }
+        broadcast = bData;
+      }
+
+      // 3. Get bound stream or create one + bind
+      let boundStreamId = broadcast.contentDetails && broadcast.contentDetails.boundStreamId;
+      let streamObj = null;
+      if (boundStreamId) {
+        const sResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveStreams?part=cdn,status&id=${encodeURIComponent(boundStreamId)}`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const sData = await sResp.json().catch(() => ({}));
+        streamObj = sData.items && sData.items[0];
+      }
+      if (!streamObj) {
+        const createS = await fetchFn('https://www.googleapis.com/youtube/v3/liveStreams?part=snippet,cdn', {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            snippet: { title: `TheHistoFy Stream (${ch.title})` },
+            cdn: { frameRate: '30fps', ingestionType: 'rtmp', resolution: '1080p' }
+          })
+        });
+        const sData = await createS.json().catch(() => ({}));
+        if (!createS.ok || !sData.id) {
+          throw new Error((sData.error && sData.error.message) || 'Failed to create YouTube RTMP stream');
+        }
+        streamObj = sData;
+        const bindResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts/bind?id=${encodeURIComponent(broadcast.id)}&part=id,contentDetails&streamId=${encodeURIComponent(streamObj.id)}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!bindResp.ok) {
+          const bd = await bindResp.json().catch(() => ({}));
+          throw new Error((bd.error && bd.error.message) || 'Failed to bind YouTube stream');
+        }
+      }
+
+      const ing = streamObj.cdn && streamObj.cdn.ingestionInfo;
+      if (!ing || !ing.ingestionAddress || !ing.streamName) {
+        throw new Error('RTMP ingestion info unavailable for this channel');
+      }
+      const rtmpUrl = `${ing.ingestionAddress.replace(/\/$/, '')}/${ing.streamName}`;
+      preparedOauthTargets.set(ch.channelId, {
+        rtmpUrl,
+        broadcastId: broadcast.id,
+        liveChatId: (broadcast.snippet && broadcast.snippet.liveChatId) || '',
+        updatedAt: Date.now()
+      });
+
+      // Auto-connect Live Chat & Super Chat poller to the first prepared channel
+      const liveChatId = broadcast.snippet && broadcast.snippet.liveChatId;
+      if (!chatConnectedChannel && liveChatId) {
+        const room = getOrCreateRoom(rid);
+        room.liveChatId = liveChatId;
+        room.youtubeChannelId = ch.channelId;
+        room.youtubeAccessToken = accessToken;
+        room.nextPageToken = null;
+        startYtChatPoller(rid);
+        chatConnectedChannel = ch.title;
+      }
+
+      prepared.push({
+        channelId: ch.channelId,
+        title: ch.title,
+        broadcastId: broadcast.id,
+        chatConnected: Boolean(liveChatId)
+      });
+    } catch (err) {
+      return res.status(400).json({ ok: false, error: `${ch.title}: ${err.message}` });
+    }
+  }
+
+  res.json({ ok: true, prepared, chatConnectedChannel });
+});
+
+app.get('/api/auth/guest-google-config', (req, res) => {
+  const vault = readEncryptedVault();
+  res.json({
+    ok: true,
+    enabled: Boolean(vault.googleClientId),
+    clientId: vault.googleClientId || ''
+  });
+});
+
+app.post('/api/auth/google-verify', async (req, res) => {
+  try {
+    const credential = String((req.body && req.body.credential) || '').trim();
+    if (!credential) return res.status(400).json({ ok: false, error: 'Google credential is required' });
+    const vault = readEncryptedVault();
+    if (!vault.googleClientId) {
+      return res.status(400).json({ ok: false, error: 'Google Sign-In is not configured by Host yet' });
+    }
+    const fetchFn = await getFetchInstance();
+    const r = await fetchFn(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+    const info = await r.json().catch(() => ({}));
+    if (!r.ok || !info.email) {
+      return res.status(401).json({ ok: false, error: info.error_description || 'Invalid Google token' });
+    }
+    if (info.aud !== vault.googleClientId) {
+      return res.status(401).json({ ok: false, error: 'Google token audience mismatch' });
+    }
+    if (String(info.email_verified) !== 'true') {
+      return res.status(401).json({ ok: false, error: 'Google account email is not verified' });
+    }
+    const email = String(info.email).trim().toLowerCase();
+    const name = String(info.name || email.split('@')[0]).trim();
+    const picture = String(info.picture || '').trim();
+    const verifiedToken = signVerifiedGoogleToken(email, name, info.sub || '');
+    res.json({ ok: true, email, name, picture, verifiedToken });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message || 'Google verification failed' });
+  }
+});
+
 app.get('/host', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'host_studio.html'));
@@ -1349,17 +1802,27 @@ function startYtChatPoller(roomId) {
   if (activeYoutubeChatPollers.has(roomId)) return;
   const timer = setInterval(async () => {
     const room = rooms.get(roomId);
-    if (!room || !room.liveChatId || !room.youtubeApiKey) {
+    if (!room || !room.liveChatId || (!room.youtubeApiKey && !room.youtubeAccessToken && !room.youtubeChannelId)) {
       clearInterval(timer);
       activeYoutubeChatPollers.delete(roomId);
       return;
     }
     try {
-      let url = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(room.liveChatId)}&part=snippet,authorDetails&key=${encodeURIComponent(room.youtubeApiKey)}`;
+      let url = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(room.liveChatId)}&part=snippet,authorDetails`;
+      const fetchOpts = {};
+      if (room.youtubeChannelId || room.youtubeAccessToken) {
+        let tok = room.youtubeAccessToken;
+        if (room.youtubeChannelId) {
+          try { tok = await refreshYouTubeChannelToken(room.youtubeChannelId); room.youtubeAccessToken = tok; } catch (e) {}
+        }
+        fetchOpts.headers = { Authorization: `Bearer ${tok}` };
+      } else {
+        url += `&key=${encodeURIComponent(room.youtubeApiKey)}`;
+      }
       if (room.nextPageToken) url += `&pageToken=${encodeURIComponent(room.nextPageToken)}`;
-      
+
       const fetchFn = await getFetchInstance();
-      const r = await fetchFn(url);
+      const r = await fetchFn(url, fetchOpts);
       if (!r.ok) {
         io.to(roomId).emit('studio:signal', { type: 'yt:error', from: 'server', roomId, error: `YouTube API HTTP ${r.status}` });
         return;
@@ -1437,9 +1900,18 @@ io.on('connection', socket => {
     }
 
     // Build FFmpeg tee output string: [f=flv:onfail=ignore]rtmp1|[f=flv:onfail=ignore]rtmp2|...
-    const cleanTargets = targets.filter(t => t && t.url && String(t.url).trim());
-    const teeOutputs = cleanTargets
-      .map(t => `[f=flv:onfail=ignore]${String(t.url).trim()}`)
+    const resolvedUrls = [];
+    for (const t of targets) {
+      if (!t) continue;
+      if (t.type === 'yt_oauth' && t.channelId) {
+        const prep = preparedOauthTargets.get(String(t.channelId));
+        if (prep && prep.rtmpUrl) resolvedUrls.push(prep.rtmpUrl);
+      } else if (t.url && String(t.url).trim()) {
+        resolvedUrls.push(String(t.url).trim());
+      }
+    }
+    const teeOutputs = resolvedUrls
+      .map(u => `[f=flv:onfail=ignore]${u}`)
       .join('|');
 
     if (!teeOutputs) {
@@ -1492,7 +1964,7 @@ io.on('connection', socket => {
       }
 
       socket.emit('stream:started', {
-        targetsCount: cleanTargets.length,
+        targetsCount: resolvedUrls.length,
         encoder: useEncoder,
         resolution: `${streamWidth}x${streamHeight}`,
         fps: streamFps
@@ -1700,13 +2172,14 @@ io.on('connection', socket => {
     socket.join(rid);
     const room = getOrCreateRoom(rid);
     socket.emit('guest:joined', { roomId: rid, guestId, clientIp });
-    if (room.flaggedGpsEmails.length || room.requireAllGps) {
+    if (room.flaggedGpsEmails.length || room.requireAllGps || room.requireGoogleAuth) {
       socket.emit('studio:signal', {
         type: 'host:gps-flags',
         from: 'host',
         roomId: rid,
         emails: room.flaggedGpsEmails,
-        requireAllGps: Boolean(room.requireAllGps)
+        requireAllGps: Boolean(room.requireAllGps),
+        requireGoogleAuth: Boolean(room.requireGoogleAuth)
       });
     }
     if (room.hostSocketId) {
@@ -1725,26 +2198,45 @@ io.on('connection', socket => {
       if (typeof data.requireAllGps === 'boolean') {
         room.requireAllGps = data.requireAllGps;
       }
+      if (typeof data.requireGoogleAuth === 'boolean') {
+        room.requireGoogleAuth = data.requireGoogleAuth;
+      }
     } else if (data.type === 'guest:ping-flags') {
-      if (room.flaggedGpsEmails.length || room.requireAllGps) {
+      if (room.flaggedGpsEmails.length || room.requireAllGps || room.requireGoogleAuth) {
         socket.emit('studio:signal', {
           type: 'host:gps-flags',
           from: 'host',
           roomId: data.roomId,
           emails: room.flaggedGpsEmails,
-          requireAllGps: Boolean(room.requireAllGps)
+          requireAllGps: Boolean(room.requireAllGps),
+          requireGoogleAuth: Boolean(room.requireGoogleAuth)
         });
       }
       if (room.hostSocketId) {
         socket.emit('studio:signal', { type: 'host:hello', from: 'host', roomId: data.roomId });
       }
     } else if (data.type === 'guest:join' && data.guest && data.guest.id) {
+      const g = data.guest;
+      const proof = verifyGoogleProofToken(g.googleVerifiedToken, g.email);
+      g.googleVerified = Boolean(proof);
+      if (proof) {
+        g.email = proof.email;
+      }
+      delete g.googleVerifiedToken;
+      if (room.requireGoogleAuth && !g.googleVerified) {
+        socket.emit('studio:signal', {
+          type: 'guest:rejected',
+          from: 'server',
+          roomId: data.roomId,
+          reason: 'Verified Google Sign-In is required by the Host to join this studio.'
+        });
+        return;
+      }
       const geo = await lookupIpGeo(clientIp);
-      const visitKey = String(data.guest.email || geo.wanIp || geo.ip || data.guest.id).toLowerCase();
+      const visitKey = String(g.email || geo.wanIp || geo.ip || g.id).toLowerCase();
       const visits = (callerVisitCounter.get(visitKey) || 0) + 1;
       callerVisitCounter.set(visitKey, visits);
 
-      const g = data.guest;
       const sockHeaders = (socket.handshake && socket.handshake.headers) || {};
       const hist = recordCallerIdentityHistory({
         uid: g.telemetry && g.telemetry.guestUid,

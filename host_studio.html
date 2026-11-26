@@ -842,43 +842,29 @@
                 <i class="fa-brands fa-youtube text-[10px]"></i><span>Sync YT</span>
               </button>
             </div>
-            <!-- Premium Auto SC Control Card -->
-          <div class="rounded-xl border border-amber-500/40 bg-gradient-to-br from-amber-950/60 via-orange-950/40 to-rose-950/50 shadow-lg shadow-amber-900/20 px-3 py-2 space-y-2">
-            <div class="flex items-center justify-between gap-1">
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input id="chkAutoSc" type="checkbox" onchange="toggleAutoScMode(this.checked)" class="accent-amber-500 w-3.5 h-3.5" />
-                <span class="text-[10px] font-black text-amber-300 tracking-wide uppercase"><i class="fa-solid fa-crown text-yellow-300 mr-1 text-[8.5px]"></i>Auto SC Queue</span>
-              </label>
-              <div class="flex items-center gap-1.5">
-                <span id="txtAutoScStatus" class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-black/40 border border-amber-700/40 text-amber-400">Manual Ready</span>
-                <button onclick="clearOverlay()" class="text-[8.5px] text-sky-400 hover:text-sky-200 font-bold px-1 shrink-0" title="Hide current overlay">✕</button>
-              </div>
+            <!-- Ultra-Slim Single-Line Auto SC Bar -->
+          <div class="rounded-lg border border-amber-500/35 bg-gradient-to-r from-amber-950/50 via-orange-950/30 to-rose-950/40 px-2 py-1 flex items-center justify-between gap-1 text-[9px]">
+            <label class="flex items-center gap-1 cursor-pointer shrink-0">
+              <input id="chkAutoSc" type="checkbox" onchange="toggleAutoScMode(this.checked)" class="accent-amber-500 w-3 h-3" />
+              <span class="font-black text-amber-300 uppercase tracking-wide"><i class="fa-solid fa-crown text-yellow-300 mr-0.5 text-[8px]"></i>Auto SC</span>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              <select id="selAutoScDur" onchange="updateAutoScConfig()" title="Show duration" class="bg-black/50 border border-amber-600/40 rounded px-1 py-0.5 text-[8.5px] font-bold text-amber-100 outline-none">
+                <option value="8">8s</option>
+                <option value="12" selected>12s</option>
+                <option value="15">15s</option>
+                <option value="20">20s</option>
+                <option value="30">30s</option>
+              </select>
+              <select id="selAutoScGap" onchange="updateAutoScConfig()" title="Gap between Super Chats" class="bg-black/50 border border-amber-600/40 rounded px-1 py-0.5 text-[8.5px] font-bold text-amber-100 outline-none">
+                <option value="3">3s gap</option>
+                <option value="5" selected>5s gap</option>
+                <option value="10">10s gap</option>
+                <option value="20">20s gap</option>
+              </select>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
-              <label class="flex flex-col gap-0.5">
-                <span class="text-[8px] font-bold text-amber-400/80 uppercase tracking-wider"><i class="fa-solid fa-eye mr-0.5"></i>Show</span>
-                <select id="selAutoScDur" onchange="updateAutoScConfig()" class="bg-black/50 border border-amber-600/40 rounded-md px-1.5 py-1 text-[9px] font-bold text-amber-100 outline-none focus:border-amber-400">
-                  <option value="8">8s</option>
-                  <option value="12" selected>12s</option>
-                  <option value="15">15s</option>
-                  <option value="20">20s</option>
-                  <option value="30">30s</option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-0.5">
-                <span class="text-[8px] font-bold text-amber-400/80 uppercase tracking-wider"><i class="fa-solid fa-pause mr-0.5"></i>Gap</span>
-                <select id="selAutoScGap" onchange="updateAutoScConfig()" class="bg-black/50 border border-amber-600/40 rounded-md px-1.5 py-1 text-[9px] font-bold text-amber-100 outline-none focus:border-amber-400">
-                  <option value="3">3s</option>
-                  <option value="5" selected>5s</option>
-                  <option value="10">10s</option>
-                  <option value="20">20s</option>
-                </select>
-              </label>
-              <div class="flex flex-col gap-0.5">
-                <span class="text-[8px] font-bold text-amber-400/80 uppercase tracking-wider"><i class="fa-solid fa-volume-high mr-0.5"></i>Voice</span>
-                <button id="btnAutoScVoice" type="button" onclick="toggleQuickScVoice()" class="bg-black/50 border border-amber-600/40 rounded-md px-1 py-1 text-[9px] font-bold text-zinc-300 hover:border-amber-400 hover:text-amber-200 transition" title="Toggle Auto Super Chat Voice Reader">🔇 Off</button>
-              </div>
-            </div>
+            <span id="txtAutoScStatus" class="text-[8px] font-mono text-amber-300/90 truncate">Manual</span>
+            <button onclick="clearOverlay()" class="text-[9px] text-sky-400 hover:text-white font-bold px-0.5 shrink-0" title="Hide overlay">✕</button>
           </div>
             <div id="chatList" class="flex-1 overflow-y-auto space-y-1.5 min-h-0 pr-0.5"></div>
             <form onsubmit="postChat(event)" class="flex gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]">
@@ -1367,6 +1353,10 @@
               <span class="font-semibold text-amber-300"><i class="fa-solid fa-location-dot mr-1"></i>Require GPS Address for Callers</span>
               <input id="chkRequireAllGps" type="checkbox" onchange="toggleRequireAllGps(this.checked)" class="accent-amber-500" />
             </label>
+            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[9.5px] cursor-pointer">
+              <span class="font-semibold text-emerald-300"><i class="fa-brands fa-google mr-1"></i>Require Verified Gmail (No Fake Email)</span>
+              <input id="chkRequireGoogleAuth" type="checkbox" onchange="toggleRequireGoogleAuth(this.checked)" class="accent-emerald-500" />
+            </label>
             <div id="guestsInspectorList" class="space-y-2"></div>
           </div>
 
@@ -1422,28 +1412,64 @@
     </div>
   </div>
 
-  <!-- Multi-Destination Modal -->
+  <!-- Multi-Destination & 1-Click OAuth Modal -->
   <div id="destModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('destModal')">
-    <div class="modal-box space-y-3">
+    <div class="modal-box space-y-2.5 max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> Multi-Destination RTMP</span>
-        <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white">✕</button>
+        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> 1-Click OAuth &amp; Multi-RTMP</span>
+        <div class="flex items-center gap-2">
+          <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/50 text-emerald-300 font-bold"><i class="fa-solid fa-lock mr-1"></i>AES-256 Encrypted Vault</span>
+          <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white">✕</button>
+        </div>
       </div>
-      <div id="destHintBanner" class="text-[10.5px] text-zinc-400 bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
-        Stream keys stay 100% private in local browser storage.
+      <div id="destHintBanner" class="text-[10px] text-zinc-400 bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
+        All OAuth tokens &amp; credentials are encrypted locally on your PC (AES-256-GCM). Nothing is sent to third-party servers.
       </div>
+
+      <!-- 1-Click YouTube Multi-Channel OAuth Section -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-red-500/35 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube 1-Click Channels</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="document.getElementById('oauthSetupBox').classList.toggle('hidden')" class="px-2 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-zinc-300 hover:text-white">⚙ App Keys</button>
+            <button type="button" onclick="connectYoutubeOAuthChannel()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-extrabold shadow">+ Connect Channel</button>
+          </div>
+        </div>
+        <div id="oauthSetupBox" class="hidden p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1.5">
+          <div class="text-[9.5px] text-zinc-400">One-time Google Cloud OAuth Client setup (also enables Caller Real-Gmail Verification):</div>
+          <input id="inpGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px] font-mono outline-none" />
+          <input id="inpGoogleClientSecret" type="password" placeholder="Google OAuth Client Secret (Encrypted in local vault)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px] font-mono outline-none" />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[9px] text-zinc-500 truncate">Redirect URI: <code id="lblOauthRedirectUri" class="text-sky-400"></code></span>
+            <button type="button" onclick="saveGoogleOauthConfig()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0">Save Encrypted</button>
+          </div>
+        </div>
+        <div id="ytOauthChannelsList" class="space-y-1.5">
+          <div class="text-[10px] text-zinc-500">No YouTube channels connected yet. Click "+ Connect Channel" to link 1, 2, or 3+ channels.</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+          <input id="inpYtLiveTitle" type="text" value="TheHistoFy Studio Pro Live" placeholder="Stream Title" class="col-span-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px] outline-none" />
+          <select id="selYtPrivacy" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[10px] outline-none">
+            <option value="unlisted">Unlisted</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Manual RTMP Fallback / Additional Destinations -->
       <div class="space-y-2 text-xs">
-        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube Live</span><input id="chkDestYt" type="checkbox" checked onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestYt" type="password" oninput="saveDestinationsToStorage()" placeholder="YouTube Stream Key or rtmp:// URL (Stored 100% locally)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
+          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-red-300"><i class="fa-brands fa-youtube mr-1"></i>YouTube Manual Stream Key (Optional)</span><input id="chkDestYt" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestYt" type="password" oninput="saveDestinationsToStorage()" placeholder="Optional manual Stream Key or rtmp:// URL" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]" />
         </div>
-        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestFb" type="password" oninput="saveDestinationsToStorage()" placeholder="Facebook Stream Key or rtmps:// URL..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
+          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live (RTMP Key)</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestFb" type="password" oninput="saveDestinationsToStorage()" placeholder="Facebook Stream Key or rtmps:// URL..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]" />
         </div>
-        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestX" type="password" oninput="saveDestinationsToStorage()" placeholder="Full RTMP URL + Stream Key (rtmp://...)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
+          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestX" type="password" oninput="saveDestinationsToStorage()" placeholder="Full RTMP URL + Stream Key (rtmp://...)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]" />
         </div>
       </div>
       <div class="flex justify-end"><button onclick="saveDestinationsToStorage(); closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Done</button></div>
@@ -1729,23 +1755,6 @@
             </div>
           </div>
 
-          <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-amber-300"><i class="fa-solid fa-crown mr-1"></i>Super Chat AI Voice Reader (Optional)</span>
-              <button type="button" onclick="testSuperChatVoice()" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold">🔊 Test Voice</button>
-            </div>
-            <select id="selTtsProvider" onchange="updateTtsSettingsUi()" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1.5 text-[11px] outline-none">
-              <option value="off">Off (Visual Cards Only)</option>
-              <option value="browser">Built-in Browser Voice (Hindi + English • Free, Zero Key)</option>
-              <option value="openai">OpenAI Cloud AI Voice (Optional API Key)</option>
-              <option value="elevenlabs">ElevenLabs Cloud AI Voice (Optional API Key)</option>
-            </select>
-            <div id="ttsCloudKeyWrap" class="hidden space-y-1.5">
-              <input id="inpTtsApiKey" type="password" oninput="app.ttsApiKey=this.value.trim(); saveStudioPrefs();" placeholder="Optional OpenAI / ElevenLabs API Key" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
-              <div class="text-[9.5px] text-zinc-400">OpenAI Key: platform.openai.com/api-keys • ElevenLabs: elevenlabs.io. Leave empty to use Free Built-in Voice!</div>
-            </div>
-            <p class="text-[9.5px] text-zinc-400">0 MB overhead: Auto-detects Hindi &amp; English Super Chats when Auto SC Slot is ON.</p>
-          </div>
         </div>
 
         <!-- TAB 3: STAGE & BROADCAST VISIBILITY -->
@@ -2643,6 +2652,47 @@
     });
 
     // ==================== HIGHLIGHT DOCK (ZERO-STRETCH SMART PUSH-UP) ====================
+    const scAvatarCache = new Map();
+    function getCachedScAvatarImg(url) {
+      if (!url) return null;
+      if (scAvatarCache.has(url)) {
+        const im = scAvatarCache.get(url);
+        return (im && im.complete && im.naturalWidth > 0) ? im : null;
+      }
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => { if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame(); };
+      im.src = url;
+      scAvatarCache.set(url, im);
+      return null;
+    }
+
+    const SC_VARIANTS = [
+      { name: 'blue',    c1: '#0c2340', c2: '#0369a1', c3: '#0e7490', border: '#38bdf8', accent: '#7dd3fc', badgeBg: 'rgba(56,189,248,0.22)',  amtBg: '#38bdf8', amtText: '#000', textAccent: '#bae6fd' },
+      { name: 'emerald', c1: '#052e16', c2: '#047857', c3: '#0f766e', border: '#34d399', accent: '#6ee7b7', badgeBg: 'rgba(52,211,153,0.22)',  amtBg: '#34d399', amtText: '#000', textAccent: '#a7f3d0' },
+      { name: 'amber',   c1: '#2b1404', c2: '#92400e', c3: '#b45309', border: '#fbbf24', accent: '#fde047', badgeBg: 'rgba(251,191,36,0.22)',  amtBg: '#fbbf24', amtText: '#000', textAccent: '#fde68a' },
+      { name: 'orange',  c1: '#431407', c2: '#c2410c', c3: '#9a3412', border: '#fb923c', accent: '#fdba74', badgeBg: 'rgba(251,146,60,0.22)',  amtBg: '#fb923c', amtText: '#000', textAccent: '#fed7aa' },
+      { name: 'magenta', c1: '#4a044e', c2: '#a21caf', c3: '#9d174d', border: '#e879f9', accent: '#f0abfc', badgeBg: 'rgba(232,121,249,0.22)', amtBg: '#e879f9', amtText: '#000', textAccent: '#f5d0fe' },
+      { name: 'crimson', c1: '#450a0a', c2: '#b91c1c', c3: '#881337', border: '#f87171', accent: '#fca5a5', badgeBg: 'rgba(248,113,113,0.25)', amtBg: '#f87171', amtText: '#000', textAccent: '#fecaca' }
+    ];
+
+    function getScColorVariant(c) {
+      const amtNum = parseFloat(String((c && c.amount) || '').replace(/[^0-9.]/g, '')) || 0;
+      let tier = 0;
+      if (amtNum >= 2000) tier = 5;
+      else if (amtNum >= 1000) tier = 4;
+      else if (amtNum >= 500) tier = 3;
+      else if (amtNum >= 200) tier = 2;
+      else if (amtNum >= 100) tier = 1;
+      else tier = 0;
+      // Offset slightly by message id hash so even same-tier Super Chats look distinct
+      const idStr = String((c && c.id) || '');
+      let h = 0;
+      for (let i = 0; i < idStr.length; i++) h = ((h << 5) - h + idStr.charCodeAt(i)) | 0;
+      const idx = (tier + Math.abs(h) % 2) % SC_VARIANTS.length;
+      return SC_VARIANTS[idx];
+    }
+
     function renderHighlightDock() {
       const dock = document.getElementById('stageHighlightDock');
       if (!dock) return;
@@ -2662,18 +2712,22 @@
         const c = app.chat.find(x => x.id === app.activeOverlay.id);
         if (c) {
           if (c.isSc) {
+            const v = getScColorVariant(c);
+            const avHTML = c.avatar
+              ? `<img src="${escHtmlAttr(c.avatar)}" alt="" class="w-7 h-7 shrink-0 rounded-full object-cover border-2 shadow" style="border-color:${v.accent};" />`
+              : `<div class="w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-black shadow" style="background:${v.amtBg}; color:${v.amtText}; border-color:${v.accent};">${escHtmlAttr(c.author.slice(0,2).toUpperCase())}</div>`;
             dock.innerHTML = `
-              <div class="sc-flash-card w-full px-4 py-3 flex flex-col gap-2">
-                <div class="flex items-center gap-3 relative z-10">
-                  <div class="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-orange-600 border-2 border-amber-200 flex items-center justify-center text-xs font-black text-black shadow-lg">${escHtmlAttr(c.author.slice(0,2).toUpperCase())}</div>
+              <div class="sc-flash-card w-full px-3 py-1.5 flex flex-col gap-1" style="background:linear-gradient(125deg, ${v.c1} 0%, ${v.c2} 50%, ${v.c3} 100%); border-color:${v.border}; border-left:5px solid ${v.accent};">
+                <div class="flex items-center gap-2 relative z-10">
+                  ${avHTML}
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded bg-amber-300/20 border border-amber-300/50 text-amber-200 text-[8.5px] font-black tracking-wider uppercase"><i class="fa-solid fa-crown mr-1 text-yellow-300"></i>SUPER CHAT</span>
-                    <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-yellow-300 to-amber-500 text-black text-[10px] font-black shadow">${escHtmlAttr(c.amount || '★')}</span>
-                    <span class="text-[12px] font-extrabold text-amber-200">${escHtmlAttr(c.author)}</span>
+                    <span class="px-1.5 py-0.2 rounded text-[8px] font-black tracking-wider uppercase border" style="background:${v.badgeBg}; border-color:${v.border}; color:${v.textAccent};"><i class="fa-solid fa-crown mr-1"></i>SUPER CHAT</span>
+                    <span class="px-2 py-0.2 rounded-full text-[9.5px] font-black shadow" style="background:${v.amtBg}; color:${v.amtText};">${escHtmlAttr(c.amount || '★')}</span>
+                    <span class="text-[11px] font-extrabold" style="color:${v.textAccent};">${escHtmlAttr(c.author)}</span>
                   </div>
-                  <button onclick="clearOverlay()" class="relative z-10 ml-auto text-amber-200 hover:text-white text-xs px-1.5 py-0.5 rounded bg-black/30 shrink-0">✕</button>
+                  <button onclick="clearOverlay()" class="relative z-10 ml-auto text-white/80 hover:text-white text-[10px] px-1.5 py-0.5 rounded bg-black/30 shrink-0">✕</button>
                 </div>
-                <div class="relative z-10 text-[13px] font-bold text-white leading-snug break-words drop-shadow whitespace-pre-wrap">${escHtmlAttr(c.text)}</div>
+                <div class="relative z-10 text-[12px] font-bold text-white leading-snug break-words drop-shadow whitespace-pre-wrap pl-9">${escHtmlAttr(c.text)}</div>
               </div>
             `;
           } else if (app.activeOverlay.isPrivateExpose) {
@@ -2820,7 +2874,7 @@
             <div class="flex items-center gap-2 min-w-0">
               <div class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[10px] font-black text-white" style="background:${g.color};">${escHtmlAttr(g.initials)}</div>
               <div class="min-w-0">
-                <div class="text-xs font-extrabold truncate">${escHtmlAttr(g.name)} ${tel.aliasChanged ? '<span class="text-[8.5px] px-1 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/50 ml-1">Alias</span>' : ''}</div>
+                <div class="text-xs font-extrabold truncate">${escHtmlAttr(g.name)} ${g.googleVerified ? '<span class="text-[8px] px-1 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/50 ml-1" title="Google Verified Gmail">✓ Gmail</span>' : ''}${tel.aliasChanged ? '<span class="text-[8.5px] px-1 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/50 ml-1">Alias</span>' : ''}</div>
                 <div class="text-[9.5px] text-zinc-400 truncate">${escHtmlAttr(g.city || 'India')}${pinVal ? ' • PIN ' + escHtmlAttr(pinVal) : ''} • ${escHtmlAttr(g.isp || 'Direct')}</div>
               </div>
             </div>
@@ -3194,7 +3248,12 @@
     function toggleRequireAllGps(checked) {
       app.requireAllGps = Boolean(checked);
       try { localStorage.setItem('histofy_require_all_gps', app.requireAllGps ? '1' : '0'); } catch (e) {}
-      sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps });
+      sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps, requireGoogleAuth: app.requireGoogleAuth });
+    }
+    function toggleRequireGoogleAuth(checked) {
+      app.requireGoogleAuth = Boolean(checked);
+      try { localStorage.setItem('histofy_require_google_auth', app.requireGoogleAuth ? '1' : '0'); } catch (e) {}
+      sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps, requireGoogleAuth: app.requireGoogleAuth });
     }
 
     function toggleGuestGpsGate(id, checked) {
@@ -3336,6 +3395,7 @@
     }
 
     async function speakSuperChatMessage(c) {
+      return;
       if (!c || app.ttsProvider === 'off') return;
       const rawLine = `${c.author || ''} ${c.text || ''}`;
       const isHindi = /[\u0900-\u097F]/.test(rawLine);
@@ -4942,75 +5002,83 @@
         const c = app.chat.find(x => x.id === app.activeOverlay.id);
         if (!c) return 0;
         if (c.isSc) {
+          const v = getScColorVariant(c);
           const boxW = W - 48;
           const x = W - 24 - boxW;
           ctx.save();
-          ctx.font = getCanvasFontStr('--hl-font', 700, 18);
-          const scLines = wrapCanvasLines(ctx, c.text || '', boxW - 104, 6);
-          const lineH = 24;
-          const boxH = Math.max(88, 56 + scLines.length * lineH);
+          ctx.font = getCanvasFontStr('--hl-font', 700, 17);
+          const scLines = wrapCanvasLines(ctx, c.text || '', boxW - 104, 5);
+          const lineH = 22;
+          const boxH = Math.max(70, 44 + scLines.length * lineH);
           const y = yTop - boxH;
 
-          drawRoundedRectPath(ctx, x, y, boxW, boxH, 12);
+          drawRoundedRectPath(ctx, x, y, boxW, boxH, 10);
           const scGrad = ctx.createLinearGradient(x, y, x + boxW, y + boxH);
-          scGrad.addColorStop(0, '#2b1404');
-          scGrad.addColorStop(0.45, '#7c2d12');
-          scGrad.addColorStop(1, '#831843');
+          scGrad.addColorStop(0, v.c1);
+          scGrad.addColorStop(0.5, v.c2);
+          scGrad.addColorStop(1, v.c3);
           ctx.fillStyle = scGrad;
           ctx.fill();
-          ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(x, y + 6, 6, boxH - 12);
-
-          // Gold Coin Avatar
-          ctx.beginPath();
-          ctx.arc(x + 42, y + 34, 20, 0, Math.PI * 2);
-          const avG = ctx.createLinearGradient(x + 22, y + 14, x + 62, y + 54);
-          avG.addColorStop(0, '#fde047');
-          avG.addColorStop(1, '#ea580c');
-          ctx.fillStyle = avG;
-          ctx.fill();
-          ctx.strokeStyle = '#fef08a';
+          ctx.strokeStyle = v.border;
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          ctx.fillStyle = '#000000';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 14);
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText((c.author || 'V').slice(0, 2).toUpperCase(), x + 42, y + 34);
+          ctx.fillStyle = v.accent;
+          ctx.fillRect(x, y + 5, 5, boxH - 10);
+
+          // Author Avatar Image or Monogram Fallback
+          const avImg = getCachedScAvatarImg(c.avatar);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x + 36, y + 26, 16, 0, Math.PI * 2);
+          ctx.clip();
+          if (avImg) {
+            ctx.drawImage(avImg, x + 20, y + 10, 32, 32);
+          } else {
+            ctx.fillStyle = v.amtBg;
+            ctx.fillRect(x + 20, y + 10, 32, 32);
+            ctx.fillStyle = v.amtText;
+            ctx.font = getCanvasFontStr('--hl-font', 700, 12);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((c.author || 'V').slice(0, 2).toUpperCase(), x + 36, y + 26);
+          }
+          ctx.restore();
+          ctx.beginPath();
+          ctx.arc(x + 36, y + 26, 16, 0, Math.PI * 2);
+          ctx.strokeStyle = v.accent;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
 
           // SUPER CHAT pill + Amount pill + Author Name
-          drawRoundedRectPath(ctx, x + 76, y + 14, 96, 20, 4);
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+          drawRoundedRectPath(ctx, x + 64, y + 12, 92, 18, 4);
+          ctx.fillStyle = v.badgeBg;
           ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 10.5);
+          ctx.fillStyle = v.textAccent;
+          ctx.font = getCanvasFontStr('--hl-font', 700, 10);
           ctx.textAlign = 'center';
-          ctx.fillText('★ SUPER CHAT', x + 124, y + 24);
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★ SUPER CHAT', x + 110, y + 21);
 
           const amtText = c.amount || '★';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 12);
-          const amtW = Math.max(52, Math.round(ctx.measureText(amtText).width + 20));
-          drawRoundedRectPath(ctx, x + 178, y + 14, amtW, 20, 10);
-          ctx.fillStyle = '#fbbf24';
+          ctx.font = getCanvasFontStr('--hl-font', 700, 11.5);
+          const amtW = Math.max(48, Math.round(ctx.measureText(amtText).width + 18));
+          drawRoundedRectPath(ctx, x + 162, y + 12, amtW, 18, 9);
+          ctx.fillStyle = v.amtBg;
           ctx.fill();
-          ctx.fillStyle = '#000000';
-          ctx.fillText(amtText, x + 178 + amtW / 2, y + 24);
+          ctx.fillStyle = v.amtText;
+          ctx.fillText(amtText, x + 162 + amtW / 2, y + 21);
 
-          ctx.fillStyle = '#fde68a';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 15);
+          ctx.fillStyle = v.textAccent;
+          ctx.font = getCanvasFontStr('--hl-font', 700, 14);
           ctx.textAlign = 'left';
-          ctx.fillText(c.author || '', x + 188 + amtW, y + 24, boxW - (204 + amtW));
+          ctx.fillText(c.author || '', x + 172 + amtW, y + 21, boxW - (188 + amtW));
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = getCanvasFontStr('--hl-font', 700, 18);
-          scLines.forEach((ln, idx) => ctx.fillText(ln, x + 76, y + 54 + idx * lineH));
+          ctx.font = getCanvasFontStr('--hl-font', 700, 17);
+          scLines.forEach((ln, idx) => ctx.fillText(ln, x + 64, y + 46 + idx * lineH));
           ctx.restore();
-          return boxH + 10;
+          return boxH + 8;
         }
 
         if (app.activeOverlay.isPrivateExpose) {
@@ -5585,6 +5653,119 @@
       return val;
     }
 
+    app.oauthYoutubeChannels = [];
+    app.oauthHasClient = false;
+    app.requireGoogleAuth = false;
+
+    async function loadOauthStatus() {
+      try {
+        const lbl = document.getElementById('lblOauthRedirectUri');
+        if (lbl) lbl.innerText = window.location.origin + '/api/oauth/youtube/callback';
+        const r = await fetch('/api/oauth/status', { headers: getHostAuthHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        app.oauthHasClient = Boolean(d.hasGoogleClient);
+        app.oauthYoutubeChannels = Array.isArray(d.youtubeChannels) ? d.youtubeChannels : [];
+        const cidInp = document.getElementById('inpGoogleClientId');
+        if (cidInp && d.googleClientId && !cidInp.value) cidInp.value = d.googleClientId;
+        renderOauthChannels();
+        syncDestCount();
+      } catch (e) {}
+    }
+
+    function renderOauthChannels() {
+      const box = document.getElementById('ytOauthChannelsList');
+      if (!box) return;
+      if (!app.oauthYoutubeChannels.length) {
+        box.innerHTML = '<div class="text-[10px] text-zinc-500">No YouTube channels connected yet. Click "+ Connect Channel" to link 1, 2, or 3+ channels.</div>';
+        return;
+      }
+      box.innerHTML = app.oauthYoutubeChannels.map(ch => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+          <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+            <input type="checkbox" ${ch.enabled ? 'checked' : ''} onchange="toggleOauthChannel('${escHtmlAttr(ch.channelId)}', this.checked)" class="accent-red-500 shrink-0" />
+            ${ch.thumbnail ? `<img src="${escHtmlAttr(ch.thumbnail)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" />` : '<i class="fa-brands fa-youtube text-red-400 shrink-0"></i>'}
+            <div class="min-w-0">
+              <div class="text-[10.5px] font-bold text-white truncate">${escHtmlAttr(ch.title)}</div>
+              ${ch.handle ? `<div class="text-[8.5px] text-zinc-400 truncate">${escHtmlAttr(ch.handle)}</div>` : ''}
+            </div>
+          </label>
+          <button type="button" onclick="disconnectOauthChannel('${escHtmlAttr(ch.channelId)}')" class="text-zinc-400 hover:text-red-400 text-[10px] px-1 shrink-0" title="Disconnect channel">✕</button>
+        </div>
+      `).join('');
+    }
+
+    async function saveGoogleOauthConfig() {
+      const cid = document.getElementById('inpGoogleClientId')?.value.trim() || '';
+      const csec = document.getElementById('inpGoogleClientSecret')?.value.trim() || '';
+      const hint = document.getElementById('destHintBanner');
+      if (!cid) {
+        if (hint) hint.innerText = 'Please enter Google OAuth Client ID.';
+        return;
+      }
+      try {
+        const r = await fetch('/api/oauth/config', {
+          method: 'POST',
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ googleClientId: cid, googleClientSecret: csec })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          if (hint) hint.innerText = '⚠️ ' + (d.error || 'Could not save OAuth config');
+          return;
+        }
+        document.getElementById('oauthSetupBox')?.classList.add('hidden');
+        if (hint) hint.innerText = '✅ Google OAuth credentials encrypted and saved locally (AES-256-GCM).';
+        await loadOauthStatus();
+      } catch (e) {}
+    }
+
+    function connectYoutubeOAuthChannel() {
+      if (!app.oauthHasClient) {
+        document.getElementById('oauthSetupBox')?.classList.remove('hidden');
+        const hint = document.getElementById('destHintBanner');
+        if (hint) hint.innerText = 'First save your Google OAuth Client ID & Secret below (one-time setup), then click + Connect Channel.';
+        return;
+      }
+      const tok = typeof getHostAuthToken === 'function' ? getHostAuthToken() : '';
+      const url = '/api/oauth/youtube/start' + (tok ? '?token=' + encodeURIComponent(tok) : '');
+      window.open(url, 'histofy_yt_oauth', 'width=520,height=640,noopener=no');
+    }
+
+    async function toggleOauthChannel(channelId, enabled) {
+      try {
+        await fetch('/api/oauth/youtube/toggle', {
+          method: 'POST',
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ channelId, enabled })
+        });
+        const ch = app.oauthYoutubeChannels.find(c => c.channelId === channelId);
+        if (ch) ch.enabled = Boolean(enabled);
+        syncDestCount();
+      } catch (e) {}
+    }
+
+    async function disconnectOauthChannel(channelId) {
+      try {
+        await fetch('/api/oauth/youtube/channel/' + encodeURIComponent(channelId), {
+          method: 'DELETE',
+          headers: getHostAuthHeaders()
+        });
+        await loadOauthStatus();
+      } catch (e) {}
+    }
+
+    window.addEventListener('message', ev => {
+      if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'histofy:yt-oauth-done') return;
+      const hint = document.getElementById('destHintBanner');
+      if (ev.data.ok) {
+        if (hint) hint.innerText = `✅ Connected YouTube Channel: ${ev.data.channelTitle || 'Channel'}`;
+        loadOauthStatus();
+      } else if (hint) {
+        hint.innerText = '⚠️ YouTube Auth failed: ' + (ev.data.error || 'Unknown error');
+      }
+    });
+
     function getEnabledRtmpTargets() {
       const targets = [];
       if (document.getElementById('chkDestYt')?.checked) {
@@ -5607,15 +5788,51 @@
       const healthEl = document.getElementById('txtStreamHealth');
 
       if (!app.isLive) {
-        const targets = getEnabledRtmpTargets();
-        if (!targets.length) {
+        const oauthChannels = (app.oauthYoutubeChannels || []).filter(c => c.enabled);
+        const manualTargets = getEnabledRtmpTargets();
+        if (!oauthChannels.length && !manualTargets.length) {
           const hint = document.getElementById('destHintBanner');
           if (hint) {
             hint.className = 'text-[10.5px] text-amber-300 bg-amber-950/50 px-2.5 py-1.5 rounded-lg border border-amber-600/50';
-            hint.innerText = 'Add at least one Stream Key or RTMP URL before going live.';
+            hint.innerText = 'Connect a YouTube channel (1-Click) or add a Stream Key / RTMP URL before going live.';
           }
           openModal('destModal');
           return;
+        }
+
+        const targets = [...manualTargets];
+        if (oauthChannels.length) {
+          if (healthEl) healthEl.innerText = 'Preparing YouTube 1-Click Broadcasts...';
+          try {
+            const title = document.getElementById('inpYtLiveTitle')?.value.trim() || 'TheHistoFy Studio Pro Live';
+            const privacyStatus = document.getElementById('selYtPrivacy')?.value || 'unlisted';
+            const pr = await fetch('/api/oauth/youtube/prepare-live', {
+              method: 'POST',
+              headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({
+                roomId: app.roomId,
+                title,
+                privacyStatus,
+                channelIds: oauthChannels.map(c => c.channelId)
+              })
+            });
+            const pd = await pr.json().catch(() => ({}));
+            if (!pr.ok || !pd.ok) {
+              if (healthEl) healthEl.innerText = '⚠️ ' + (pd.error || 'YouTube OAuth prepare failed');
+              openModal('destModal');
+              return;
+            }
+            (pd.prepared || []).forEach(p => {
+              targets.push({ type: 'yt_oauth', channelId: p.channelId, name: p.title });
+            });
+            if (pd.chatConnectedChannel) {
+              const st = document.getElementById('ytSyncStatus');
+              if (st) st.innerText = `🟢 Live Chat & Super Chat synced (${pd.chatConnectedChannel})`;
+            }
+          } catch (e) {
+            if (healthEl) healthEl.innerText = '⚠️ YouTube OAuth error';
+            return;
+          }
         }
 
         if (app.hostMic && !app.hostAudioStream) {
@@ -5722,7 +5939,9 @@
     }
 
     function syncDestCount() {
-      const n = ['chkDestYt', 'chkDestFb', 'chkDestX'].filter(id => document.getElementById(id)?.checked).length;
+      const manualN = ['chkDestYt', 'chkDestFb', 'chkDestX'].filter(id => document.getElementById(id)?.checked).length;
+      const oauthN = (app.oauthYoutubeChannels || []).filter(c => c.enabled).length;
+      const n = manualN + oauthN;
       document.getElementById('badgeActiveDestCount').innerText = n;
       const gl = document.getElementById('txtGoLiveCount');
       if (gl) gl.innerText = n;
@@ -5928,6 +6147,10 @@
         app.requireAllGps = reqGps;
         const gChk = document.getElementById('chkRequireAllGps');
         if (gChk) gChk.checked = reqGps;
+        app.requireGoogleAuth = localStorage.getItem('histofy_require_google_auth') === '1';
+        const gaChk = document.getElementById('chkRequireGoogleAuth');
+        if (gaChk) gaChk.checked = app.requireGoogleAuth;
+        loadOauthStatus();
 
         const raw = localStorage.getItem('histofy_hardware_prefs');
         if (!raw) return;
@@ -7710,6 +7933,7 @@
             id: itemId,
             tab: 'live',
             author: c.author || 'Viewer',
+            avatar: c.avatar || '',
             text: c.text || '',
             isSc: Boolean(c.isSc),
             amount: c.scAmount || ''
