@@ -24,24 +24,42 @@
       color: #f4f4f5;
     }
 
-    /* Audio-Reactive Glowing Ring */
-    @keyframes voicePulse {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
-      70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    /* Voice-Synced Audio-Reactive Avatar Glow & 3-Band EQ Bars */
+    .g-flow-1, .g-flow-2 {
+      position: absolute; top: 50%; left: 50%; border-radius: 50%; pointer-events: none; z-index: 1;
+      opacity: 0; transition: transform 65ms ease-out, opacity 90ms ease-out;
     }
-    .speaking-pulse {
-      animation: voicePulse 1.5s infinite ease-out;
+    .g-flow-1 {
+      width: 4.5rem; height: 4.5rem;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.56) 35%, rgba(6, 182, 212, 0.18) 72%, transparent 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.72);
+      transform: translate(-50%, -50%) scale(calc(0.95 + var(--voice-level, 0) * 0.55));
+    }
+    .g-flow-2 {
+      width: 5.5rem; height: 5.5rem;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 20%, rgba(16, 185, 129, 0.14) 62%, transparent 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      transform: translate(-50%, -50%) scale(calc(0.96 + var(--voice-level, 0) * 0.96));
+    }
+    .g-speaking .g-flow-1 { opacity: calc(0.3 + var(--voice-level, 0) * 0.7); }
+    .g-speaking .g-flow-2 { opacity: calc(0.18 + var(--voice-level, 0) * 0.65); }
+    .g-speaking {
       border-color: #10b981 !important;
+      box-shadow: inset 0 0 12px rgba(16, 185, 129, 0.32);
     }
-
-    /* Micro VU Equalizer */
-    @keyframes vuA { 0%, 100% { height: 3px; } 50% { height: 11px; } }
-    @keyframes vuB { 0%, 100% { height: 5px; } 50% { height: 14px; } }
-    @keyframes vuC { 0%, 100% { height: 2px; } 50% { height: 9px; } }
-    .vu-a { animation: vuA 0.4s infinite ease-in-out; }
-    .vu-b { animation: vuB 0.32s infinite ease-in-out 0.08s; }
-    .vu-c { animation: vuC 0.48s infinite ease-in-out 0.16s; }
+    .g-speaking .g-avatar-circle {
+      border-color: #34d399 !important;
+      transform: scale(calc(1 + var(--voice-level, 0) * 0.08));
+      box-shadow: 0 0 calc(8px + var(--voice-level, 0) * 18px) rgba(16, 185, 129, 0.65);
+    }
+    .g-vu-bar {
+      width: 2.5px; border-radius: 999px; background: #475569; height: 2.5px;
+      transition: height 55ms linear, background-color 110ms ease;
+    }
+    .g-speaking .g-vu-bar { background: #10b981; }
+    .g-vu-b1 { height: clamp(2.5px, calc(2.5px + var(--vu1, 0) * 11px), 14px); }
+    .g-vu-b2 { height: clamp(2.5px, calc(2.5px + var(--vu2, 0) * 11px), 14px); }
+    .g-vu-b3 { height: clamp(2.5px, calc(2.5px + var(--vu3, 0) * 11px), 14px); }
 
     /* Breaking News Ticker */
     @keyframes marqueeScroll {
@@ -143,11 +161,11 @@
         
         <!-- Avatar Mode Preview -->
         <div id="greenRoomAvatar" class="flex flex-col items-center justify-center">
-          <div id="grAvatarRing" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 border-4 border-emerald-500 speaking-pulse flex items-center justify-center text-2xl font-black text-white shadow-xl">
+          <div id="grAvatarRing" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 border-4 border-zinc-600 flex items-center justify-center text-2xl font-black text-white shadow-xl transition-all duration-75">
             AS
           </div>
           <span id="grPulseBadge" class="mt-3 text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 px-2.5 py-0.5 rounded-full">
-            VOICE PULSE ON
+            VOICE SYNC READY
           </span>
         </div>
 
@@ -558,6 +576,11 @@
       pendingIce: [],
       audioCtx: null,
       audioAnalyser: null,
+      hostRemoteAnalyser: null,
+      guestVoiceLevel: 0,
+      guestVuBands: [0, 0, 0],
+      hostVoiceLevel: 0,
+      hostVuBands: [0, 0, 0],
       bcChannel: null,
       socket: null,
       hostConnected: false,
@@ -845,6 +868,9 @@
               }
               hostAud.play().catch(() => {});
             }
+            if (ev.track.kind === 'audio' && typeof setupHostRemoteAudioAnalyser === 'function') {
+              setupHostRemoteAudioAnalyser(state.hostRemoteStream);
+            }
             if (state.step === 3) renderStudioStage();
           };
           pc.onicecandidate = ev => {
@@ -1101,45 +1127,120 @@
       }
     }
 
-    // ==================== STEP 2: GREEN ROOM & HARDWARE ====================
+    // ==================== STEP 2 & 3: VOICE-SYNCED AUDIO ANALYSERS ====================
+    function ensureGuestAudioContext() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) state.audioCtx = new AC();
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+      return state.audioCtx;
+    }
+
     function setupLiveAudioAnalyser() {
       if (!state.localStream || !state.localStream.getAudioTracks().length) return;
       try {
-        if (!state.audioCtx) {
-          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (state.audioCtx.state === 'suspended') {
-          state.audioCtx.resume().catch(() => {});
-        }
-        const src = state.audioCtx.createMediaStreamSource(state.localStream);
-        state.audioAnalyser = state.audioCtx.createAnalyser();
-        state.audioAnalyser.fftSize = 128;
+        const ctx = ensureGuestAudioContext();
+        if (!ctx) return;
+        const src = ctx.createMediaStreamSource(state.localStream);
+        state.audioAnalyser = ctx.createAnalyser();
+        state.audioAnalyser.fftSize = 64;
+        state.audioAnalyser.smoothingTimeConstant = 0.42;
         src.connect(state.audioAnalyser);
       } catch (err) {}
+    }
+
+    function setupHostRemoteAudioAnalyser(stream) {
+      if (!stream || !stream.getAudioTracks().length) return;
+      try {
+        const ctx = ensureGuestAudioContext();
+        if (!ctx) return;
+        const src = ctx.createMediaStreamSource(stream);
+        state.hostRemoteAnalyser = ctx.createAnalyser();
+        state.hostRemoteAnalyser.fftSize = 64;
+        state.hostRemoteAnalyser.smoothingTimeConstant = 0.42;
+        src.connect(state.hostRemoteAnalyser);
+      } catch (err) {}
+    }
+
+    function readVoiceSpectrum(analyser, buf, prevLevel, prevBands) {
+      analyser.getByteFrequencyData(buf);
+      const bandAvg = (start, end) => {
+        let sum = 0, cnt = 0;
+        for (let i = start; i <= end && i < buf.length; i++) { sum += buf[i]; cnt++; }
+        return cnt ? (sum / cnt) / 255 : 0;
+      };
+      const raw1 = bandAvg(1, 3);
+      const raw2 = bandAvg(4, 9);
+      const raw3 = bandAvg(10, 18);
+      const weighted = Math.max(0, (raw1 * 0.35 + raw2 * 0.45 + raw3 * 0.2) * 1.65 - 0.035);
+      const targetLvl = Math.min(1, weighted);
+      const level = targetLvl > prevLevel
+        ? (prevLevel * 0.35 + targetLvl * 0.65)
+        : (prevLevel * 0.72 + targetLvl * 0.28);
+      const scaleBand = (raw, prev) => {
+        const tgt = level > 0.04 ? Math.min(1, Math.max(0, raw * 1.9 - 0.04)) : 0;
+        return tgt > prev ? (prev * 0.3 + tgt * 0.7) : (prev * 0.68 + tgt * 0.32);
+      };
+      return {
+        speaking: level > 0.05,
+        level: level < 0.01 ? 0 : level,
+        bands: [scaleBand(raw1, prevBands[0] || 0), scaleBand(raw2, prevBands[1] || 0), scaleBand(raw3, prevBands[2] || 0)]
+      };
+    }
+
+    function applyGuestCardAudioVars(participantKey, active, level, bands) {
+      const card = document.querySelector(`[data-participant="${participantKey}"]`);
+      if (!card) return;
+      card.classList.toggle('g-speaking', Boolean(active));
+      card.style.setProperty('--voice-level', Number(level || 0).toFixed(3));
+      card.style.setProperty('--vu1', Number((bands && bands[0]) || 0).toFixed(3));
+      card.style.setProperty('--vu2', Number((bands && bands[1]) || 0).toFixed(3));
+      card.style.setProperty('--vu3', Number((bands && bands[2]) || 0).toFixed(3));
     }
 
     function startAudioMeterLoop() {
       if (state.meterTimer) clearInterval(state.meterTimer);
       setupLiveAudioAnalyser();
-      const buf = new Uint8Array(64);
+      const buf = new Uint8Array(32);
       state.meterTimer = setInterval(() => {
+        // Guest Mic meter + Step 3 "YOU" card
+        let gSpec = { speaking: false, level: 0, bands: [0, 0, 0] };
+        if (state.isMicOn && state.audioAnalyser) {
+          gSpec = readVoiceSpectrum(state.audioAnalyser, buf, state.guestVoiceLevel || 0, state.guestVuBands || [0, 0, 0]);
+        }
+        state.guestVoiceLevel = gSpec.level;
+        state.guestVuBands = gSpec.bands;
+
         const bar = document.getElementById('grAudioMeterBar');
-        if (!bar) return;
-        if (!state.isMicOn) {
-          bar.style.width = '2%';
-          return;
+        if (bar) {
+          bar.style.width = state.isMicOn ? Math.min(100, Math.max(3, Math.round(gSpec.level * 100))) + '%' : '2%';
         }
-        if (state.audioAnalyser) {
-          state.audioAnalyser.getByteFrequencyData(buf);
-          let sum = 0;
-          for (let i = 0; i < buf.length; i++) sum += buf[i];
-          const avg = sum / buf.length;
-          const pct = Math.min(100, Math.max(8, Math.round((avg / 128) * 100)));
-          bar.style.width = pct + '%';
-        } else {
-          bar.style.width = '12%';
+        const grRing = document.getElementById('grAvatarRing');
+        if (grRing) {
+          if (state.isMicOn && gSpec.level > 0.04) {
+            grRing.style.borderColor = '#10b981';
+            grRing.style.boxShadow = `0 0 ${Math.round(8 + gSpec.level * 22)}px rgba(16,185,129,${Math.min(0.85, 0.3 + gSpec.level * 0.6)})`;
+            grRing.style.transform = `scale(${(1 + gSpec.level * 0.08).toFixed(3)})`;
+          } else {
+            grRing.style.borderColor = '#475569';
+            grRing.style.boxShadow = 'none';
+            grRing.style.transform = 'scale(1)';
+          }
         }
-      }, 160);
+        applyGuestCardAudioVars('guest', gSpec.speaking, gSpec.level, gSpec.bands);
+
+        // Host Audio Stream + Step 3 "HOST" card
+        let hSpec = { speaking: false, level: 0, bands: [0, 0, 0] };
+        if (state.hostMicOn && state.hostRemoteAnalyser) {
+          hSpec = readVoiceSpectrum(state.hostRemoteAnalyser, buf, state.hostVoiceLevel || 0, state.hostVuBands || [0, 0, 0]);
+        }
+        state.hostVoiceLevel = hSpec.level;
+        state.hostVuBands = hSpec.bands;
+        applyGuestCardAudioVars('host', hSpec.speaking, hSpec.level, hSpec.bands);
+      }, 50);
     }
 
     async function ensureLocalMedia(wantVideo) {
@@ -1196,8 +1297,8 @@
         grMicStatus.innerText = state.isMicOn ? 'Active' : 'Muted';
         grMicStatus.className = state.isMicOn ? 'font-mono text-[10px] text-emerald-400' : 'font-mono text-[10px] text-red-400';
       }
-      if (grPulse) grPulse.innerText = state.isMicOn ? 'VOICE PULSE ON' : 'MIC MUTED';
-      if (grRing) grRing.classList.toggle('speaking-pulse', state.isMicOn);
+      if (grPulse) grPulse.innerText = state.isMicOn ? 'VOICE SYNC READY' : 'MIC MUTED';
+      if (grRing) grRing.style.borderColor = state.isMicOn ? '#10b981' : '#ef4444';
       if (ctrlMicIcon) ctrlMicIcon.className = state.isMicOn ? 'fa-solid fa-microphone text-emerald-400 text-sm' : 'fa-solid fa-microphone-slash text-red-500 text-sm';
       if (ctrlMicLabel) ctrlMicLabel.innerText = state.isMicOn ? 'Mute' : 'Unmute';
 
@@ -1311,21 +1412,25 @@
       showToast(state.isOnStage ? 'Previewing ON STAGE view' : 'Previewing BACKSTAGE view');
     }
 
-    function buildParticipantCard(name, role, initials, grad, isHost, isSpeaking, hasVideo, videoAttr) {
+    function buildParticipantCard(name, role, initials, grad, isHost, micOn, hasVideo, videoAttr) {
+      const pKey = isHost ? 'host' : 'guest';
+      const vLvl = Number(isHost ? (state.hostVoiceLevel || 0) : (state.guestVoiceLevel || 0));
+      const bands = (isHost ? state.hostVuBands : state.guestVuBands) || [0, 0, 0];
+      const activeSpeak = Boolean(micOn && vLvl > 0.05);
       return `
-        <div class="relative w-full h-full bg-[#111420] rounded-lg overflow-hidden border ${isSpeaking ? 'border-emerald-500 shadow-[inset_0_0_12px_rgba(16,185,129,0.3)]' : 'border-zinc-800'} flex items-center justify-center">
+        <div data-participant="${pKey}" class="relative w-full h-full bg-[#111420] rounded-lg overflow-hidden border ${activeSpeak ? 'g-speaking' : 'border-zinc-800'} flex items-center justify-center" style="--voice-level:${vLvl.toFixed(3)};--vu1:${Number(bands[0] || 0).toFixed(3)};--vu2:${Number(bands[1] || 0).toFixed(3)};--vu3:${Number(bands[2] || 0).toFixed(3)};">
           ${hasVideo
             ? `<video ${videoAttr} autoplay playsinline ${isHost ? '' : 'muted'} class="w-full h-full object-cover"></video>`
-            : `<div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-black text-white text-base sm:text-xl shadow-lg border-2 ${isSpeaking ? 'border-emerald-400 speaking-pulse' : 'border-white/20'}" style="background:${grad};">${initials}</div>`
+            : `<div class="relative flex items-center justify-center"><span class="g-flow-1"></span><span class="g-flow-2"></span><div class="g-avatar-circle relative z-[2] w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-black text-white text-base sm:text-xl shadow-lg border-2 border-white/20 transition-all duration-75" style="background:${grad};">${initials}</div></div>`
           }
-          <span class="absolute top-1.5 left-1.5 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded ${isHost ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'}">${isHost ? 'HOST' : 'YOU'}</span>
-          <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-2">
+          <span class="absolute top-1.5 left-1.5 z-10 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded ${isHost ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'}">${isHost ? 'HOST' : 'YOU'}</span>
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex items-center justify-between gap-2">
             <div class="bg-black/75 backdrop-blur-md border-l-2 ${isHost ? 'border-blue-500' : 'border-emerald-500'} px-2 py-0.5 rounded-r min-w-0">
               <div class="text-[10px] sm:text-xs font-bold text-white truncate leading-tight">${name}</div>
               <div class="text-[8px] sm:text-[9px] text-zinc-400 truncate leading-tight">${role}</div>
             </div>
-            ${isSpeaking
-              ? `<div class="flex items-end gap-0.5 h-3 shrink-0"><span class="w-0.5 bg-emerald-400 rounded vu-a"></span><span class="w-0.5 bg-emerald-400 rounded vu-b"></span><span class="w-0.5 bg-emerald-400 rounded vu-c"></span></div>`
+            ${micOn
+              ? `<div class="flex items-end gap-0.5 h-3.5 shrink-0"><span class="g-vu-bar g-vu-b1"></span><span class="g-vu-bar g-vu-b2"></span><span class="g-vu-bar g-vu-b3"></span></div>`
               : `<i class="fa-solid fa-microphone-slash text-red-500 text-[10px] shrink-0"></i>`
             }
           </div>
