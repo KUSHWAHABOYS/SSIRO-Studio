@@ -116,6 +116,7 @@
         <i class="fa-solid fa-right-to-bracket text-blue-600 text-base"></i>
         <span>Continue to Studio</span>
       </button>
+      <p class="text-[10px] text-zinc-500 text-center">Network &amp; device details are shared with the Host for moderation.</p>
 
     </div>
   </section>
@@ -182,13 +183,16 @@
         </button>
       </div>
 
-      <!-- Compact Mic & Camera Selector -->
-      <div class="grid grid-cols-2 gap-2 text-[11px]">
+      <!-- Compact Mic, Camera & Speaker Selector -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
         <select id="grMicSelect" onchange="changeGuestHardware('mic', this.value)" class="bg-[#090a0f] border border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-300 outline-none focus:border-blue-500">
           <option value="">Default Mic</option>
         </select>
         <select id="grCamSelect" onchange="changeGuestHardware('cam', this.value)" class="bg-[#090a0f] border border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-300 outline-none focus:border-blue-500">
           <option value="">Default Camera</option>
+        </select>
+        <select id="grSpeakerSelect" onchange="changeGuestHardware('speaker', this.value)" class="bg-[#090a0f] border border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-300 outline-none focus:border-blue-500">
+          <option value="">Default Speaker / Bluetooth</option>
         </select>
       </div>
 
@@ -494,23 +498,48 @@
       }
     }
 
+    function getOrCreateGuestUid() {
+      try {
+        let uid = localStorage.getItem('histofy_guest_uid');
+        if (!uid) {
+          uid = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+          localStorage.setItem('histofy_guest_uid', uid);
+        }
+        return uid;
+      } catch (err) {
+        return 'g_' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
     const state = {
       step: 1,
       guestId: 'live-' + Math.random().toString(36).slice(2, 8),
+      guestUid: getOrCreateGuestUid(),
       roomId: urlParams.get('room') || 'room-histofy-01',
       serverUrl: urlParams.get('server') || (location.protocol.startsWith('http') ? location.origin : ''),
       guestName: '',
       guestRole: '',
       guestEmail: '',
       guestIp: 'Detecting...',
+      guestWanIp: '',
       guestIsp: 'WebRTC Direct',
       guestAsn: '',
+      guestCountry: '',
+      guestRegion: '',
+      guestDistrict: '',
       guestCity: 'India',
       guestPostal: '',
       guestIpTimezone: 'Unknown',
+      guestIsMobileConn: false,
+      deviceModel: '',
+      platformVersion: '',
+      selectedSpeakerId: '',
+      requireAllGps: false,
       gpsVerified: false,
       gpsCoords: '',
       gpsAccuracy: '',
+      gpsPostal: '',
+      gpsAddress: '',
       flaggedGpsEmails: safeReadFlaggedEmails(),
       isOnStage: false,
       isMicOn: true,
@@ -571,18 +600,33 @@
 
     // ==================== TRANSPORT & WEBRTC SIGNALING ====================
     function initGuestTransport() {
-      // Silently fetch server-observed IP/ISP/Geo/Timezone for Host-Only safety inspector
+      // Collect high-entropy device hints when browser provides them
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']).then(h => {
+            if (h && h.model) state.deviceModel = h.model;
+            if (h && h.platformVersion) state.platformVersion = `${h.platform || ''} ${h.platformVersion}`.trim();
+          }).catch(() => {});
+        }
+      } catch (e) {}
+
+      // Fetch server-observed IP/ISP/Geo/PIN/Timezone for Host-Only moderation dossier
       const telemetryEndpoint = (state.serverUrl ? state.serverUrl.replace(/\/+$/, '') : '') + '/api/telemetry/client-info';
       fetch(telemetryEndpoint)
         .then(r => (r.ok ? r.json() : null))
         .then(d => {
           if (d && d.ip) {
-            state.guestIp = d.ip;
+            state.guestIp = d.wanIp || d.ip;
+            state.guestWanIp = d.wanIp || '';
             state.guestIsp = d.isp || 'Direct Broadband';
             state.guestAsn = d.asn || '';
+            state.guestCountry = d.country || '';
+            state.guestRegion = d.region || '';
+            state.guestDistrict = d.district || '';
             state.guestCity = d.city || 'India';
             state.guestPostal = d.postal || '';
             state.guestIpTimezone = d.timezone || 'Unknown';
+            state.guestIsMobileConn = Boolean(d.isMobile);
           }
         })
         .catch(() => { state.guestIp = 'Local P2P'; });
@@ -652,9 +696,12 @@
       if (msg.roomId && msg.roomId !== state.roomId) return;
       if (markGuestSignalSeen(msg._sigId)) return;
 
-      if (msg.type === 'host:gps-flags' && Array.isArray(msg.emails)) {
-        state.flaggedGpsEmails = msg.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
-        try { localStorage.setItem('histofy_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
+      if (msg.type === 'host:gps-flags') {
+        if (Array.isArray(msg.emails)) {
+          state.flaggedGpsEmails = msg.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+          try { localStorage.setItem('histofy_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
+        }
+        if (typeof msg.requireAllGps === 'boolean') state.requireAllGps = msg.requireAllGps;
         checkEmailGpsGateUI();
       } else if (msg.type === 'host:hello') {
         state.hostConnected = true;
@@ -793,6 +840,9 @@
             const hostAud = document.getElementById('hostRemoteAudio');
             if (hostAud && hostAud.srcObject !== state.hostRemoteStream) {
               hostAud.srcObject = state.hostRemoteStream;
+              if (state.selectedSpeakerId && typeof hostAud.setSinkId === 'function') {
+                hostAud.setSinkId(state.selectedSpeakerId).catch(() => {});
+              }
               hostAud.play().catch(() => {});
             }
             if (state.step === 3) renderStudioStage();
@@ -862,21 +912,40 @@
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
       let tz = 'Unknown';
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown'; } catch (err) {}
+      const micTrack = state.localStream && state.localStream.getAudioTracks()[0];
+      const camTrack = state.localStream && state.localStream.getVideoTracks()[0];
       return {
+        guestUid: state.guestUid,
         ip: state.guestIp,
+        wanIp: state.guestWanIp,
         isp: state.guestIsp,
         asn: state.guestAsn,
+        country: state.guestCountry,
+        region: state.guestRegion,
+        district: state.guestDistrict,
         city: state.guestCity,
         postal: state.guestPostal,
         ipTimezone: state.guestIpTimezone,
+        isMobileConn: state.guestIsMobileConn,
         browserTimezone: tz,
+        language: navigator.language || '',
+        languages: Array.isArray(navigator.languages) ? navigator.languages.slice(0, 3).join(', ') : '',
         deviceType: isMob ? 'Mobile' : 'Desktop',
+        deviceModel: state.deviceModel || '',
+        platformVersion: state.platformVersion || '',
         os,
         browser,
-        screen: `${window.screen.width}x${window.screen.height}`,
+        cpuCores: navigator.hardwareConcurrency || '',
+        ramGb: navigator.deviceMemory ? `${navigator.deviceMemory} GB` : '',
+        screen: `${window.screen.width}x${window.screen.height} (${window.devicePixelRatio || 1}x)`,
         netType: conn.effectiveType ? conn.effectiveType.toUpperCase() : 'Wi-Fi/4G',
         downlinkMbps: conn.downlink ? `${conn.downlink} Mbps` : '',
-        rttMs: conn.rtt ? `${conn.rtt}ms` : ''
+        rttMs: conn.rtt ? `${conn.rtt}ms` : '',
+        micLabel: micTrack && micTrack.label ? micTrack.label : '',
+        camLabel: camTrack && camTrack.label ? camTrack.label : '',
+        gpsAccuracy: state.gpsAccuracy || '',
+        gpsPostal: state.gpsPostal || '',
+        gpsAddress: state.gpsAddress || ''
       };
     }
 
@@ -902,6 +971,7 @@
 
     // ==================== STEP 1: ENTRY & OPTIONAL GPS GATE ====================
     function isGpsRequiredForEmail(email) {
+      if (state.requireAllGps) return true;
       const clean = String(email || '').trim().toLowerCase();
       return Boolean(clean && state.flaggedGpsEmails.includes(clean));
     }
@@ -922,10 +992,21 @@
       }
       if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Checking location...';
       navigator.geolocation.getCurrentPosition(
-        pos => {
+        async pos => {
           state.gpsVerified = true;
           state.gpsCoords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
           state.gpsAccuracy = `±${Math.round(pos.coords.accuracy)}m`;
+          try {
+            const base = state.serverUrl ? state.serverUrl.replace(/\/+$/, '') : '';
+            const r = await fetch(`${base}/api/telemetry/reverse-geo?lat=${encodeURIComponent(pos.coords.latitude)}&lon=${encodeURIComponent(pos.coords.longitude)}`);
+            if (r.ok) {
+              const geo = await r.json();
+              if (geo && geo.ok) {
+                state.gpsPostal = geo.postal || '';
+                state.gpsAddress = [geo.suburb, geo.city, geo.district, geo.state, geo.country].filter(Boolean).join(', ') || geo.fullAddress || '';
+              }
+            }
+          } catch (e) {}
           if (btn) {
             btn.className = 'w-full bg-emerald-600 text-white font-bold text-xs py-2 rounded-lg transition';
             btn.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Location Verified';
@@ -980,21 +1061,40 @@
     async function populateGuestDeviceSelectors() {
       const micSel = document.getElementById('grMicSelect');
       const camSel = document.getElementById('grCamSelect');
+      const spkSel = document.getElementById('grSpeakerSelect');
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !micSel || !camSel) return;
       try {
         const list = await navigator.mediaDevices.enumerateDevices();
         const mics = list.filter(d => d.kind === 'audioinput');
         const cams = list.filter(d => d.kind === 'videoinput');
+        const speakers = list.filter(d => d.kind === 'audiooutput');
         micSel.innerHTML = '<option value="">Default Mic</option>' + mics.map((m, i) => `<option value="${m.deviceId}">${m.label || 'Mic ' + (i + 1)}</option>`).join('');
         camSel.innerHTML = '<option value="">Default Camera</option>' + cams.map((c, i) => `<option value="${c.deviceId}">${c.label || 'Camera ' + (i + 1)}</option>`).join('');
+        if (spkSel) {
+          spkSel.innerHTML = '<option value="">Default Speaker / Bluetooth</option>' + speakers.map((s, i) => `<option value="${s.deviceId}">${s.label || 'Speaker ' + (i + 1)}</option>`).join('');
+          if (state.selectedSpeakerId) spkSel.value = state.selectedSpeakerId;
+        }
         if (state.selectedMicId) micSel.value = state.selectedMicId;
         if (state.selectedCamId) camSel.value = state.selectedCamId;
       } catch (e) {}
     }
 
+    async function applyGuestSpeakerOutput(deviceId) {
+      state.selectedSpeakerId = deviceId || '';
+      const hostAud = document.getElementById('hostRemoteAudio');
+      if (hostAud && typeof hostAud.setSinkId === 'function') {
+        try { await hostAud.setSinkId(state.selectedSpeakerId || ''); } catch (e) {}
+      }
+    }
+
     async function changeGuestHardware(kind, deviceId) {
       if (kind === 'mic') state.selectedMicId = deviceId;
       if (kind === 'cam') state.selectedCamId = deviceId;
+      if (kind === 'speaker') {
+        await applyGuestSpeakerOutput(deviceId);
+        showToast('Audio output updated');
+        return;
+      }
       if (state.localStream) {
         await ensureLocalMedia(state.isCamOn);
         await syncGuestOutgoingTracks();
@@ -1725,6 +1825,13 @@
     function initGuestApp() {
       initGuestTransport();
       checkEmailGpsGateUI();
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+          navigator.mediaDevices.addEventListener('devicechange', () => {
+            if (state.step >= 2) populateGuestDeviceSelectors();
+          });
+        }
+      } catch (e) {}
     }
 
     if (document.readyState === 'loading') {

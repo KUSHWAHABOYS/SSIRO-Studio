@@ -99,7 +99,9 @@ async function getFetchInstance() {
 // In-memory room registry (flagged GPS emails & active participants)
 const rooms = new Map();
 const ipGeoCache = new Map();
+const reverseGeoCache = new Map();
 const callerVisitCounter = new Map();
+let localWanGeoCache = { expires: 0, data: null };
 const activeFfmpegProcesses = new Map();
 const activeYoutubeChatPollers = new Map();
 const activeRecordingStreams = new Map();
@@ -221,6 +223,7 @@ function getOrCreateRoom(roomId) {
     rooms.set(roomId, {
       hostSocketId: null,
       flaggedGpsEmails: [],
+      requireAllGps: false,
       guests: new Map(),
       liveChatId: null,
       nextPageToken: null,
@@ -316,21 +319,155 @@ function isLocalOrPrivateIp(ip) {
   return false;
 }
 
+const CALLER_HISTORY_FILE = path.join(ASSETS_DIR, 'caller_history.json');
+
+function loadCallerHistoryStore() {
+  try {
+    if (fs.existsSync(CALLER_HISTORY_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(CALLER_HISTORY_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return { byKey: {} };
+}
+
+function saveCallerHistoryStore(store) {
+  ensureAssetsDir();
+  try {
+    const keys = Object.keys(store.byKey || {});
+    if (keys.length > 500) {
+      keys.sort((a, b) => (store.byKey[a].lastSeenMs || 0) - (store.byKey[b].lastSeenMs || 0));
+      keys.slice(0, keys.length - 500).forEach(k => delete store.byKey[k]);
+    }
+    fs.writeFileSync(CALLER_HISTORY_FILE, JSON.stringify(store));
+  } catch (e) {}
+}
+
+function recordCallerIdentityHistory({ uid, email, ip, wanIp, name }) {
+  const cleanName = String(name || '').trim().slice(0, 60);
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanUid = String(uid || '').trim();
+  const keys = [];
+  if (cleanUid) keys.push('uid:' + cleanUid);
+  if (cleanEmail && !cleanEmail.endsWith('@thehistofy.com')) keys.push('email:' + cleanEmail);
+  const effectiveIp = wanIp || (!isLocalOrPrivateIp(ip) ? ip : '');
+  if (!keys.length && effectiveIp) keys.push('ip:' + effectiveIp);
+  if (!keys.length) {
+    return { firstUsedName: cleanName, knownNames: cleanName ? [cleanName] : [], knownEmails: cleanEmail ? [cleanEmail] : [], totalVisits: 1, aliasChanged: false };
+  }
+
+  const store = loadCallerHistoryStore();
+  if (!store.byKey) store.byKey = {};
+  const mergedNames = [];
+  const mergedEmails = [];
+  let firstUsedName = cleanName;
+  let earliestMs = Date.now();
+  let maxVisits = 0;
+
+  keys.forEach(k => {
+    const entry = store.byKey[k];
+    if (!entry) return;
+    if (entry.firstSeenMs && entry.firstSeenMs <= earliestMs && entry.firstUsedName) {
+      earliestMs = entry.firstSeenMs;
+      firstUsedName = entry.firstUsedName;
+    }
+    if (entry.visits && entry.visits > maxVisits) maxVisits = entry.visits;
+    if (Array.isArray(entry.names)) entry.names.forEach(n => { if (n && !mergedNames.includes(n)) mergedNames.push(n); });
+    if (Array.isArray(entry.emails)) entry.emails.forEach(em => { if (em && !mergedEmails.includes(em)) mergedEmails.push(em); });
+  });
+
+  if (!firstUsedName && mergedNames.length) firstUsedName = mergedNames[0];
+  if (cleanName && !mergedNames.includes(cleanName)) mergedNames.push(cleanName);
+  if (cleanEmail && !mergedEmails.includes(cleanEmail)) mergedEmails.push(cleanEmail);
+  const nowMs = Date.now();
+  const totalVisits = maxVisits + 1;
+
+  keys.forEach(k => {
+    store.byKey[k] = {
+      firstUsedName: firstUsedName || cleanName,
+      names: mergedNames.slice(-10),
+      emails: mergedEmails.slice(-6),
+      firstSeenMs: earliestMs,
+      lastSeenMs: nowMs,
+      visits: totalVisits
+    };
+  });
+  saveCallerHistoryStore(store);
+
+  const aliasChanged = Boolean(
+    cleanName && (mergedNames.length > 1 || (firstUsedName && firstUsedName.toLowerCase() !== cleanName.toLowerCase()))
+  );
+  return {
+    firstUsedName: firstUsedName || cleanName,
+    knownNames: mergedNames.slice(-10),
+    knownEmails: mergedEmails.slice(-6),
+    firstSeenAt: new Date(earliestMs).toISOString(),
+    totalVisits,
+    aliasChanged
+  };
+}
+
+async function fetchIpApiRecord(targetIp) {
+  const fields = 'status,query,country,countryCode,region,regionName,city,district,zip,lat,lon,timezone,isp,org,as,mobile,proxy,hosting';
+  const endpoint = targetIp
+    ? `http://ip-api.com/json/${encodeURIComponent(targetIp)}?fields=${fields}`
+    : `http://ip-api.com/json/?fields=${fields}`;
+  const fetchFn = await getFetchInstance();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2200);
+  try {
+    const resp = await fetchFn(endpoint, { signal: controller.signal });
+    if (resp.ok) {
+      const d = await resp.json();
+      if (d && d.status === 'success') return d;
+    }
+  } catch (e) {}
+  finally { clearTimeout(timer); }
+  return null;
+}
+
 async function lookupIpGeo(rawIp) {
   const ip = normalizeIp(rawIp);
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
 
   if (isLocalOrPrivateIp(ip)) {
-    return {
+    let wan = (localWanGeoCache.data && Date.now() < localWanGeoCache.expires) ? localWanGeoCache.data : null;
+    if (!wan) {
+      const d = await fetchIpApiRecord('');
+      if (d) {
+        wan = {
+          wanIp: d.query || '',
+          isp: d.org || d.isp || 'Local Studio Network (LAN)',
+          asn: d.as ? String(d.as).split(' ')[0] : '',
+          country: d.country || '',
+          countryCode: d.countryCode || '',
+          region: d.regionName || '',
+          district: d.district || '',
+          city: [d.city, d.regionName, d.countryCode].filter(Boolean).join(', ') || 'Local Studio (LAN)',
+          postal: d.zip || '',
+          timezone: d.timezone || localTz,
+          isMobile: Boolean(d.mobile),
+          vpnFlag: Boolean(d.proxy || d.hosting)
+        };
+        localWanGeoCache = { expires: Date.now() + 300000, data: wan };
+      }
+    }
+    return Object.assign({
       ip,
+      wanIp: '',
       isp: 'Local Studio Network (LAN)',
       asn: 'LOCAL',
+      country: '',
+      countryCode: '',
+      region: '',
+      district: '',
       city: 'Local Studio (LAN)',
       postal: '',
       timezone: localTz,
+      isMobile: false,
       vpnFlag: false,
       isLocal: true
-    };
+    }, wan || {});
   }
 
   if (ipGeoCache.has(ip)) {
@@ -339,41 +476,39 @@ async function lookupIpGeo(rawIp) {
 
   let info = {
     ip,
+    wanIp: ip,
     isp: 'Direct Broadband',
     asn: '',
+    country: '',
+    countryCode: '',
+    region: '',
+    district: '',
     city: 'Unknown',
     postal: '',
     timezone: 'Unknown',
+    isMobile: false,
     vpnFlag: false,
     isLocal: false
   };
 
-  try {
-    const fetchFn = await getFetchInstance();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-    const resp = await fetchFn(
-      `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,countryCode,regionName,city,zip,timezone,isp,org,as,proxy,hosting`,
-      { signal: controller.signal }
-    );
-    clearTimeout(timer);
-    if (resp.ok) {
-      const d = await resp.json();
-      if (d && d.status === 'success') {
-        info = {
-          ip,
-          isp: d.org || d.isp || 'Direct Broadband',
-          asn: d.as ? String(d.as).split(' ')[0] : '',
-          city: [d.city, d.regionName, d.countryCode].filter(Boolean).join(', ') || 'Unknown',
-          postal: d.zip || '',
-          timezone: d.timezone || 'Unknown',
-          vpnFlag: Boolean(d.proxy || d.hosting),
-          isLocal: false
-        };
-      }
-    }
-  } catch (err) {
-    // Graceful fallback if offline or API timed out
+  const d = await fetchIpApiRecord(ip);
+  if (d) {
+    info = {
+      ip,
+      wanIp: d.query || ip,
+      isp: d.org || d.isp || 'Direct Broadband',
+      asn: d.as ? String(d.as).split(' ')[0] : '',
+      country: d.country || '',
+      countryCode: d.countryCode || '',
+      region: d.regionName || '',
+      district: d.district || '',
+      city: [d.city, d.regionName, d.countryCode].filter(Boolean).join(', ') || 'Unknown',
+      postal: d.zip || '',
+      timezone: d.timezone || 'Unknown',
+      isMobile: Boolean(d.mobile),
+      vpnFlag: Boolean(d.proxy || d.hosting),
+      isLocal: false
+    };
   }
 
   if (ipGeoCache.size > 500) {
@@ -785,7 +920,55 @@ app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
 app.get('/api/telemetry/client-info', async (req, res) => {
   const clientIp = extractClientIp(req);
   const geo = await lookupIpGeo(clientIp);
-  res.json(Object.assign({ ok: true }, geo));
+  const headers = req.headers || {};
+  res.json(Object.assign({ ok: true }, geo, {
+    acceptLanguage: String(headers['accept-language'] || '').split(',')[0] || '',
+    userAgent: String(headers['user-agent'] || '').slice(0, 180)
+  }));
+});
+
+app.get('/api/telemetry/reverse-geo', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lon = Number(req.query.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return res.status(400).json({ ok: false, error: 'Valid lat and lon required' });
+  }
+  const cacheKey = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  if (reverseGeoCache.has(cacheKey)) {
+    return res.json(Object.assign({ ok: true }, reverseGeoCache.get(cacheKey)));
+  }
+  try {
+    const fetchFn = await getFetchInstance();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const resp = await fetchFn(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`,
+      {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'TheHistoFyStudioPro/1.0' }
+      }
+    );
+    clearTimeout(timer);
+    if (!resp.ok) return res.json({ ok: false });
+    const d = await resp.json().catch(() => ({}));
+    const addr = d.address || {};
+    const result = {
+      postal: addr.postcode || '',
+      suburb: addr.suburb || addr.neighbourhood || addr.village || addr.town || '',
+      city: addr.city || addr.town || addr.county || addr.state_district || '',
+      district: addr.state_district || addr.county || '',
+      state: addr.state || '',
+      country: addr.country || '',
+      fullAddress: d.display_name || ''
+    };
+    if (reverseGeoCache.size > 200) {
+      reverseGeoCache.delete(reverseGeoCache.keys().next().value);
+    }
+    reverseGeoCache.set(cacheKey, result);
+    return res.json(Object.assign({ ok: true }, result));
+  } catch (err) {
+    return res.json({ ok: false });
+  }
 });
 
 // -------------------- PERMANENT STUDIO ASSETS & SECURITY PIN APIs --------------------
@@ -1371,7 +1554,7 @@ io.on('connection', socket => {
     }
   });
 
-  socket.on('host:join-room', ({ roomId, flaggedGpsEmails } = {}) => {
+  socket.on('host:join-room', ({ roomId, flaggedGpsEmails, requireAllGps } = {}) => {
     if (!isHostSocketAuthorized(socket)) {
       socket.emit('host:auth-required', { required: true });
       return;
@@ -1385,6 +1568,9 @@ io.on('connection', socket => {
     if (Array.isArray(flaggedGpsEmails)) {
       room.flaggedGpsEmails = flaggedGpsEmails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
     }
+    if (typeof requireAllGps === 'boolean') {
+      room.requireAllGps = requireAllGps;
+    }
     socket.emit('host:joined', {
       roomId: rid,
       socketId: socket.id,
@@ -1392,12 +1578,13 @@ io.on('connection', socket => {
       poll: serializeRoomPoll(room)
     });
     socket.to(rid).emit('studio:signal', { type: 'host:hello', from: 'host', roomId: rid });
-    if (room.flaggedGpsEmails.length) {
+    if (room.flaggedGpsEmails.length || room.requireAllGps) {
       socket.to(rid).emit('studio:signal', {
         type: 'host:gps-flags',
         from: 'host',
         roomId: rid,
-        emails: room.flaggedGpsEmails
+        emails: room.flaggedGpsEmails,
+        requireAllGps: Boolean(room.requireAllGps)
       });
     }
   });
@@ -1451,12 +1638,13 @@ io.on('connection', socket => {
     socket.join(rid);
     const room = getOrCreateRoom(rid);
     socket.emit('guest:joined', { roomId: rid, guestId, clientIp });
-    if (room.flaggedGpsEmails.length) {
+    if (room.flaggedGpsEmails.length || room.requireAllGps) {
       socket.emit('studio:signal', {
         type: 'host:gps-flags',
         from: 'host',
         roomId: rid,
-        emails: room.flaggedGpsEmails
+        emails: room.flaggedGpsEmails,
+        requireAllGps: Boolean(room.requireAllGps)
       });
     }
     if (room.hostSocketId) {
@@ -1468,15 +1656,21 @@ io.on('connection', socket => {
     if (!data || !data.roomId) return;
     const room = getOrCreateRoom(data.roomId);
 
-    if (data.type === 'host:gps-flags' && Array.isArray(data.emails)) {
-      room.flaggedGpsEmails = data.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+    if (data.type === 'host:gps-flags') {
+      if (Array.isArray(data.emails)) {
+        room.flaggedGpsEmails = data.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+      }
+      if (typeof data.requireAllGps === 'boolean') {
+        room.requireAllGps = data.requireAllGps;
+      }
     } else if (data.type === 'guest:ping-flags') {
-      if (room.flaggedGpsEmails.length) {
+      if (room.flaggedGpsEmails.length || room.requireAllGps) {
         socket.emit('studio:signal', {
           type: 'host:gps-flags',
           from: 'host',
           roomId: data.roomId,
-          emails: room.flaggedGpsEmails
+          emails: room.flaggedGpsEmails,
+          requireAllGps: Boolean(room.requireAllGps)
         });
       }
       if (room.hostSocketId) {
@@ -1484,33 +1678,71 @@ io.on('connection', socket => {
       }
     } else if (data.type === 'guest:join' && data.guest && data.guest.id) {
       const geo = await lookupIpGeo(clientIp);
-      const visitKey = String(data.guest.email || geo.ip || data.guest.id).toLowerCase();
+      const visitKey = String(data.guest.email || geo.wanIp || geo.ip || data.guest.id).toLowerCase();
       const visits = (callerVisitCounter.get(visitKey) || 0) + 1;
       callerVisitCounter.set(visitKey, visits);
 
       const g = data.guest;
-      g.ip = geo.isLocal && g.ip && !['Detecting...', 'Local P2P', '127.0.0.1'].includes(g.ip) ? g.ip : geo.ip;
+      const sockHeaders = (socket.handshake && socket.handshake.headers) || {};
+      const hist = recordCallerIdentityHistory({
+        uid: g.telemetry && g.telemetry.guestUid,
+        email: g.email,
+        ip: geo.ip,
+        wanIp: geo.wanIp,
+        name: g.name
+      });
+
+      g.ip = geo.isLocal && g.ip && !['Detecting...', 'Local P2P', '127.0.0.1'].includes(g.ip) ? g.ip : (geo.wanIp || geo.ip);
       g.isp = (!g.isp || g.isp === 'WebRTC Direct') ? geo.isp : g.isp;
-      g.city = (!g.city || g.city === 'India' || g.city === 'Unknown') ? geo.city : g.city;
+      g.city = (!g.city || g.city === 'India' || g.city === 'Unknown' || g.city.startsWith('Local Studio')) ? (geo.city || g.city) : g.city;
       g.vpnFlag = Boolean(g.vpnFlag || geo.vpnFlag);
-      g.visitCount = visits;
+      g.visitCount = Math.max(visits, hist.totalVisits || 1);
       g.telemetry = Object.assign({}, g.telemetry || {}, {
-        ip: g.ip,
+        ip: geo.ip,
+        wanIp: geo.wanIp || (g.telemetry && g.telemetry.wanIp) || '',
+        isLocal: Boolean(geo.isLocal),
         isp: g.isp,
         asn: (g.telemetry && g.telemetry.asn) || geo.asn,
+        country: (g.telemetry && g.telemetry.country) || geo.country || '',
+        countryCode: (g.telemetry && g.telemetry.countryCode) || geo.countryCode || '',
+        region: (g.telemetry && g.telemetry.region) || geo.region || '',
+        district: (g.telemetry && g.telemetry.district) || geo.district || '',
         city: g.city,
-        postal: (g.telemetry && g.telemetry.postal) || geo.postal,
+        postal: (g.telemetry && g.telemetry.postal) || geo.postal || '',
         ipTimezone: (g.telemetry && g.telemetry.ipTimezone && g.telemetry.ipTimezone !== 'Unknown') ? g.telemetry.ipTimezone : geo.timezone,
+        isMobileConn: Boolean(geo.isMobile),
         vpnFlag: g.vpnFlag,
-        visitCount: visits
+        acceptLanguage: String(sockHeaders['accept-language'] || '').split(',')[0] || '',
+        userAgent: String(sockHeaders['user-agent'] || '').slice(0, 180),
+        joinedAt: new Date().toISOString(),
+        firstUsedName: hist.firstUsedName,
+        knownNames: hist.knownNames,
+        knownEmails: hist.knownEmails,
+        aliasChanged: hist.aliasChanged,
+        visitCount: g.visitCount
       });
 
       const emailLower = String(g.email || '').trim().toLowerCase();
-      if (emailLower && room.flaggedGpsEmails.includes(emailLower)) {
+      if (room.requireAllGps || (emailLower && room.flaggedGpsEmails.includes(emailLower))) {
         g.gpsGate = true;
       }
 
       room.guests.set(g.id, g);
+
+      // Keep full telemetry strictly Host-Only; never leak IP/PIN/email/aliases to other callers
+      if (room.hostSocketId) {
+        io.to(room.hostSocketId).emit('studio:signal', data);
+      }
+      const sanitizedForPeers = {
+        id: g.id,
+        name: g.name,
+        role: g.role,
+        micOn: g.micOn,
+        camOn: g.camOn
+      };
+      const peerTarget = room.hostSocketId ? socket.to(data.roomId).except(room.hostSocketId) : socket.to(data.roomId);
+      peerTarget.emit('studio:signal', Object.assign({}, data, { guest: sanitizedForPeers }));
+      return;
     } else if (data.type === 'guest:update' && data.guestId && room.guests.has(data.guestId)) {
       const existing = room.guests.get(data.guestId);
       if (typeof data.micOn === 'boolean') existing.micOn = data.micOn;
