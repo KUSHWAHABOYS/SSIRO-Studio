@@ -1028,7 +1028,9 @@
       const stage = document.getElementById('broadcastStage');
       if (!wrap || !stage) return;
 
+      let lastW = 0, lastH = 0, rafId = 0;
       const fit = () => {
+        rafId = 0;
         const availW = Math.max(200, wrap.clientWidth - 16);
         const availH = Math.max(112, wrap.clientHeight - 10);
         let w = availW;
@@ -1037,17 +1039,27 @@
           h = availH;
           w = h * (16 / 9);
         }
-        stage.style.width = Math.floor(w) + 'px';
-        stage.style.height = Math.floor(h) + 'px';
+        const fw = Math.floor(w);
+        const fh = Math.floor(h);
+        if (fw !== lastW || fh !== lastH) {
+          lastW = fw;
+          lastH = fh;
+          stage.style.width = fw + 'px';
+          stage.style.height = fh + 'px';
+        }
         requestAnimationFrame(recalcGridGeometry);
+      };
+
+      const scheduleFit = () => {
+        if (!rafId) rafId = requestAnimationFrame(fit);
       };
 
       fit();
       if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(fit);
+        const ro = new ResizeObserver(scheduleFit);
         ro.observe(wrap);
       }
-      window.addEventListener('resize', fit);
+      window.addEventListener('resize', scheduleFit);
     }
 
     // ==================== PROPORTIONAL SCALE & TIGHT PACKING ENGINE ====================

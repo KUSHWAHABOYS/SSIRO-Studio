@@ -1,0 +1,15 @@
+{
+  "name": "thehistofy-studio-pro",
+  "version": "1.0.0",
+  "description": "TheHistoFy Studio Pro — Local-First Broadcast Studio & Multi-RTMP Engine",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

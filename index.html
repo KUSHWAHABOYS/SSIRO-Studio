@@ -1099,8 +1099,12 @@
       const stage = document.getElementById('studioBroadcastStage');
       if (!wrap || !stage) return;
 
+      let lastW = 0, lastH = 0, rafId = 0;
       const resize = () => {
+        rafId = 0;
         if (window.innerWidth < 768) {
+          lastW = 0;
+          lastH = 0;
           stage.style.width = '100%';
           stage.style.height = '';
           return;
@@ -1113,16 +1117,26 @@
           h = availH;
           w = h * (16 / 9);
         }
-        stage.style.width = Math.floor(w) + 'px';
-        stage.style.height = Math.floor(h) + 'px';
+        const fw = Math.floor(w);
+        const fh = Math.floor(h);
+        if (fw !== lastW || fh !== lastH) {
+          lastW = fw;
+          lastH = fh;
+          stage.style.width = fw + 'px';
+          stage.style.height = fh + 'px';
+        }
+      };
+
+      const scheduleResize = () => {
+        if (!rafId) rafId = requestAnimationFrame(resize);
       };
 
       resize();
       if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(resize);
+        const ro = new ResizeObserver(scheduleResize);
         ro.observe(wrap);
       }
-      window.addEventListener('resize', resize);
+      window.addEventListener('resize', scheduleResize);
     }
 
     // ==================== RESPONSIVE CHAT PANEL ====================
