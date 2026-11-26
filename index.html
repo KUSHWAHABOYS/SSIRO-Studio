@@ -88,15 +88,15 @@
       <div class="space-y-3.5">
         <div>
           <label for="guestNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Display Name</label>
-          <input id="guestNameInput" type="text" value="Dr. Arvind Sharma" placeholder="Enter your name" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+          <input id="guestNameInput" type="text" value="" placeholder="Enter your name" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
         </div>
         <div>
           <label for="guestRoleInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Role / Designation</label>
-          <input id="guestRoleInput" type="text" value="Senior Historian" placeholder="e.g. Guest, Historian, Panelist" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+          <input id="guestRoleInput" type="text" value="" placeholder="e.g. Guest, Historian, Panelist" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
         </div>
         <div>
           <label for="guestEmailInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Email</label>
-          <input id="guestEmailInput" type="email" value="arvind.sharma@gmail.com" oninput="checkEmailGpsGateUI()" placeholder="Enter your email" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+          <input id="guestEmailInput" type="email" value="" oninput="checkEmailGpsGateUI()" placeholder="Enter your email" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
         </div>
       </div>
 
@@ -191,13 +191,14 @@
       </div>
 
       <!-- Waiting for Host Banner (Hidden until Join Backstage clicked) -->
-      <div id="grWaitingState" class="hidden space-y-3 bg-amber-950/30 border border-amber-700/50 rounded-xl p-3.5 text-center">
+      <div id="grWaitingState" class="hidden space-y-2.5 bg-amber-950/30 border border-amber-700/50 rounded-xl p-3.5 text-center">
         <div class="flex items-center justify-center gap-2 text-amber-300 font-bold text-xs">
           <i class="fa-solid fa-spinner fa-spin"></i>
-          <span>Waiting for Host (Rajesh Kushwaha) to Admit...</span>
+          <span id="grWaitingHostTxt">Waiting for Host to bring you on stage...</span>
         </div>
-        <button onclick="enterLiveStudio()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-lg transition shadow-md">
-          <i class="fa-solid fa-bolt mr-1"></i> Simulate Host Admit (Enter Live Studio)
+        <p class="text-[11px] text-zinc-400">जैसे ही Host आपको Stage पर लाएंगे, आपका लाइव स्टूडियो अपने-आप खुल जाएगा।</p>
+        <button id="btnDemoAdmit" onclick="enterLiveStudio()" class="hidden w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-lg transition shadow-md">
+          <i class="fa-solid fa-bolt mr-1"></i> Preview Studio (Demo)
         </button>
       </div>
 
@@ -218,14 +219,14 @@
           <span id="stageStatusText">ON STAGE (LIVE)</span>
         </button>
 
-        <!-- Right Telemetry: Viewers + Network -->
+        <!-- Right Telemetry: Live Status + Network -->
         <div class="flex items-center gap-2.5 text-[11px] font-mono text-zinc-300">
-          <span class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
-            <i class="fa-solid fa-eye text-red-400 text-[10px]"></i> 1,428
+          <span id="guestLiveBadge" class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
+            <i class="fa-solid fa-tower-broadcast text-red-400 text-[10px]"></i> <span id="guestViewerCount">STUDIO</span>
           </span>
           <span class="flex items-center gap-1 text-emerald-400">
             <i class="fa-solid fa-wifi text-[10px]"></i>
-            <span class="hidden sm:inline text-[10px]">4G/Wi-Fi</span>
+            <span id="guestNetLabel" class="hidden sm:inline text-[10px]">Connected</span>
           </span>
         </div>
       </header>
@@ -451,6 +452,7 @@
 
   <!-- ==================== TOAST CONTAINER ==================== -->
   <div id="toastBox" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-[90%] max-w-sm"></div>
+  <audio id="hostRemoteAudio" autoplay playsinline class="hidden"></audio>
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
@@ -474,10 +476,10 @@
       step: 1,
       guestId: 'live-' + Math.random().toString(36).slice(2, 8),
       roomId: urlParams.get('room') || 'room-histofy-01',
-      serverUrl: urlParams.get('server') || '',
-      guestName: 'Dr. Arvind Sharma',
-      guestRole: 'Senior Historian',
-      guestEmail: 'arvind.sharma@gmail.com',
+      serverUrl: urlParams.get('server') || (location.protocol.startsWith('http') ? location.origin : ''),
+      guestName: '',
+      guestRole: '',
+      guestEmail: '',
       guestIp: 'Detecting...',
       guestIsp: 'WebRTC Direct',
       guestAsn: '',
@@ -494,7 +496,17 @@
       facingMode: 'user',
       localStream: null,
       hostRemoteStream: null,
+      hostName: 'Rajesh Kushwaha',
+      hostRole: 'Host & Founder',
+      hostCamOn: false,
+      hostMicOn: true,
       peerConn: null,
+      audioSender: null,
+      camSender: null,
+      screenSender: null,
+      pendingIce: [],
+      audioCtx: null,
+      audioAnalyser: null,
       bcChannel: null,
       socket: null,
       hostConnected: false,
@@ -509,16 +521,9 @@
       sharedScreenStream: null,
       isSampleVideoPlaying: true,
 
-      ytComments: [
-        { author: 'Rahul Verma', superchat: '₹500', text: 'शानदार चर्चा! डॉ. अरविंद शर्मा जी और राजेश जी को प्रणाम। ऐसे ही शोध आधारित लाइव लाते रहिए।' },
-        { author: '@vikram_tech', text: 'सर, क्या राखीगढ़ी की नई रिपोर्ट से सिंधु सभ्यता के कालक्रम पर नया प्रकाश पड़ा है?' },
-        { author: 'Pooja Mishra', text: 'मोबाइल से जुड़ने के बाद भी ऑडियो और वीडियो एकदम क्रिस्टल क्लियर आ रहा है!' },
-        { author: 'Manoj Kumar', text: 'कृपया मौर्यकालीन ब्राह्मी अभिलेख की स्लाइड एक बार फिर से दिखाएँ।' }
-      ],
+      ytComments: [],
 
-      privateMessages: [
-        { sender: 'Rajesh Kushwaha (Host)', time: '11:32', text: 'स्वागत है डॉ. साहब! आप अपनी स्लाइड्स नीचे Share बटन से कभी भी स्क्रीन पर ला सकते हैं।' }
-      ]
+      privateMessages: []
     };
 
     const sampleSlidesData = [
@@ -544,15 +549,16 @@
 
     // ==================== TRANSPORT & WEBRTC SIGNALING ====================
     function initGuestTransport() {
-      // Silently fetch public IP/ISP/Geo/Timezone for Host-Only safety inspector
-      fetch('https://ipapi.co/json/')
+      // Silently fetch server-observed IP/ISP/Geo/Timezone for Host-Only safety inspector
+      const telemetryEndpoint = (state.serverUrl ? state.serverUrl.replace(/\/+$/, '') : '') + '/api/telemetry/client-info';
+      fetch(telemetryEndpoint)
         .then(r => (r.ok ? r.json() : null))
         .then(d => {
           if (d && d.ip) {
             state.guestIp = d.ip;
-            state.guestIsp = d.org || 'ISP Verified';
+            state.guestIsp = d.isp || 'Direct Broadband';
             state.guestAsn = d.asn || '';
-            state.guestCity = [d.city, d.region_code, d.country_code].filter(Boolean).join(', ') || 'India';
+            state.guestCity = d.city || 'India';
             state.guestPostal = d.postal || '';
             state.guestIpTimezone = d.timezone || 'Unknown';
           }
@@ -567,43 +573,88 @@
         }
       } catch (err) {}
 
-      // 2. Optional Internet Socket.io Server (server.js)
+      // 2. Socket.io Server (server.js)
       if (state.serverUrl) {
-        const s = document.createElement('script');
-        s.src = state.serverUrl.replace(/\/+$/, '') + '/socket.io/socket.io.js';
-        s.onload = () => {
-          if (typeof window.io === 'function') {
+        const connectSocket = () => {
+          if (typeof window.io === 'function' && !state.socket) {
             state.socket = window.io(state.serverUrl, { transports: ['websocket', 'polling'] });
             state.socket.on('connect', () => {
               state.socket.emit('guest:join-room', { roomId: state.roomId, guestId: state.guestId });
               sendGuestSignal({ type: 'guest:ping-flags' });
+              if (state.step >= 2) announceGuestToHost();
             });
             state.socket.on('studio:signal', data => handleHostSignal(data));
           }
         };
-        document.head.appendChild(s);
+        if (typeof window.io === 'function') {
+          connectSocket();
+        } else {
+          const s = document.createElement('script');
+          s.src = state.serverUrl.replace(/\/+$/, '') + '/socket.io/socket.io.js';
+          s.onload = connectSocket;
+          document.head.appendChild(s);
+        }
       }
 
       setTimeout(() => sendGuestSignal({ type: 'guest:ping-flags' }), 250);
     }
 
+    const guestSeenSignalIds = new Set();
+    function markGuestSignalSeen(sigId) {
+      if (!sigId) return false;
+      if (guestSeenSignalIds.has(sigId)) return true;
+      guestSeenSignalIds.add(sigId);
+      if (guestSeenSignalIds.size > 400) {
+        guestSeenSignalIds.delete(guestSeenSignalIds.values().next().value);
+      }
+      return false;
+    }
+
     function sendGuestSignal(payload) {
-      const msg = Object.assign({}, payload, { roomId: state.roomId, from: 'guest', guestId: state.guestId });
-      try { if (state.bcChannel) state.bcChannel.postMessage(msg); } catch (err) {}
-      try { if (state.socket && state.socket.connected) state.socket.emit('studio:signal', msg); } catch (err) {}
+      const msg = Object.assign({}, payload, {
+        roomId: state.roomId,
+        from: 'guest',
+        guestId: state.guestId,
+        _sigId: payload._sigId || ('gs_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now())
+      });
+      if (state.socket && state.socket.connected) {
+        try { state.socket.emit('studio:signal', msg); } catch (err) {}
+      } else {
+        try { if (state.bcChannel) state.bcChannel.postMessage(msg); } catch (err) {}
+      }
     }
 
     function handleHostSignal(msg) {
-      if (!msg || msg.from !== 'host') return;
+      if (!msg || (msg.from !== 'host' && msg.from !== 'server')) return;
       if (msg.roomId && msg.roomId !== state.roomId) return;
+      if (markGuestSignalSeen(msg._sigId)) return;
 
       if (msg.type === 'host:gps-flags' && Array.isArray(msg.emails)) {
-        state.flaggedGpsEmails = msg.emails;
-        try { localStorage.setItem('histofy_gps_flags', JSON.stringify(msg.emails)); } catch (err) {}
+        state.flaggedGpsEmails = msg.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
+        try { localStorage.setItem('histofy_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
         checkEmailGpsGateUI();
       } else if (msg.type === 'host:hello') {
         state.hostConnected = true;
+        if (msg.hostName) state.hostName = msg.hostName;
+        if (msg.hostRole) state.hostRole = msg.hostRole;
+        if (typeof msg.hostCamOn === 'boolean') state.hostCamOn = msg.hostCamOn;
+        if (typeof msg.hostMicOn === 'boolean') state.hostMicOn = msg.hostMicOn;
+        if (msg.tickerText) {
+          const tk = document.getElementById('guestLiveTicker');
+          if (tk) tk.innerText = msg.tickerText;
+        }
+        const waitTxt = document.getElementById('grWaitingHostTxt');
+        if (waitTxt) waitTxt.innerText = `Waiting for Host (${state.hostName}) to bring you on stage...`;
         if (state.step >= 2) announceGuestToHost();
+        if (state.step === 3) renderStudioStage();
+      } else if (msg.type === 'host:state') {
+        if (typeof msg.hostCamOn === 'boolean') state.hostCamOn = msg.hostCamOn;
+        if (typeof msg.hostMicOn === 'boolean') state.hostMicOn = msg.hostMicOn;
+        if (typeof msg.isLive === 'boolean') {
+          const vc = document.getElementById('guestViewerCount');
+          if (vc) vc.innerText = msg.isLive ? 'LIVE' : 'STUDIO';
+        }
+        if (state.step === 3) renderStudioStage();
       } else if (msg.type === 'host:stage' && msg.targetId === state.guestId) {
         state.isOnStage = Boolean(msg.onStage);
         if (state.step === 2 && state.isOnStage) {
@@ -625,47 +676,116 @@
         const tk = document.getElementById('guestLiveTicker');
         if (tk) tk.innerText = msg.tickerText;
       } else if (msg.type === 'chat:private' && msg.text) {
-        state.privateMessages.push({ sender: msg.sender || 'Host', time: msg.time || 'LIVE', text: msg.text });
+        if (msg.targetId && msg.targetId !== state.guestId) return;
+        state.privateMessages.push({ sender: msg.sender || state.hostName, time: msg.time || 'LIVE', text: msg.text });
         renderPrivateChat();
         showToast(`Private message from ${msg.sender || 'Host'}`);
       } else if (msg.type === 'chat:youtube' && msg.comment) {
-        state.ytComments.unshift(msg.comment);
+        const c = msg.comment;
+        state.ytComments.unshift({
+          author: c.author || 'Viewer',
+          superchat: c.isSc ? (c.scAmount || c.amount || 'SC') : '',
+          text: c.text || ''
+        });
+        if (state.ytComments.length > 80) state.ytComments.length = 80;
         renderYouTubeChat();
       } else if (msg.type === 'webrtc:offer' && msg.targetId === state.guestId && msg.sdp) {
         handleIncomingHostOffer(msg.sdp);
       } else if (msg.type === 'webrtc:ice' && msg.targetId === state.guestId && msg.candidate) {
-        if (state.peerConn) {
+        if (state.peerConn && state.peerConn.remoteDescription) {
           state.peerConn.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+        } else {
+          state.pendingIce.push(msg.candidate);
         }
       }
     }
 
     async function handleIncomingHostOffer(remoteSdp) {
       try {
-        if (state.peerConn) {
-          try { state.peerConn.close(); } catch (err) {}
-        }
-        const pc = new RTCPeerConnection(RTC_CONFIG);
-        state.peerConn = pc;
+        let pc = state.peerConn;
+        if (!pc || pc.signalingState === 'closed') {
+          pc = new RTCPeerConnection(RTC_CONFIG);
+          state.peerConn = pc;
+          state.audioSender = null;
+          state.camSender = null;
+          state.screenSender = null;
+          state.pendingIce = [];
 
-        if (state.localStream) {
-          state.localStream.getTracks().forEach(t => pc.addTrack(t, state.localStream));
-        }
-        pc.ontrack = ev => {
-          state.hostRemoteStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
-          if (state.step === 3) renderStudioStage();
-        };
-        pc.onicecandidate = ev => {
-          if (ev.candidate) {
-            sendGuestSignal({ type: 'webrtc:ice', candidate: ev.candidate });
+          if (state.localStream) {
+            const aTrack = state.localStream.getAudioTracks()[0];
+            const vTrack = state.localStream.getVideoTracks()[0];
+            if (aTrack) state.audioSender = pc.addTrack(aTrack, state.localStream);
+            if (vTrack) state.camSender = pc.addTrack(vTrack, state.localStream);
           }
-        };
+          if (state.sharedScreenStream) {
+            const sTrack = state.sharedScreenStream.getVideoTracks()[0];
+            if (sTrack) state.screenSender = pc.addTrack(sTrack, state.sharedScreenStream);
+          }
+
+          pc.ontrack = ev => {
+            state.hostRemoteStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+            const hostAud = document.getElementById('hostRemoteAudio');
+            if (hostAud && hostAud.srcObject !== state.hostRemoteStream) {
+              hostAud.srcObject = state.hostRemoteStream;
+              hostAud.play().catch(() => {});
+            }
+            if (state.step === 3) renderStudioStage();
+          };
+          pc.onicecandidate = ev => {
+            if (ev.candidate) {
+              sendGuestSignal({ type: 'webrtc:ice', candidate: ev.candidate });
+            }
+          };
+        }
 
         await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+        while (state.pendingIce.length) {
+          const cand = state.pendingIce.shift();
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         sendGuestSignal({ type: 'webrtc:answer', sdp: pc.localDescription });
       } catch (err) {}
+    }
+
+    async function syncGuestOutgoingTracks() {
+      const pc = state.peerConn;
+      if (!pc || pc.signalingState === 'closed') return;
+      let needsRenegotiation = false;
+
+      // Sync Microphone Audio Track
+      const aTrack = state.localStream ? state.localStream.getAudioTracks()[0] || null : null;
+      if (state.audioSender) {
+        await state.audioSender.replaceTrack(aTrack).catch(() => {});
+      } else if (aTrack) {
+        state.audioSender = pc.addTrack(aTrack, state.localStream);
+        needsRenegotiation = true;
+      }
+
+      // Sync Camera Video Track
+      const vTrack = (state.isCamOn && state.localStream) ? (state.localStream.getVideoTracks()[0] || null) : null;
+      if (state.camSender) {
+        await state.camSender.replaceTrack(vTrack).catch(() => {});
+      } else if (vTrack) {
+        state.camSender = pc.addTrack(vTrack, state.localStream);
+        needsRenegotiation = true;
+      }
+
+      // Sync Screen Share Video Track
+      const sTrack = (state.sharedMediaType === 'screen' && state.sharedScreenStream)
+        ? (state.sharedScreenStream.getVideoTracks()[0] || null)
+        : null;
+      if (state.screenSender) {
+        await state.screenSender.replaceTrack(sTrack).catch(() => {});
+      } else if (sTrack) {
+        state.screenSender = pc.addTrack(sTrack, state.sharedScreenStream);
+        needsRenegotiation = true;
+      }
+
+      if (needsRenegotiation) {
+        sendGuestSignal({ type: 'guest:renegotiate' });
+      }
     }
 
     function collectGuestTelemetry() {
@@ -791,14 +911,44 @@
     }
 
     // ==================== STEP 2: GREEN ROOM & HARDWARE ====================
+    function setupLiveAudioAnalyser() {
+      if (!state.localStream || !state.localStream.getAudioTracks().length) return;
+      try {
+        if (!state.audioCtx) {
+          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        const src = state.audioCtx.createMediaStreamSource(state.localStream);
+        state.audioAnalyser = state.audioCtx.createAnalyser();
+        state.audioAnalyser.fftSize = 128;
+        src.connect(state.audioAnalyser);
+      } catch (err) {}
+    }
+
     function startAudioMeterLoop() {
       if (state.meterTimer) clearInterval(state.meterTimer);
+      setupLiveAudioAnalyser();
+      const buf = new Uint8Array(64);
       state.meterTimer = setInterval(() => {
         const bar = document.getElementById('grAudioMeterBar');
         if (!bar) return;
-        const pct = state.isMicOn ? Math.floor(18 + Math.random() * 68) : 3;
-        bar.style.width = pct + '%';
-      }, 220);
+        if (!state.isMicOn) {
+          bar.style.width = '2%';
+          return;
+        }
+        if (state.audioAnalyser) {
+          state.audioAnalyser.getByteFrequencyData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i];
+          const avg = sum / buf.length;
+          const pct = Math.min(100, Math.max(8, Math.round((avg / 128) * 100)));
+          bar.style.width = pct + '%';
+        } else {
+          bar.style.width = '12%';
+        }
+      }, 160);
     }
 
     async function ensureLocalMedia(wantVideo) {
@@ -812,6 +962,7 @@
         };
         state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
         state.localStream.getAudioTracks().forEach(t => { t.enabled = state.isMicOn; });
+        setupLiveAudioAnalyser();
         attachGreenRoomVideo();
         return true;
       } catch (err) {
@@ -896,6 +1047,7 @@
         showToast('Switched to Avatar Mode');
       }
       updateHardwareButtonsUI();
+      await syncGuestOutgoingTracks();
       sendGuestSignal({ type: 'guest:update', micOn: state.isMicOn, camOn: state.isCamOn });
       if (state.step === 3) renderStudioStage();
     }
@@ -904,6 +1056,7 @@
       state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
       if (state.isCamOn) {
         await ensureLocalMedia(true);
+        await syncGuestOutgoingTracks();
         if (state.step === 3) renderStudioStage();
       }
       showToast(state.facingMode === 'user' ? 'Front camera selected' : 'Rear camera selected');
@@ -915,6 +1068,10 @@
       }
       document.getElementById('grJoinActions').classList.add('hidden');
       document.getElementById('grWaitingState').classList.remove('hidden');
+      if (urlParams.get('demo') === '1') {
+        document.getElementById('btnDemoAdmit')?.classList.remove('hidden');
+      }
+      await syncGuestOutgoingTracks();
       announceGuestToHost();
       showToast('Connected to Backstage — Waiting for Host');
     }
@@ -1034,9 +1191,10 @@
       const videoNav = document.getElementById('videoPlayGroup');
       if (!container) return;
 
-      const hostHasVid = Boolean(state.hostRemoteStream && state.hostRemoteStream.getVideoTracks().length);
+      const hostHasVid = Boolean(state.hostCamOn && state.hostRemoteStream && state.hostRemoteStream.getVideoTracks().length);
       const guestHasVid = Boolean(state.isCamOn && state.localStream && state.localStream.getVideoTracks().length);
-      const hostTile = buildParticipantCard('Rajesh Kushwaha', 'Host & Founder', 'RK', 'linear-gradient(135deg,#2563eb,#1d4ed8)', true, true, hostHasVid, 'data-host-video="true"');
+      const hostInitials = getInitials(state.hostName || 'RK');
+      const hostTile = buildParticipantCard(state.hostName || 'Rajesh Kushwaha', state.hostRole || 'Host & Founder', hostInitials, 'linear-gradient(135deg,#2563eb,#1d4ed8)', true, state.hostMicOn, hostHasVid, 'data-host-video="true"');
       const guestTile = buildParticipantCard(state.guestName, state.guestRole, getInitials(state.guestName), 'linear-gradient(135deg,#059669,#0d9488)', false, state.isMicOn, guestHasVid, 'data-guest-video="true"');
 
       if (state.sharedMediaType) {
@@ -1191,6 +1349,10 @@
     function renderYouTubeChat() {
       const box = document.getElementById('ytMessagesList');
       if (!box) return;
+      if (!state.ytComments.length) {
+        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">YouTube Live Chat जुड़ने पर दर्शक कमेंट्स यहाँ दिखेंगे...</div>';
+        return;
+      }
       box.innerHTML = state.ytComments.map(c => `
         <div class="p-2.5 rounded-xl border ${c.superchat ? 'bg-amber-950/35 border-amber-600/50' : 'bg-[#0d0e14] border-zinc-800/90'}">
           <div class="flex items-center justify-between gap-2 mb-1">
@@ -1205,6 +1367,10 @@
     function renderPrivateChat() {
       const box = document.getElementById('privateMessagesList');
       if (!box) return;
+      if (!state.privateMessages.length) {
+        box.innerHTML = '<div class="text-[11px] text-zinc-500 text-center py-6">Host के साथ निजी बातचीत यहाँ दिखेगी (YouTube पर नहीं जाएगी)।</div>';
+        return;
+      }
       box.innerHTML = state.privateMessages.map(m => `
         <div class="p-2.5 rounded-xl bg-amber-950/20 border border-amber-800/40">
           <div class="flex items-center justify-between text-[10px] mb-1">
@@ -1254,15 +1420,58 @@
       });
     }
 
-    function handleGuestSlideUpload(e) {
+    function compressImageToDataUrl(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1280;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const cvs = document.createElement('canvas');
+            cvs.width = Math.round(img.width * scale);
+            cvs.height = Math.round(img.height * scale);
+            cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+            resolve(cvs.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => resolve('');
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function syncSlidesToHost() {
+      sendGuestSignal({
+        type: 'guest:slides',
+        mediaType: state.sharedMediaType,
+        slides: state.sharedSlides,
+        slideIdx: state.sharedSlideIdx
+      });
+    }
+
+    async function handleGuestSlideUpload(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      state.sharedSlides = files.map(f => ({ type: 'image', url: URL.createObjectURL(f) }));
+      const items = [];
+      for (const f of files) {
+        if (f.type && f.type.startsWith('image/')) {
+          const url = await compressImageToDataUrl(f);
+          if (url) items.push({ type: 'image', url, title: f.name });
+        }
+      }
+      if (!items.length) {
+        showToast('Please select image files (PNG/JPG/WebP)');
+        return;
+      }
+      state.sharedSlides = items;
       state.sharedSlideIdx = 0;
       state.sharedMediaType = 'slides';
       closeShareSheet();
       renderStudioStage();
-      showToast(`${files.length} slide(s) shared to stage`);
+      syncSlidesToHost();
+      showToast(`${items.length} slide(s) shared to stage`);
     }
 
     function loadSampleSlides() {
@@ -1271,6 +1480,7 @@
       state.sharedMediaType = 'slides';
       closeShareSheet();
       renderStudioStage();
+      syncSlidesToHost();
       showToast('3 sample historical slides loaded');
     }
 
@@ -1278,12 +1488,14 @@
       if (!state.sharedSlides.length) return;
       state.sharedSlideIdx = (state.sharedSlideIdx - 1 + state.sharedSlides.length) % state.sharedSlides.length;
       renderStudioStage();
+      syncSlidesToHost();
     }
 
     function nextSharedSlide() {
       if (!state.sharedSlides.length) return;
       state.sharedSlideIdx = (state.sharedSlideIdx + 1) % state.sharedSlides.length;
       renderStudioStage();
+      syncSlidesToHost();
     }
 
     function handleGuestVideoUpload(e) {
@@ -1334,19 +1546,24 @@
         stream.getVideoTracks()[0].onended = () => stopGuestMediaShare();
         closeShareSheet();
         renderStudioStage();
+        await syncGuestOutgoingTracks();
+        sendGuestSignal({ type: 'guest:media-state', mediaType: 'screen', streamId: stream.id, active: true });
         showToast('Screen share active');
       } catch (err) {
         showToast('Screen share cancelled');
       }
     }
 
-    function stopGuestMediaShare() {
+    async function stopGuestMediaShare() {
       if (state.sharedScreenStream) {
         state.sharedScreenStream.getTracks().forEach(t => t.stop());
         state.sharedScreenStream = null;
       }
       state.sharedMediaType = null;
       renderStudioStage();
+      await syncGuestOutgoingTracks();
+      sendGuestSignal({ type: 'guest:media-state', mediaType: null, active: false });
+      sendGuestSignal({ type: 'guest:slides', mediaType: null, slides: [], slideIdx: 0 });
       showToast('Stopped media sharing');
     }
 
