@@ -9,6 +9,47 @@ const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 
+function resolveFfmpegPath() {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  try {
+    const staticPath = require('ffmpeg-static');
+    if (staticPath) return staticPath;
+  } catch (e) {}
+  return 'ffmpeg';
+}
+
+const FFMPEG_BIN = resolveFfmpegPath();
+let detectedVideoEncoder = 'libx264';
+
+function detectHardwareEncoder() {
+  const candidates = ['h264_nvenc', 'h264_qsv', 'h264_amf'];
+  const tryNext = idx => {
+    if (idx >= candidates.length) {
+      detectedVideoEncoder = 'libx264';
+      return;
+    }
+    const enc = candidates[idx];
+    try {
+      const probe = spawn(FFMPEG_BIN, [
+        '-f', 'lavfi', '-i', 'color=c=black:s=320x180:d=0.1',
+        '-c:v', enc, '-f', 'null', '-'
+      ]);
+      probe.on('close', code => {
+        if (code === 0) {
+          detectedVideoEncoder = enc;
+        } else {
+          tryNext(idx + 1);
+        }
+      });
+      probe.on('error', () => tryNext(idx + 1));
+    } catch (e) {
+      tryNext(idx + 1);
+    }
+  };
+  tryNext(0);
+}
+detectHardwareEncoder();
+
 const app = express();
 app.set('trust proxy', true);
 app.use(cors());
@@ -180,19 +221,36 @@ app.get('/join/:roomId', (req, res) => {
   res.redirect(`/index.html?room=${roomId}&server=${serverOrigin}`);
 });
 
+function extractYouTubeVideoId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    if (u.searchParams.get('v')) return u.searchParams.get('v');
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  } catch (e) {}
+  return s;
+}
+
 // YouTube Live Chat Polling Endpoint (Direct YouTube Data API v3 integration)
 app.post('/api/youtube/connect-chat', async (req, res) => {
   try {
-    const { videoId, apiKey, roomId } = req.body || {};
-    const key = apiKey || YOUTUBE_API_KEY;
-    if (!videoId) return res.status(400).json({ ok: false, error: 'Video ID is required' });
-    if (!key) return res.status(400).json({ ok: false, error: 'YouTube API Key is required' });
+    const { videoId: rawVideoId, apiKey, roomId } = req.body || {};
+    const videoId = extractYouTubeVideoId(rawVideoId);
+    const key = String(apiKey || YOUTUBE_API_KEY || '').trim();
+    if (!videoId) return res.status(400).json({ ok: false, error: 'Video ID or YouTube Live URL is required' });
+    if (!key) return res.status(400).json({ ok: false, error: 'YouTube Data API v3 Key is required' });
 
     // Step 1: Retrieve active liveChatId for the broadcast video
     const fetchFn = await getFetchInstance();
     const vidResp = await fetchFn(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(key)}`);
-    if (!vidResp.ok) return res.status(vidResp.status).json({ ok: false, error: 'Failed to query YouTube API' });
-    const vidData = await vidResp.json();
+    const vidData = await vidResp.json().catch(() => ({}));
+    if (!vidResp.ok) {
+      const apiErr = vidData && vidData.error && vidData.error.message ? vidData.error.message : 'Failed to query YouTube API';
+      return res.status(vidResp.status).json({ ok: false, error: apiErr });
+    }
     const item = vidData.items && vidData.items[0];
     const liveChatId = item && item.liveStreamingDetails && item.liveStreamingDetails.activeLiveChatId;
 
@@ -202,16 +260,35 @@ app.post('/api/youtube/connect-chat', async (req, res) => {
 
     const targetRoomId = roomId || 'room-histofy-01';
     const room = getOrCreateRoom(targetRoomId);
+    if (activeYoutubeChatPollers.has(targetRoomId)) {
+      clearInterval(activeYoutubeChatPollers.get(targetRoomId));
+      activeYoutubeChatPollers.delete(targetRoomId);
+    }
     room.liveChatId = liveChatId;
     room.youtubeApiKey = key;
+    room.nextPageToken = null;
 
-    // Start background polling if not already running for this room
+    // Start background polling for this room
     startYtChatPoller(targetRoomId);
 
-    return res.json({ ok: true, liveChatId });
+    return res.json({ ok: true, videoId, liveChatId });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message || 'Error connecting to YouTube Live Chat' });
   }
+});
+
+app.post('/api/youtube/disconnect-chat', (req, res) => {
+  const targetRoomId = (req.body && req.body.roomId) || 'room-histofy-01';
+  if (activeYoutubeChatPollers.has(targetRoomId)) {
+    clearInterval(activeYoutubeChatPollers.get(targetRoomId));
+    activeYoutubeChatPollers.delete(targetRoomId);
+  }
+  const room = rooms.get(targetRoomId);
+  if (room) {
+    room.liveChatId = null;
+    room.nextPageToken = null;
+  }
+  res.json({ ok: true });
 });
 
 function startYtChatPoller(roomId) {
@@ -279,36 +356,48 @@ io.on('connection', socket => {
     socket.data.roomId = rid;
     // Clean up any stale FFmpeg process for this room
     if (activeFfmpegProcesses.has(rid)) {
-      try { 
+      try {
         const oldProc = activeFfmpegProcesses.get(rid);
-        if (oldProc && oldProc.stdin) oldProc.stdin.end(); 
+        if (oldProc && oldProc.stdin) oldProc.stdin.end();
       } catch (e) {}
       activeFfmpegProcesses.delete(rid);
     }
 
-    if (!Array.isArray(targets) || targets.length === 0) return;
+    if (!Array.isArray(targets) || targets.length === 0) {
+      socket.emit('stream:error', { error: 'No RTMP destinations selected.' });
+      return;
+    }
 
-    // Build FFmpeg tee output string: [f=flv]rtmp1|[f=flv]rtmp2|...
-    const teeOutputs = targets
-      .filter(t => t && t.url)
-      .map(t => `[f=flv:onfail=ignore]${t.url}`)
+    // Build FFmpeg tee output string: [f=flv:onfail=ignore]rtmp1|[f=flv:onfail=ignore]rtmp2|...
+    const cleanTargets = targets.filter(t => t && t.url && String(t.url).trim());
+    const teeOutputs = cleanTargets
+      .map(t => `[f=flv:onfail=ignore]${String(t.url).trim()}`)
       .join('|');
 
-    if (!teeOutputs) return;
+    if (!teeOutputs) {
+      socket.emit('stream:error', { error: 'Valid RTMP destination URL or Stream Key required.' });
+      return;
+    }
 
     const streamFps = fps || 30;
-    const streamHeight = res || 1080;
+    const streamHeight = res || 720;
     const streamWidth = Math.round(streamHeight * (16 / 9));
+    const vBitrate = streamHeight >= 1080 ? '4500k' : '2500k';
+    const vMaxrate = streamHeight >= 1080 ? '5000k' : '3000k';
 
-    // Robust broadcast-grade arguments for Multi-RTMP push to YouTube, Facebook, X, etc.
+    const encoderArgs = detectedVideoEncoder === 'libx264'
+      ? ['-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency']
+      : ['-c:v', detectedVideoEncoder];
+
+    // Broadcast-grade arguments for live WebM pipe -> Multi-RTMP tee muxer
     const ffmpegArgs = [
-      '-re',
-      '-i', 'pipe:0', // Read WebM video/audio stream from browser stdin
-      '-c:v', 'libx264',
-      '-preset', 'veryfast',
-      '-tune', 'zerolatency',
-      '-b:v', streamHeight >= 1080 ? '4500k' : '2500k',
-      '-maxrate', streamHeight >= 1080 ? '5000k' : '3000k',
+      '-fflags', '+genpts',
+      '-thread_queue_size', '512',
+      '-f', 'webm',
+      '-i', 'pipe:0',
+      ...encoderArgs,
+      '-b:v', vBitrate,
+      '-maxrate', vMaxrate,
       '-bufsize', '6000k',
       '-pix_fmt', 'yuv420p',
       '-g', String(streamFps * 2), // Strict 2-second Keyframe Interval required by YouTube / FB Live
@@ -317,25 +406,50 @@ io.on('connection', socket => {
       '-c:a', 'aac',
       '-b:a', '160k',
       '-ar', '44100',
-      '-f', 'tee',
+      '-flags', '+global_header',
       '-map', '0:v',
       '-map', '0:a?',
+      '-f', 'tee',
       teeOutputs
     ];
 
     try {
-      const ffmpeg = spawn('ffmpeg', ffmpegArgs);
+      const ffmpeg = spawn(FFMPEG_BIN, ffmpegArgs);
       activeFfmpegProcesses.set(rid, ffmpeg);
+
+      if (ffmpeg.stdin) {
+        ffmpeg.stdin.on('error', () => {});
+      }
+
+      socket.emit('stream:started', {
+        targetsCount: cleanTargets.length,
+        encoder: detectedVideoEncoder,
+        resolution: `${streamWidth}x${streamHeight}`,
+        fps: streamFps
+      });
 
       ffmpeg.stderr.on('data', data => {
         const msg = data.toString();
-        if (msg.includes('frame=') || msg.includes('fps=') || msg.includes('speed=') || msg.includes('Error')) {
-          socket.emit('stream:status', { message: msg.slice(0, 120), isError: msg.includes('Error') });
+        const fpsMatch = msg.match(/fps=\s*([\d.]+)/);
+        const brMatch = msg.match(/bitrate=\s*([^\s]+)/);
+        const spdMatch = msg.match(/speed=\s*([^\s]+)/);
+        const isErr = /error|failed|refused|invalid|broken/i.test(msg);
+        if (fpsMatch || isErr) {
+          socket.emit('stream:status', {
+            message: msg.trim().slice(0, 140),
+            fps: fpsMatch ? fpsMatch[1] : null,
+            bitrate: brMatch ? brMatch[1] : null,
+            speed: spdMatch ? spdMatch[1] : null,
+            encoder: detectedVideoEncoder,
+            isError: isErr
+          });
         }
       });
 
       ffmpeg.on('close', code => {
-        activeFfmpegProcesses.delete(rid);
+        if (activeFfmpegProcesses.get(rid) === ffmpeg) {
+          activeFfmpegProcesses.delete(rid);
+        }
         socket.emit('stream:stopped', { code });
       });
 

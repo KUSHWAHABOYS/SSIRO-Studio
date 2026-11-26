@@ -886,21 +886,24 @@
         <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> Multi-Destination RTMP</span>
         <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
+      <div id="destHintBanner" class="text-[10.5px] text-zinc-400 bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
+        सभी Stream Keys 100% सुरक्षित और केवल आपके अपने कंप्यूटर (`localStorage`) में सेव रहती हैं।
+      </div>
       <div class="space-y-2 text-xs">
         <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube Live</span><input id="chkDestYt" type="checkbox" checked onchange="syncDestCount()" class="accent-blue-500" /></div>
-          <input id="keyDestYt" type="password" placeholder="YouTube Stream Key (Stored 100% locally)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+          <div class="flex items-center justify-between font-bold"><span class="text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube Live</span><input id="chkDestYt" type="checkbox" checked onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestYt" type="password" oninput="saveDestinationsToStorage()" placeholder="YouTube Stream Key or rtmp:// URL (Stored 100% locally)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
         </div>
         <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount()" class="accent-blue-500" /></div>
-          <input id="keyDestFb" type="password" placeholder="Facebook Stream Key..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+          <div class="flex items-center justify-between font-bold"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestFb" type="password" oninput="saveDestinationsToStorage()" placeholder="Facebook Stream Key or rtmps:// URL..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
         </div>
         <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-          <div class="flex items-center justify-between font-bold"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount()" class="accent-blue-500" /></div>
-          <input id="keyDestX" type="password" placeholder="RTMP URL + Stream Key..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+          <div class="flex items-center justify-between font-bold"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
+          <input id="keyDestX" type="password" oninput="saveDestinationsToStorage()" placeholder="Full RTMP URL + Stream Key (rtmp://...)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
         </div>
       </div>
-      <div class="flex justify-end"><button onclick="closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Done</button></div>
+      <div class="flex justify-end"><button onclick="saveDestinationsToStorage(); closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Done</button></div>
     </div>
   </div>
 
@@ -952,11 +955,12 @@
         <span class="text-xs font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>Connect YouTube Live Chat</span>
         <button onclick="closeModal('ytSyncModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
-      <input id="ytVidIdInp" type="text" placeholder="YouTube Live Video ID (e.g. dQw4w9WgXcQ)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
-      <input id="ytApiKeyInp" type="password" placeholder="YouTube Data API v3 Key" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <input id="ytVidIdInp" type="text" placeholder="YouTube Live Video ID or URL (e.g. dQw4w9WgXcQ)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <input id="ytApiKeyInp" type="password" placeholder="YouTube Data API v3 Key (Stored 100% locally)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <div id="ytSyncStatus" class="text-[10.5px] text-zinc-400 min-h-[16px]"></div>
       <div class="flex justify-end gap-2">
         <button onclick="closeModal('ytSyncModal')" class="px-3 py-1.5 rounded bg-[var(--bg-card)] text-xs font-bold">Close</button>
-        <button onclick="connectYtChatApi()" class="px-3 py-1.5 rounded bg-red-600 text-white text-xs font-bold">Connect</button>
+        <button id="btnConnectYt" onclick="connectYtChatApi()" class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-bold">Connect</button>
       </div>
     </div>
   </div>
@@ -2837,14 +2841,94 @@
     }
 
     // ==================== HEADER, HARDWARE & UTILITY CONTROLS ====================
-    function toggleLiveBroadcast() {
-      app.isLive = !app.isLive;
+    function saveDestinationsToStorage() {
+      try {
+        const data = {
+          ytChk: Boolean(document.getElementById('chkDestYt')?.checked),
+          ytKey: document.getElementById('keyDestYt')?.value || '',
+          fbChk: Boolean(document.getElementById('chkDestFb')?.checked),
+          fbKey: document.getElementById('keyDestFb')?.value || '',
+          xChk: Boolean(document.getElementById('chkDestX')?.checked),
+          xKey: document.getElementById('keyDestX')?.value || ''
+        };
+        localStorage.setItem('histofy_rtmp_dests', JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadDestinationsFromStorage() {
+      try {
+        const raw = localStorage.getItem('histofy_rtmp_dests');
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (document.getElementById('chkDestYt') && typeof d.ytChk === 'boolean') document.getElementById('chkDestYt').checked = d.ytChk;
+          if (document.getElementById('keyDestYt') && typeof d.ytKey === 'string') document.getElementById('keyDestYt').value = d.ytKey;
+          if (document.getElementById('chkDestFb') && typeof d.fbChk === 'boolean') document.getElementById('chkDestFb').checked = d.fbChk;
+          if (document.getElementById('keyDestFb') && typeof d.fbKey === 'string') document.getElementById('keyDestFb').value = d.fbKey;
+          if (document.getElementById('chkDestX') && typeof d.xChk === 'boolean') document.getElementById('chkDestX').checked = d.xChk;
+          if (document.getElementById('keyDestX') && typeof d.xKey === 'string') document.getElementById('keyDestX').value = d.xKey;
+        }
+        const ytRaw = localStorage.getItem('histofy_yt_sync');
+        if (ytRaw) {
+          const y = JSON.parse(ytRaw);
+          if (document.getElementById('ytVidIdInp') && y.videoId) document.getElementById('ytVidIdInp').value = y.videoId;
+          if (document.getElementById('ytApiKeyInp') && y.apiKey) document.getElementById('ytApiKeyInp').value = y.apiKey;
+        }
+      } catch (e) {}
+      syncDestCount();
+    }
+
+    function normalizeRtmpTarget(platform, rawVal) {
+      const val = String(rawVal || '').trim();
+      if (!val) return '';
+      if (/^rtmps?:\/\//i.test(val) || val.startsWith('test:') || val.startsWith('file:')) return val;
+      if (platform === 'yt') return 'rtmp://a.rtmp.youtube.com/live2/' + val;
+      if (platform === 'fb') return 'rtmps://live-api-s.facebook.com:443/rtmp/' + val;
+      return val;
+    }
+
+    function getEnabledRtmpTargets() {
+      const targets = [];
+      if (document.getElementById('chkDestYt')?.checked) {
+        const u = normalizeRtmpTarget('yt', document.getElementById('keyDestYt')?.value);
+        if (u) targets.push({ name: 'YouTube', url: u });
+      }
+      if (document.getElementById('chkDestFb')?.checked) {
+        const u = normalizeRtmpTarget('fb', document.getElementById('keyDestFb')?.value);
+        if (u) targets.push({ name: 'Facebook', url: u });
+      }
+      if (document.getElementById('chkDestX')?.checked) {
+        const u = normalizeRtmpTarget('x', document.getElementById('keyDestX')?.value);
+        if (u) targets.push({ name: 'Custom', url: u });
+      }
+      return targets;
+    }
+
+    async function toggleLiveBroadcast() {
       const btn = document.getElementById('btnGoLive');
-      const cnt = document.getElementById('badgeActiveDestCount').innerText;
-      if (app.isLive) {
+      const healthEl = document.getElementById('txtStreamHealth');
+
+      if (!app.isLive) {
+        const targets = getEnabledRtmpTargets();
+        if (!targets.length) {
+          const hint = document.getElementById('destHintBanner');
+          if (hint) {
+            hint.className = 'text-[10.5px] text-amber-300 bg-amber-950/50 px-2.5 py-1.5 rounded-lg border border-amber-600/50';
+            hint.innerText = 'कृपया लाइव जाने से पहले कम से कम एक प्लेटफॉर्म की Stream Key या RTMP URL डालें।';
+          }
+          openModal('destModal');
+          return;
+        }
+
+        if (app.hostMic && !app.hostAudioStream) {
+          await ensureHostAudioStream();
+        }
+
+        app.isLive = true;
+        const cnt = targets.length;
         btn.className = 'px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-red-600 hover:bg-red-500 text-white shadow';
         btn.innerHTML = `End Live (${cnt})`;
         app.liveSeconds = 0;
+        if (app.liveTimerHandle) clearInterval(app.liveTimerHandle);
         app.liveTimerHandle = setInterval(() => {
           app.liveSeconds++;
           const h = String(Math.floor(app.liveSeconds / 3600)).padStart(2, '0');
@@ -2852,10 +2936,44 @@
           const s = String(app.liveSeconds % 60).padStart(2, '0');
           document.getElementById('txtLiveTimer').innerText = `LIVE ${h}:${m}:${s}`;
         }, 1000);
+
+        if (healthEl) healthEl.innerText = `LIVE • Starting FFmpeg (${cnt} Dest)...`;
+        sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: true });
+
+        try {
+          if (app.socket && app.socket.connected) {
+            app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: 30, res: 720 });
+            const stream = getProgramCompositeStream(30);
+            const mimeType = getSupportedWebmMimeType();
+            app.liveMediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3000000 });
+            app.liveMediaRecorder.ondataavailable = async e => {
+              if (e.data && e.data.size > 0 && app.isLive && app.socket && app.socket.connected) {
+                const buf = await e.data.arrayBuffer();
+                app.socket.emit('stream:chunk', buf);
+              }
+            };
+            app.liveMediaRecorder.start(400);
+          } else if (healthEl) {
+            healthEl.innerText = 'LIVE (Server offline — local timer only)';
+          }
+        } catch (err) {
+          if (healthEl) healthEl.innerText = 'Stream Init Error: ' + err.message;
+        }
       } else {
+        app.isLive = false;
         clearInterval(app.liveTimerHandle);
+        if (app.liveMediaRecorder && app.liveMediaRecorder.state !== 'inactive') {
+          try { app.liveMediaRecorder.stop(); } catch (e) {}
+        }
+        app.liveMediaRecorder = null;
+        if (app.socket && app.socket.connected) {
+          app.socket.emit('stream:stop', { roomId: app.roomId });
+        }
+        sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: false });
+        const cnt = document.getElementById('badgeActiveDestCount').innerText;
         btn.className = 'px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
         btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
+        if (healthEl) healthEl.innerText = '1080p • 30 FPS';
       }
     }
 
@@ -2864,9 +2982,15 @@
       const btn = document.getElementById('btnSafeDraft');
       const lbl = document.getElementById('txtDraftLabel');
       if (app.draftMode) {
+        app.draftSnapshot = {
+          layout: app.layout,
+          slideIdx: app.slideIdx,
+          activeOverlay: app.activeOverlay ? Object.assign({}, app.activeOverlay) : null
+        };
         btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/70 text-amber-300 border border-amber-600/60 flex items-center gap-1';
         lbl.innerText = 'Draft ON';
       } else {
+        app.draftSnapshot = null;
         btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1';
         lbl.innerText = 'Draft';
       }
@@ -2982,7 +3106,58 @@
       img.src = objUrl;
     }
     function saveHostNotes(v) { try { localStorage.setItem('histofy_host_notes', v); } catch (e) {} }
-    function connectYtChatApi() { closeModal('ytSyncModal'); }
+    async function connectYtChatApi() {
+      const videoId = document.getElementById('ytVidIdInp')?.value.trim();
+      const apiKey = document.getElementById('ytApiKeyInp')?.value.trim();
+      const statusEl = document.getElementById('ytSyncStatus');
+      const btn = document.getElementById('btnConnectYt');
+
+      if (!videoId || !apiKey) {
+        if (statusEl) {
+          statusEl.className = 'text-[10.5px] text-amber-400 min-h-[16px]';
+          statusEl.innerText = 'कृपया YouTube Live Video ID (या लिंक) और Data API v3 Key दोनों भरें।';
+        }
+        return;
+      }
+
+      try {
+        localStorage.setItem('histofy_yt_sync', JSON.stringify({ videoId, apiKey }));
+      } catch (e) {}
+
+      if (btn) btn.disabled = true;
+      if (statusEl) {
+        statusEl.className = 'text-[10.5px] text-sky-400 min-h-[16px]';
+        statusEl.innerText = 'YouTube Live Chat से जुड़ रहे हैं...';
+      }
+
+      try {
+        const resp = await fetch('/api/youtube/connect-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ videoId, apiKey, roomId: app.roomId })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.ok) {
+          if (statusEl) {
+            statusEl.className = 'text-[10.5px] text-emerald-400 font-bold min-h-[16px]';
+            statusEl.innerText = '✅ जुड़ाव सफल! लाइव कमेंट्स और Super Chat अब सीधे Chat टैब में आएँगे।';
+          }
+          setTimeout(() => closeModal('ytSyncModal'), 1000);
+        } else {
+          if (statusEl) {
+            statusEl.className = 'text-[10.5px] text-red-400 min-h-[16px]';
+            statusEl.innerText = '❌ ' + (data.error || 'YouTube से जुड़ने में समस्या आई।');
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-[10.5px] text-red-400 min-h-[16px]';
+          statusEl.innerText = '❌ सर्वर से संपर्क नहीं हो पाया: ' + err.message;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
     function openMonitorModal() { drawProgramCanvasFrame(); openModal('monitorModal'); }
     function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
@@ -3380,6 +3555,27 @@
           }
         });
         app.socket.on('studio:signal', data => handleGuestSignal(data));
+        app.socket.on('stream:started', info => {
+          const el = document.getElementById('txtStreamHealth');
+          if (el) el.innerText = `LIVE • ${info.resolution || '1280x720'} • ${info.fps || 30} FPS (${info.encoder || 'x264'})`;
+        });
+        app.socket.on('stream:status', st => {
+          const el = document.getElementById('txtStreamHealth');
+          if (!el || !app.isLive) return;
+          if (st.fps) {
+            el.innerText = `LIVE • ${st.fps} FPS • ${st.bitrate || ''} ${st.speed ? '(' + st.speed + ')' : ''}`;
+          } else if (st.isError) {
+            el.innerText = 'RTMP Warning: ' + String(st.message || '').slice(0, 60);
+          }
+        });
+        app.socket.on('stream:error', err => {
+          const el = document.getElementById('txtStreamHealth');
+          if (el) el.innerText = 'FFmpeg Error: ' + (err && err.error ? err.error : 'Unknown');
+        });
+        app.socket.on('stream:stopped', () => {
+          const el = document.getElementById('txtStreamHealth');
+          if (el && !app.isLive) el.innerText = '1080p • 30 FPS';
+        });
       }
     }
 
@@ -3390,6 +3586,7 @@
         const savedNotes = localStorage.getItem('histofy_host_notes');
         if (savedNotes) document.getElementById('hostNotesArea').value = savedNotes;
       } catch (e) {}
+      loadDestinationsFromStorage();
       updateTickerText(document.getElementById('tickerTextInp').value);
       lockStage16x9();
       renderStage();
