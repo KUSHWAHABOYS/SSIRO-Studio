@@ -298,8 +298,9 @@
     .vs-emblem-badge {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       z-index: 25; pointer-events: none; display: flex; align-items: center; justify-content: center;
-      width: clamp(50px, 11vw, 84px); height: clamp(50px, 11vw, 84px);
-      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.75));
+      width: var(--vs-logo-size, 74px); height: var(--vs-logo-size, 74px);
+      max-width: 24vw; max-height: 24vw;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.85));
     }
     .vs-emblem-badge svg { width: 100%; height: 100%; overflow: visible; }
     .vs-gallery-strip {
@@ -339,6 +340,19 @@
       border-radius: 4px; padding: 3px 1px; line-height: 1;
     }
     .ppt-resizer-line:hover::after { color: #60a5fa; border-color: #3b82f6; }
+
+    /* PPT Strip Horizontal Draggable Divider */
+    .ppt-h-resizer-line {
+      width: 68%; height: 10px; cursor: row-resize; position: relative;
+      display: flex; align-items: center; justify-content: center; z-index: 22; flex-shrink: 0;
+      touch-action: none;
+    }
+    .ppt-h-resizer-line::after {
+      content: '•••'; color: #94a3b8; font-size: 11px; letter-spacing: 2px; font-weight: 700;
+      background: rgba(16, 19, 30, 0.92); border: 1px solid var(--border-subtle);
+      border-radius: 4px; padding: 0 8px; line-height: 1.1;
+    }
+    .ppt-h-resizer-line:hover::after { color: #60a5fa; border-color: #3b82f6; }
 
     /* Freeform Edit Stage Handles */
     .freeform-box {
@@ -629,7 +643,7 @@
 
         <!-- LAYOUT CONTROL BAR -->
         <div class="sy-layout-strip">
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 flex-shrink-0">
             <button id="lay_solo" onclick="setLayout('solo')" class="sy-lay-btn"><i class="fa-solid fa-user"></i> Solo</button>
             <button id="lay_duo" onclick="setLayout('duo')" class="sy-lay-btn"><i class="fa-solid fa-user-group"></i> Duo</button>
             <button id="lay_vs" onclick="setLayout('vs')" class="sy-lay-btn"><i class="fa-solid fa-bolt text-amber-400"></i> VS</button>
@@ -638,38 +652,44 @@
             <button id="lay_ppt_strip" onclick="setLayout('ppt_strip')" class="sy-lay-btn"><i class="fa-solid fa-film"></i> PPT Strip</button>
             <button id="lay_edit" onclick="setLayout('edit')" class="sy-lay-btn"><i class="fa-solid fa-arrows-up-down-left-right text-sky-400"></i> Edit Stage</button>
 
-            <!-- VS Quick Controls (12 Pro Templates) -->
-            <select id="selVsLogoStyle" onchange="changeVsLogoStyle(this.value)" class="hidden ml-1 bg-[var(--bg-card)] border border-amber-500/50 text-[10px] font-bold rounded px-1.5 py-0.5 outline-none text-amber-300">
-              <option value="lightning_bolt">⚡ थंडर वोल्ट (Bolt)</option>
+            <!-- VS Quick Controls (Curated Templates + Logo Resizer) -->
+            <select id="selVsLogoStyle" onchange="changeVsLogoStyle(this.value)" class="hidden ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-amber-500/50 text-[10px] font-bold rounded px-1.5 py-0.5 outline-none text-amber-300">
               <option value="sword_crest">⚔️ क्रॉस स्वॉर्ड्स</option>
-              <option value="esports_wing">🦅 ई-स्पोर्ट्स विंग्स</option>
-              <option value="breaking_pillar">📺 टीवी न्यूज़ स्प्लिट</option>
-              <option value="hexagon_core">⬡ साइबर हेक्सागोन</option>
               <option value="crown_heritage">👑 राजदरबार मेहराब</option>
-              <option value="slash_ribbon">💥 डायगोनल स्लैश</option>
-              <option value="flame_star">🔥 महासंग्राम फ़्लेम</option>
-              <option value="shield_pro">🛡️ चैंपियन शील्ड</option>
-              <option value="prism_glass">💎 क्रिस्टल प्रिज्म</option>
-              <option value="verdict_scale">⚖️ न्याय व तथ्य</option>
-              <option value="matrix_x">✨ नियॉन X-कोर</option>
+              <option value="text_royal">✨ VS रॉयल गोल्ड टेक्स्ट</option>
+              <option value="text_clash">⚡ VS डुअल-टोन टेक्स्ट</option>
+              <option value="text_minimal">🎬 VS क्लीन स्टूडियो</option>
+              <option value="text_editorial">🔥 VS क्लासिक बोल्ड टेक्स्ट</option>
             </select>
+            <div id="vsSizeWrap" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5">
+              <span class="text-[9px] text-amber-300 font-semibold whitespace-nowrap">📐 साइज</span>
+              <input id="rngVsSize" type="range" min="32" max="150" value="74" oninput="setVsLogoSize(this.value)" class="w-16 flex-shrink-0 accent-amber-500" title="VS लोगो का आकार बदलें" />
+              <span id="lblVsSize" class="text-[9px] font-mono text-zinc-300 whitespace-nowrap">74px</span>
+            </div>
+
+            <!-- PPT Strip Quick Height Slider (Shrink Bottom Callers & Grow PPT) -->
+            <div id="pptStripSizeWrap" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap bg-[var(--bg-card)] border border-sky-500/40 rounded px-1.5 py-0.5">
+              <span class="text-[9px] text-sky-300 font-semibold whitespace-nowrap">📊 PPT साइज</span>
+              <input id="rngPptStripSplit" type="range" min="55" max="90" value="75" oninput="setPptStripSplit(this.value)" class="w-16 flex-shrink-0 accent-sky-500" title="PPT बड़ा करें व नीचे के कॉलर छोटे करें" />
+              <span id="lblPptStripSplit" class="text-[9px] font-mono text-zinc-300 whitespace-nowrap">75%</span>
+            </div>
 
             <!-- Freeform Quick Snap Tools -->
-            <div id="editStageTools" class="hidden items-center gap-1 ml-1">
+            <div id="editStageTools" class="hidden items-center gap-1 ml-1 flex-shrink-0 whitespace-nowrap">
               <button onclick="snapFreeform('grid')" class="sy-lay-btn text-sky-400">Auto Snap</button>
               <button onclick="snapFreeform('wide')" class="sy-lay-btn text-emerald-400">50/50</button>
               <button onclick="snapFreeform('reset')" class="sy-lay-btn text-amber-400">Reset</button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
             <button id="shp_169" onclick="setTileShape('16:9')" class="sy-lay-btn active">16:9</button>
             <button id="shp_11" onclick="setTileShape('1:1')" class="sy-lay-btn">1:1</button>
             <button id="shp_34" onclick="setTileShape('3:4')" class="sy-lay-btn">3:4</button>
           </div>
         </div>
 
-        <!-- 12 VS DESIGN TEMPLATES GALLERY BAR (Shown when VS Layout Active) -->
+        <!-- VS DESIGN TEMPLATES GALLERY BAR (Shown when VS Layout Active) -->
         <div id="vsGalleryStrip" class="hidden vs-gallery-strip"></div>
 
         <!-- BACKSTAGE CALLER TRAY -->
@@ -1691,8 +1711,10 @@
       prevLayoutBeforeSpot: 'grid',
       spotlightId: null,
       shape: '16:9',
-      vsStyle: 'lightning_bolt',
+      vsStyle: 'sword_crest',
+      vsSize: 74,
       pptSplit: 72,
+      pptStripSplit: 75,
       chatSubTab: 'live',
       hlAlign: 'full',
       hlTheme: 'ribbon',
@@ -1828,9 +1850,10 @@
       const cs = getComputedStyle(zone);
       const W = Math.max(120, zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
       const H = Math.max(90, zone.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
-      const gap = 6;
-      const targetStripH = Math.max(46, Math.min(Math.round(H * 0.25), H - 70));
-      const availSlideH = Math.max(54, H - targetStripH - gap);
+      const dividerH = 12;
+      const gap = 4;
+      const slideFrac = Math.max(0.55, Math.min(0.90, Number(app.pptStripSplit || 75) / 100));
+      const availSlideH = Math.max(54, Math.round((H - dividerH - gap * 2) * slideFrac));
 
       // Strictly lock PPT Slide Frame to 16:9 (never stretch wider than 16:9)
       let slideH = Math.min(availSlideH, W * (9 / 16));
@@ -1840,10 +1863,10 @@
       slideBox.style.width = slideW + 'px';
       slideBox.style.height = slideH + 'px';
 
-      // Compress bottom caller strip dynamically to fit ALL callers cleanly side-by-side
+      // Compress bottom caller strip dynamically to fill remaining space cleanly
       const callerTiles = stripBox.querySelectorAll('.ppt-strip-caller');
       const n = callerTiles.length;
-      const availStripH = Math.max(38, H - slideH - gap);
+      const availStripH = Math.max(26, H - slideH - dividerH - gap * 2);
       stripBox.style.height = availStripH + 'px';
       if (!n) return;
 
@@ -1857,8 +1880,8 @@
         tw = Math.floor(th * ratio);
       }
       callerTiles.forEach(t => {
-        t.style.width = Math.max(36, Math.floor(tw)) + 'px';
-        t.style.height = Math.max(28, Math.floor(th)) + 'px';
+        t.style.width = Math.max(28, Math.floor(tw)) + 'px';
+        t.style.height = Math.max(22, Math.floor(th)) + 'px';
       });
     }
 
@@ -2003,15 +2026,16 @@
         return;
       }
 
-      // 2. VS DEBATE CLASH (Full 1:1 Square + Custom Coded Beam & Emblem Templates)
+      // 2. VS DEBATE CLASH (Full 1:1 Square + Curated Resizable Emblems)
       if (app.layout === 'vs' && onStage.length >= 2) {
         const c1 = onStage[0];
         const c2 = onStage[1];
+        const sz = Math.max(32, Math.min(150, Number(app.vsSize || 74)));
         zone.innerHTML = `
           <div class="relative w-full h-full flex items-center justify-center gap-1.5">
             <div class="h-full aspect-square max-w-[49%]">${buildTileHTML(c1, 'A')}</div>
             ${buildVsDividerBeamHTML()}
-            <div class="vs-emblem-badge">${buildVsBadgeHTML()}</div>
+            <div class="vs-emblem-badge" style="--vs-logo-size:${sz}px;">${buildVsBadgeHTML()}</div>
             <div class="h-full aspect-square max-w-[49%]">${buildTileHTML(c2, 'B')}</div>
           </div>
         `;
@@ -2044,12 +2068,13 @@
         return;
       }
 
-      // 4. PPT BOTTOM STRIP (Mathematically Locked Strict 16:9 Slide + Auto-Compressed Caller Row)
+      // 4. PPT BOTTOM STRIP (Strict 16:9 Slide + Draggable Horizontal Resizer + Auto-Compressed Callers)
       if (app.layout === 'ppt_strip') {
         const s = app.slides[app.slideIdx] || app.slides[0];
         zone.innerHTML = `
-          <div class="ppt-strip-wrap w-full h-full flex flex-col items-center justify-center gap-1.5 overflow-hidden">
+          <div class="ppt-strip-wrap w-full h-full flex flex-col items-center justify-center gap-1 overflow-hidden">
             <div class="ppt-strip-slide-box shrink-0 flex items-center justify-center">${buildSlideFrameHTML(s)}</div>
+            <div class="ppt-h-resizer-line" onpointerdown="startPptStripResize(event)" title="ऊपर/नीचे खींचकर PPT बड़ा या छोटा करें"></div>
             <div class="ppt-strip-callers shrink-0 w-full flex items-center justify-center gap-1.5 overflow-hidden dense-col">
               ${onStage.map(c => `<div class="ppt-strip-caller shrink-0">${buildTileHTML(c)}</div>`).join('')}
             </div>
@@ -2165,63 +2190,48 @@
     }
 
     const VS_TEMPLATES = [
-      { id: 'lightning_bolt', label: '⚡ थंडर वोल्ट', beam: 'linear-gradient(180deg, transparent 0%, #38bdf8 20%, #facc15 50%, #f43f5e 80%, transparent 100%)', c1: '#0ea5e9', c2: '#e11d48', accent: '#facc15' },
-      { id: 'sword_crest', label: '⚔️ क्रॉस स्वॉर्ड्स', beam: 'linear-gradient(180deg, transparent 0%, #d97706 30%, #fef08a 50%, #d97706 70%, transparent 100%)', c1: '#78350f', c2: '#991b1b', accent: '#fbbf24' },
-      { id: 'esports_wing', label: '🦅 ई-स्पोर्ट्स विंग्स', beam: 'linear-gradient(180deg, transparent 0%, #2563eb 45%, #ef4444 55%, transparent 100%)', c1: '#1d4ed8', c2: '#dc2626', accent: '#f8fafc' },
-      { id: 'breaking_pillar', label: '📺 टीवी न्यूज़ स्प्लिट', beam: 'linear-gradient(180deg, #1e3a8a 0%, #facc15 50%, #b91c1c 100%)', c1: '#0f172a', c2: '#991b1b', accent: '#facc15' },
-      { id: 'hexagon_core', label: '⬡ साइबर हेक्सागोन', beam: 'linear-gradient(180deg, transparent 0%, #06b6d4 50%, transparent 100%)', c1: '#083344', c2: '#164e63', accent: '#22d3ee' },
-      { id: 'crown_heritage', label: '👑 राजदरबार मेहराब', beam: 'linear-gradient(180deg, transparent 0%, #b45309 25%, #fde68a 50%, #b45309 75%, transparent 100%)', c1: '#451a03', c2: '#7c2d12', accent: '#fbbf24' },
-      { id: 'slash_ribbon', label: '💥 डायगोनल स्लैश', beam: 'linear-gradient(180deg, transparent 0%, #ec4899 50%, transparent 100%)', c1: '#1e1b4b', c2: '#831843', accent: '#f472b6' },
-      { id: 'flame_star', label: '🔥 महासंग्राम फ़्लेम', beam: 'linear-gradient(180deg, transparent 0%, #f97316 50%, transparent 100%)', c1: '#7c2d12', c2: '#b91c1c', accent: '#fef08a' },
-      { id: 'shield_pro', label: '🛡️ चैंपियन शील्ड', beam: 'linear-gradient(180deg, transparent 0%, #94a3b8 50%, transparent 100%)', c1: '#1e293b', c2: '#0f172a', accent: '#f59e0b' },
-      { id: 'prism_glass', label: '💎 क्रिस्टल प्रिज्म', beam: 'linear-gradient(180deg, transparent 0%, #3b82f6 35%, #ffffff 50%, #ef4444 65%, transparent 100%)', c1: '#2563eb', c2: '#be123c', accent: '#e0f2fe' },
-      { id: 'verdict_scale', label: '⚖️ न्याय व तथ्य', beam: 'linear-gradient(180deg, transparent 0%, #10b981 50%, transparent 100%)', c1: '#064e3b', c2: '#0f172a', accent: '#34d399' },
-      { id: 'matrix_x', label: '✨ नियॉन X-कोर', beam: 'linear-gradient(180deg, transparent 0%, #a855f7 50%, transparent 100%)', c1: '#3b0764', c2: '#030712', accent: '#e879f9' }
+      { id: 'sword_crest', label: '⚔️ क्रॉस स्वॉर्ड्स', beam: 'linear-gradient(180deg, transparent 0%, #d97706 30%, #fef08a 50%, #d97706 70%, transparent 100%)', c1: '#78350f', accent: '#fbbf24' },
+      { id: 'crown_heritage', label: '👑 राजदरबार मेहराब', beam: 'linear-gradient(180deg, transparent 0%, #b45309 25%, #fde68a 50%, #b45309 75%, transparent 100%)', c1: '#451a03', accent: '#fbbf24' },
+      { id: 'text_royal', label: "✨ 'VS' रॉयल गोल्ड", beam: 'linear-gradient(180deg, transparent 0%, #b45309 35%, #fef08a 50%, #b45309 65%, transparent 100%)', c1: '#f59e0b', accent: '#fef08a' },
+      { id: 'text_clash', label: "⚡ 'VS' डुअल-टोन", beam: 'linear-gradient(180deg, transparent 0%, #3b82f6 35%, #ffffff 50%, #ef4444 65%, transparent 100%)', c1: '#38bdf8', accent: '#ffffff' },
+      { id: 'text_minimal', label: "🎬 'VS' क्लीन स्टूडियो", beam: 'linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)', c1: '#ffffff', accent: '#f8fafc' },
+      { id: 'text_editorial', label: "🔥 'VS' बोल्ड न्यूज़", beam: 'linear-gradient(180deg, transparent 0%, #f59e0b 45%, #ef4444 55%, transparent 100%)', c1: '#fb923c', accent: '#fde047' }
     ];
 
     function buildVsDividerBeamHTML() {
       const m = VS_TEMPLATES.find(x => x.id === app.vsStyle) || VS_TEMPLATES[0];
-      return `<div class="vs-divider-beam" style="background:${m.beam}; box-shadow: 0 0 14px ${m.accent};"></div>`;
+      return `<div class="vs-divider-beam" style="background:${m.beam}; box-shadow: 0 0 12px ${m.accent};"></div>`;
     }
 
     function buildVsBadgeHTML() {
-      const st = app.vsStyle || 'lightning_bolt';
+      const st = app.vsStyle || 'sword_crest';
       const uid = 'vsg_' + st;
       if (st === 'sword_crest') {
         return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><line x1="16" y1="16" x2="84" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><line x1="84" y1="16" x2="16" y2="84" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><polygon points="50,10 86,28 78,76 50,92 22,76 14,28" fill="#0f172a" stroke="url(#${uid})" stroke-width="4"/><text x="50" y="57" text-anchor="middle" fill="#fde68a" font-size="28" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
       }
-      if (st === 'esports_wing') {
-        return `<svg viewBox="0 0 120 100"><polygon points="6,36 38,36 28,54 12,54" fill="#2563eb"/><polygon points="114,36 82,36 92,54 108,54" fill="#dc2626"/><polygon points="60,12 94,46 60,88 26,46" fill="#090d18" stroke="#f8fafc" stroke-width="3.5"/><polygon points="60,22 82,46 60,76 38,46" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/><text x="60" y="55" text-anchor="middle" fill="#ffffff" font-size="25" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
-      }
-      if (st === 'breaking_pillar') {
-        return `<svg viewBox="0 0 100 100"><polygon points="20,8 80,8 92,50 80,92 20,92 8,50" fill="#0f172a" stroke="#facc15" stroke-width="3.5"/><rect x="14" y="34" width="72" height="32" rx="4" fill="#dc2626" stroke="#fff" stroke-width="2"/><text x="50" y="57" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="700" font-family="Hind,sans-serif">VS</text></svg>`;
-      }
-      if (st === 'hexagon_core') {
-        return `<svg viewBox="0 0 100 100"><polygon points="50,6 90,28 90,72 50,94 10,72 10,28" fill="#04121c" stroke="#22d3ee" stroke-width="4"/><polygon points="50,16 80,33 80,67 50,84 20,67 20,33" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="6 4"/><text x="50" y="58" text-anchor="middle" fill="#67e8f9" font-size="27" font-weight="700" font-family="Rajdhani,sans-serif">VS</text></svg>`;
-      }
       if (st === 'crown_heritage') {
         return `<svg viewBox="0 0 100 100"><polygon points="18,32 32,16 50,28 68,16 82,32 82,42 18,42" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/><polygon points="18,44 82,44 76,84 50,94 24,84" fill="#1c0d04" stroke="#fbbf24" stroke-width="3.5"/><text x="50" y="74" text-anchor="middle" fill="#fde68a" font-size="26" font-weight="700" font-family="Lora,serif">VS</text></svg>`;
       }
-      if (st === 'slash_ribbon') {
-        return `<svg viewBox="0 0 110 100"><polygon points="22,18 98,18 82,82 6,82" fill="#0f172a" stroke="#f472b6" stroke-width="3.5"/><polygon points="30,26 88,26 76,74 18,74" fill="#be185d" opacity="0.85"/><text x="53" y="59" text-anchor="middle" fill="#ffffff" font-size="28" font-weight="700" font-family="Outfit,sans-serif">VS</text></svg>`;
+      if (st === 'text_clash') {
+        return `<svg viewBox="0 0 120 100"><text x="37" y="64" text-anchor="middle" fill="#38bdf8" stroke="#020617" stroke-width="2.5" font-size="52" font-weight="700" font-family="Outfit,Poppins,sans-serif">V</text><text x="82" y="64" text-anchor="middle" fill="#fb7185" stroke="#020617" stroke-width="2.5" font-size="52" font-weight="700" font-family="Outfit,Poppins,sans-serif">S</text></svg>`;
       }
-      if (st === 'flame_star') {
-        return `<svg viewBox="0 0 100 100"><polygon points="50,4 61,24 84,16 76,38 96,50 76,62 84,84 61,76 50,96 39,76 16,84 24,62 4,50 24,38 16,16 39,24" fill="#dc2626" stroke="#fde047" stroke-width="3"/><polygon points="50,18 68,32 76,50 68,68 50,82 32,68 24,50 32,32" fill="#7c2d12"/><text x="50" y="58" text-anchor="middle" fill="#fef08a" font-size="25" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
+      if (st === 'text_minimal') {
+        return `<svg viewBox="0 0 120 100"><line x1="26" y1="22" x2="94" y2="22" stroke="#facc15" stroke-width="3" stroke-linecap="round"/><text x="60" y="64" text-anchor="middle" fill="#ffffff" stroke="#090d16" stroke-width="1.5" font-size="48" font-weight="600" letter-spacing="3" font-family="Plus Jakarta Sans,Inter,sans-serif">VS</text><line x1="26" y1="78" x2="94" y2="78" stroke="#facc15" stroke-width="3" stroke-linecap="round"/></svg>`;
       }
-      if (st === 'shield_pro') {
-        return `<svg viewBox="0 0 100 100"><path d="M50 8 L88 20 L84 62 Q80 82 50 94 Q20 82 16 62 L12 20 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/><path d="M50 18 L76 26 L73 58 Q70 74 50 83 Q30 74 27 58 L24 26 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/><text x="50" y="58" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
+      if (st === 'text_editorial') {
+        return `<svg viewBox="0 0 120 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><text x="60" y="66" text-anchor="middle" fill="url(#${uid})" stroke="#090b11" stroke-width="2.5" font-size="54" font-weight="700" font-family="Hind,Poppins,sans-serif">VS</text></svg>`;
       }
-      if (st === 'prism_glass') {
-        return `<svg viewBox="0 0 100 100"><polygon points="50,6 92,50 50,94 8,50" fill="#0b1120" stroke="#e0f2fe" stroke-width="3.5"/><polygon points="50,6 92,50 50,50" fill="#ef4444" opacity="0.65"/><polygon points="50,6 8,50 50,50" fill="#3b82f6" opacity="0.75"/><text x="50" y="58" text-anchor="middle" fill="#ffffff" font-size="25" font-weight="700" font-family="Outfit,sans-serif">VS</text></svg>`;
-      }
-      if (st === 'verdict_scale') {
-        return `<svg viewBox="0 0 100 100"><rect x="14" y="20" width="72" height="60" rx="10" fill="#041b15" stroke="#34d399" stroke-width="3.5"/><line x1="22" y1="30" x2="78" y2="30" stroke="#10b981" stroke-width="2"/><line x1="22" y1="70" x2="78" y2="70" stroke="#10b981" stroke-width="2"/><text x="50" y="58" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="700" font-family="Hind,sans-serif">VS</text></svg>`;
-      }
-      if (st === 'matrix_x') {
-        return `<svg viewBox="0 0 100 100"><polygon points="18,10 34,10 50,36 66,10 82,10 58,50 82,90 66,90 50,64 34,90 18,90 42,50" fill="#7e22ce" stroke="#e879f9" stroke-width="3"/><polygon points="50,26 74,50 50,74 26,50" fill="#030712" stroke="#f0abfc" stroke-width="2.5"/><text x="50" y="57" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="700" font-family="Rajdhani,sans-serif">VS</text></svg>`;
-      }
-      // Default: lightning_bolt (Angular Electric Split Shard)
-      return `<svg viewBox="0 0 100 100"><polygon points="58,4 22,52 46,52 34,96 78,44 52,44" fill="#facc15" stroke="#ffffff" stroke-width="3"/><polygon points="18,32 82,32 74,68 26,68" fill="#090d1a" stroke="#38bdf8" stroke-width="3"/><text x="50" y="58" text-anchor="middle" fill="#fde047" font-size="26" font-weight="700" font-family="Poppins,sans-serif">VS</text></svg>`;
+      // text_royal (Pure Sculpted Brushed Gold VS Letters Only)
+      return `<svg viewBox="0 0 120 100"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><text x="60" y="66" text-anchor="middle" fill="url(#${uid})" stroke="#0f172a" stroke-width="2.5" font-size="54" font-weight="700" font-family="Noto Serif Devanagari,Lora,serif">VS</text></svg>`;
+    }
+
+    function setVsLogoSize(val) {
+      app.vsSize = Math.max(32, Math.min(150, Number(val || 74)));
+      const lbl = document.getElementById('lblVsSize');
+      if (lbl) lbl.innerText = app.vsSize + 'px';
+      const emblem = document.querySelector('#stageVideoZone .vs-emblem-badge');
+      if (emblem) emblem.style.setProperty('--vs-logo-size', app.vsSize + 'px');
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
     }
 
     function renderVsGalleryStrip() {
@@ -2611,7 +2621,17 @@
       const selVs = document.getElementById('selVsLogoStyle');
       if (selVs) {
         selVs.classList.toggle('hidden', app.layout !== 'vs');
-        selVs.value = app.vsStyle || 'lightning_bolt';
+        selVs.value = app.vsStyle || 'sword_crest';
+      }
+      const vsSzWrap = document.getElementById('vsSizeWrap');
+      if (vsSzWrap) {
+        vsSzWrap.classList.toggle('hidden', app.layout !== 'vs');
+        vsSzWrap.classList.toggle('flex', app.layout === 'vs');
+      }
+      const pptStripWrap = document.getElementById('pptStripSizeWrap');
+      if (pptStripWrap) {
+        pptStripWrap.classList.toggle('hidden', app.layout !== 'ppt_strip');
+        pptStripWrap.classList.toggle('flex', app.layout === 'ppt_strip');
       }
       if (typeof renderVsGalleryStrip === 'function') renderVsGalleryStrip();
       const et = document.getElementById('editStageTools');
@@ -2628,12 +2648,40 @@
     }
 
     function changeVsLogoStyle(st) {
-      app.vsStyle = st || 'lightning_bolt';
+      app.vsStyle = st || 'sword_crest';
       const selVs = document.getElementById('selVsLogoStyle');
       if (selVs) selVs.value = app.vsStyle;
       if (typeof renderVsGalleryStrip === 'function') renderVsGalleryStrip();
       renderStage();
       if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+    }
+
+    function setPptStripSplit(val) {
+      app.pptStripSplit = Math.max(55, Math.min(90, Number(val || 75)));
+      const rng = document.getElementById('rngPptStripSplit');
+      if (rng) rng.value = String(app.pptStripSplit);
+      const lbl = document.getElementById('lblPptStripSplit');
+      if (lbl) lbl.innerText = app.pptStripSplit + '%';
+      recalcPptStripGeometry();
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+    }
+
+    // Horizontal Draggable Divider for PPT Strip (Grow/Shrink PPT vs Bottom Callers)
+    function startPptStripResize(ev) {
+      ev.preventDefault();
+      const zone = document.getElementById('stageVideoZone');
+      if (!zone) return;
+      const onMove = e => {
+        const rect = zone.getBoundingClientRect();
+        const pct = Math.max(55, Math.min(90, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+        setPptStripSplit(pct);
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
     }
 
     // PPT Draggable Divider (Pointer Events for Mouse & Touch)
@@ -3976,136 +4024,95 @@
     }
 
     function drawVsEmblemOnCanvas(ctx, cx, cy, style, sy, sq) {
-      const st = style || 'lightning_bolt';
+      const st = style || 'sword_crest';
       const meta = VS_TEMPLATES.find(x => x.id === st) || VS_TEMPLATES[0];
+      const scale = Math.max(0.45, Math.min(2.1, Number(app.vsSize || 74) / 74));
       ctx.save();
 
-      // Full-height center divider glow beam
+      // Center divider glow beam
       if (typeof sy === 'number' && typeof sq === 'number') {
         const bGrad = ctx.createLinearGradient(cx, sy, cx, sy + sq);
         bGrad.addColorStop(0, 'rgba(255,255,255,0)');
         bGrad.addColorStop(0.5, meta.accent);
         bGrad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = bGrad;
-        ctx.fillRect(cx - 2.5, sy, 5, sq);
+        ctx.fillRect(cx - 2, sy, 4, sq);
       }
 
-      if (st === 'prism_glass') {
-        ctx.translate(cx, cy);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = '#0b1120';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 4;
-        ctx.fillRect(-34, -34, 68, 68);
-        ctx.strokeRect(-34, -34, 68, 68);
-        ctx.rotate(-Math.PI / 4);
-      } else if (st === 'hexagon_core') {
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      if (st === 'sword_crest') {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-36, -36); ctx.lineTo(36, 36); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(36, -36); ctx.lineTo(-36, 36); ctx.stroke();
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const ang = (Math.PI / 3) * i - Math.PI / 2;
-          const px = cx + Math.cos(ang) * 42;
-          const py = cy + Math.sin(ang) * 42;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
+        ctx.moveTo(0, -40); ctx.lineTo(36, -20); ctx.lineTo(28, 24);
+        ctx.lineTo(0, 42); ctx.lineTo(-28, 24); ctx.lineTo(-36, -20);
         ctx.closePath();
-        ctx.fillStyle = '#04121c';
+        ctx.fillStyle = '#0f172a';
         ctx.fill();
-        ctx.strokeStyle = '#22d3ee';
+        ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 4;
         ctx.stroke();
-      } else if (st === 'slash_ribbon') {
+        ctx.fillStyle = '#fde68a';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 26);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', 0, 1);
+      } else if (st === 'crown_heritage') {
         ctx.beginPath();
-        ctx.moveTo(cx - 32, cy - 34);
-        ctx.lineTo(cx + 46, cy - 34);
-        ctx.lineTo(cx + 32, cy + 34);
-        ctx.lineTo(cx - 46, cy + 34);
+        ctx.moveTo(-30, -14); ctx.lineTo(-16, -32); ctx.lineTo(0, -20); ctx.lineTo(16, -32); ctx.lineTo(30, -14);
         ctx.closePath();
-        ctx.fillStyle = '#be185d';
+        ctx.fillStyle = '#f59e0b';
         ctx.fill();
-        ctx.strokeStyle = '#f472b6';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (st === 'flame_star') {
         ctx.beginPath();
-        for (let i = 0; i < 16; i++) {
-          const r = i % 2 === 0 ? 46 : 26;
-          const ang = (Math.PI / 8) * i - Math.PI / 2;
-          const px = cx + Math.cos(ang) * r;
-          const py = cy + Math.sin(ang) * r;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
+        ctx.moveTo(-32, -8); ctx.lineTo(32, -8); ctx.lineTo(26, 30); ctx.lineTo(0, 40); ctx.lineTo(-26, 30);
         ctx.closePath();
-        ctx.fillStyle = '#dc2626';
+        ctx.fillStyle = '#1c0d04';
         ctx.fill();
-        ctx.strokeStyle = '#fde047';
+        ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 3.5;
         ctx.stroke();
-      } else if (st === 'sword_crest' || st === 'shield_pro' || st === 'crown_heritage') {
-        if (st === 'sword_crest') {
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.moveTo(cx - 38, cy - 38); ctx.lineTo(cx + 38, cy + 38); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(cx + 38, cy - 38); ctx.lineTo(cx - 38, cy + 38); ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - 42);
-        ctx.lineTo(cx + 38, cy - 22);
-        ctx.lineTo(cx + 30, cy + 26);
-        ctx.lineTo(cx, cy + 44);
-        ctx.lineTo(cx - 30, cy + 26);
-        ctx.lineTo(cx - 38, cy - 22);
-        ctx.closePath();
-        ctx.fillStyle = meta.c1;
-        ctx.fill();
-        ctx.strokeStyle = meta.accent;
+        ctx.fillStyle = '#fde68a';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 24);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', 0, 14);
+      } else if (st === 'text_clash') {
+        ctx.font = getCanvasFontStr('--stage-font', 700, 46);
+        ctx.textBaseline = 'middle';
         ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (st === 'esports_wing' || st === 'verdict_scale' || st === 'breaking_pillar') {
-        drawRoundedRectPath(ctx, cx - 44, cy - 28, 88, 56, st === 'verdict_scale' ? 12 : 4);
-        ctx.fillStyle = meta.c1;
-        ctx.fill();
-        ctx.strokeStyle = meta.accent;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      } else if (st === 'matrix_x') {
-        ctx.strokeStyle = '#e879f9';
-        ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.moveTo(cx - 30, cy - 34); ctx.lineTo(cx + 30, cy + 34); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx + 30, cy - 34); ctx.lineTo(cx - 30, cy + 34); ctx.stroke();
-        drawRoundedRectPath(ctx, cx - 28, cy - 22, 56, 44, 6);
-        ctx.fillStyle = '#030712';
-        ctx.fill();
-        ctx.strokeStyle = '#f0abfc';
+        ctx.strokeStyle = '#020617';
+        ctx.textAlign = 'center';
+        ctx.strokeText('V', -16, 0);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('V', -16, 0);
+        ctx.strokeText('S', 17, 0);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('S', 17, 0);
+      } else if (st === 'text_minimal') {
+        ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 3;
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-30, -24); ctx.lineTo(30, -24); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-30, 24); ctx.lineTo(30, 24); ctx.stroke();
+        ctx.font = getCanvasFontStr('--stage-font', 600, 42);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('VS', 0, 1);
       } else {
-        // lightning_bolt geometric electric polygon
-        ctx.beginPath();
-        ctx.moveTo(cx + 8, cy - 46);
-        ctx.lineTo(cx - 28, cy + 4);
-        ctx.lineTo(cx - 2, cy + 4);
-        ctx.lineTo(cx - 14, cy + 46);
-        ctx.lineTo(cx + 30, cy - 6);
-        ctx.lineTo(cx + 4, cy - 6);
-        ctx.closePath();
-        ctx.fillStyle = '#facc15';
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        drawRoundedRectPath(ctx, cx - 32, cy - 20, 64, 40, 6);
-        ctx.fillStyle = '#090d1a';
-        ctx.fill();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3;
-        ctx.stroke();
+        // Pure styled text (text_royal or text_editorial)
+        ctx.font = getCanvasFontStr('--stage-font', 700, 48);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#090b11';
+        ctx.strokeText('VS', 0, 1);
+        ctx.fillStyle = st === 'text_editorial' ? '#fb923c' : '#fbbf24';
+        ctx.fillText('VS', 0, 1);
       }
-
-      ctx.fillStyle = meta.accent;
-      ctx.font = getCanvasFontStr('--stage-font', 700, 24);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('VS', cx, cy + 1);
       ctx.restore();
     }
 
@@ -4337,14 +4344,14 @@
             drawCallerTileOnCanvas(ctx, c, tx, ty, tw, th);
           });
         } else if (app.layout === 'ppt_strip') {
-          const maxStripH = Math.round(zoneH * 0.25);
-          const availSlideH = zoneH - maxStripH - 12;
+          const slideFrac = Math.max(0.55, Math.min(0.90, Number(app.pptStripSplit || 75) / 100));
+          const availSlideH = Math.round((zoneH - 12) * slideFrac);
           let slideH = Math.min(availSlideH, zoneW * (9 / 16));
           let slideW = slideH * (16 / 9);
           const slideX = padX + (zoneW - slideW) / 2;
           drawSlideBoxOnCanvas(ctx, slideX, topY, slideW, slideH);
 
-          const stripH = zoneH - slideH - 12;
+          const stripH = Math.max(30, zoneH - slideH - 12);
           const gap = 10;
           let th = stripH;
           let tw = th * ratio;
