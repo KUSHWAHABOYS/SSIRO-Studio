@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TheHistoFy Studio — Guest Experience</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #090a0f;
+      color: #f4f4f5;
+    }
+
+    /* Audio-Reactive Glowing Ring */
+    @keyframes voicePulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
+      70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .speaking-pulse {
+      animation: voicePulse 1.5s infinite ease-out;
+      border-color: #10b981 !important;
+    }
+
+    /* Micro VU Equalizer */
+    @keyframes vuA { 0%, 100% { height: 3px; } 50% { height: 11px; } }
+    @keyframes vuB { 0%, 100% { height: 5px; } 50% { height: 14px; } }
+    @keyframes vuC { 0%, 100% { height: 2px; } 50% { height: 9px; } }
+    .vu-a { animation: vuA 0.4s infinite ease-in-out; }
+    .vu-b { animation: vuB 0.32s infinite ease-in-out 0.08s; }
+    .vu-c { animation: vuC 0.48s infinite ease-in-out 0.16s; }
+
+    /* Breaking News Ticker */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .ticker-track {
+      display: inline-block;
+      white-space: nowrap;
+      animation: marqueeScroll 22s linear infinite;
+    }
+
+    /* Smooth Modal / Sheet Entry */
+    @keyframes sheetUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter {
+      animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #090a0f; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-[#090a0f] text-zinc-100 select-none">
+
+  <!-- ==================== STEP 1: CLEAN GUEST ENTRY ==================== -->
+  <section id="step1Gate" class="h-[100dvh] w-full flex items-center justify-center p-4 overflow-y-auto bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-950/30 via-[#090a0f] to-[#090a0f]">
+    <div class="w-full max-w-md bg-[#12131a]/95 backdrop-blur-xl border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-5 sheet-enter">
+      
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-red-950/60">H</div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">TheHistoFy Live Studio</h1>
+          <p class="text-xs text-zinc-400 mt-0.5">Enter your details to join the live session</p>
+        </div>
+      </div>
+
+      <!-- Clean Guest Name, Role & Email Inputs -->
+      <div class="space-y-3.5">
+        <div>
+          <label for="guestNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Display Name</label>
+          <input id="guestNameInput" type="text" value="Dr. Arvind Sharma" placeholder="Enter your name" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+        </div>
+        <div>
+          <label for="guestRoleInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Role / Designation</label>
+          <input id="guestRoleInput" type="text" value="Senior Historian" placeholder="e.g. Guest, Historian, Panelist" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+        </div>
+        <div>
+          <label for="guestEmailInput" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Email</label>
+          <input id="guestEmailInput" type="email" value="arvind.sharma@gmail.com" oninput="checkEmailGpsGateUI()" placeholder="Enter your email" class="w-full bg-[#090a0f] border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+        </div>
+      </div>
+
+      <!-- Optional Location Prompt (Only appears if specifically enabled by Host) -->
+      <div id="step1GpsGateBox" class="hidden bg-zinc-900 border border-zinc-700 rounded-xl p-3 space-y-2">
+        <div class="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+          <i class="fa-solid fa-location-dot text-blue-400"></i>
+          <span>Location check required to join</span>
+        </div>
+        <button id="btnVerifyGuestGps" onclick="requestGuestGpsVerification()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 rounded-lg transition">
+          <i class="fa-solid fa-location-crosshairs mr-1"></i> Allow Location
+        </button>
+      </div>
+
+      <!-- Join Studio Button -->
+      <button onclick="completeGoogleAuth()" class="w-full bg-white hover:bg-zinc-100 active:scale-[0.99] text-zinc-900 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-3 shadow-lg transition">
+        <i class="fa-brands fa-google text-red-600 text-base"></i>
+        <span>Continue to Studio</span>
+      </button>
+
+    </div>
+  </section>
+
+  <!-- ==================== STEP 2: MOBILE & PC GREEN ROOM ==================== -->
+  <section id="step2GreenRoom" class="hidden h-[100dvh] w-full flex items-center justify-center p-4 overflow-y-auto bg-[#090a0f]">
+    <div class="w-full max-w-lg bg-[#12131a] border border-zinc-800 rounded-2xl p-5 shadow-2xl space-y-4 sheet-enter">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Green Room Check</h2>
+          <p class="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 mt-0.5">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="verifiedEmailBadge">arvind.sharma@gmail.com</span>
+          </p>
+        </div>
+        <span class="text-[10px] font-mono bg-zinc-800 text-zinc-300 px-2 py-1 rounded-md border border-zinc-700">PRE-FLIGHT</span>
+      </div>
+
+      <!-- Strict 16:9 Preview Box -->
+      <div class="relative w-full aspect-video bg-black rounded-xl border border-zinc-800 overflow-hidden flex items-center justify-center">
+        <video id="greenRoomVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+        
+        <!-- Avatar Mode Preview -->
+        <div id="greenRoomAvatar" class="flex flex-col items-center justify-center">
+          <div id="grAvatarRing" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 border-4 border-emerald-500 speaking-pulse flex items-center justify-center text-2xl font-black text-white shadow-xl">
+            AS
+          </div>
+          <span id="grPulseBadge" class="mt-3 text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 px-2.5 py-0.5 rounded-full">
+            VOICE PULSE ON
+          </span>
+        </div>
+
+        <!-- Preview Name Tag -->
+        <div class="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-md border-l-2 border-emerald-500 px-2.5 py-1 rounded-r">
+          <div id="grPreviewName" class="text-xs font-bold text-white leading-tight">Dr. Arvind Sharma</div>
+          <div id="grPreviewRole" class="text-[10px] text-zinc-400 leading-tight">Senior Historian</div>
+        </div>
+      </div>
+
+      <!-- Live Audio Level Meter -->
+      <div class="bg-[#090a0f] border border-zinc-800 rounded-xl p-3 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-semibold text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-microphone text-emerald-400"></i> Microphone Level
+          </span>
+          <span id="grMicStatusText" class="font-mono text-[10px] text-emerald-400">Active</span>
+        </div>
+        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="grAudioMeterBar" class="h-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-amber-400 rounded-full transition-all duration-100" style="width: 45%;"></div>
+        </div>
+      </div>
+
+      <!-- Quick Controls: Mic + Avatar Mode Toggle -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="grMicToggleBtn" onclick="toggleMic()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center justify-center gap-2 transition">
+          <i id="grMicIcon" class="fa-solid fa-microphone text-emerald-400"></i>
+          <span id="grMicLabel">Mic On</span>
+        </button>
+        <button id="grCamToggleBtn" onclick="toggleCamera()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center justify-center gap-2 transition">
+          <i id="grCamIcon" class="fa-solid fa-user-astronaut text-amber-400"></i>
+          <span id="grCamLabel">Avatar Mode</span>
+        </button>
+      </div>
+
+      <!-- Join Backstage / Waiting State -->
+      <div id="grJoinActions" class="space-y-2.5 pt-1">
+        <button onclick="joinBackstage()" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-sm py-3 rounded-xl shadow-lg shadow-blue-950/50 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-door-open"></i>
+          <span>Join Backstage</span>
+        </button>
+      </div>
+
+      <!-- Waiting for Host Banner (Hidden until Join Backstage clicked) -->
+      <div id="grWaitingState" class="hidden space-y-3 bg-amber-950/30 border border-amber-700/50 rounded-xl p-3.5 text-center">
+        <div class="flex items-center justify-center gap-2 text-amber-300 font-bold text-xs">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+          <span>Waiting for Host (Rajesh Kushwaha) to Admit...</span>
+        </div>
+        <button onclick="enterLiveStudio()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-lg transition shadow-md">
+          <i class="fa-solid fa-bolt mr-1"></i> Simulate Host Admit (Enter Live Studio)
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== STEP 3: RESPONSIVE LIVE GUEST STUDIO ==================== -->
+  <section id="step3Studio" class="hidden h-[100dvh] w-screen overflow-hidden flex flex-col md:flex-row bg-[#090a0f]">
+
+    <!-- LEFT COLUMN (Mobile: Full Width Stacked | PC: ~68% Left Flex-1) -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
+
+      <!-- 1. SLIM TOP STATUS BAR (44px) -->
+      <header class="h-11 shrink-0 bg-[#12131a] border-b border-zinc-800 px-3 flex items-center justify-between gap-2 z-20">
+        <!-- Clickable Stage Status Pill -->
+        <button id="stageStatusPill" onclick="toggleOnStageState()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold tracking-wide bg-red-600/20 text-red-400 border border-red-500/50 hover:bg-red-600/30 transition" title="Tap to toggle ON STAGE vs BACKSTAGE">
+          <span id="stageStatusDot" class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+          <span id="stageStatusText">ON STAGE (LIVE)</span>
+        </button>
+
+        <!-- Right Telemetry: Viewers + Network -->
+        <div class="flex items-center gap-2.5 text-[11px] font-mono text-zinc-300">
+          <span class="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
+            <i class="fa-solid fa-eye text-red-400 text-[10px]"></i> 1,428
+          </span>
+          <span class="flex items-center gap-1 text-emerald-400">
+            <i class="fa-solid fa-wifi text-[10px]"></i>
+            <span class="hidden sm:inline text-[10px]">4G/Wi-Fi</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- 2. STRICT 16:9 LOCKED BROADCAST STAGE -->
+      <div id="studioStageWrapper" class="shrink-0 md:flex-1 md:min-h-0 w-full bg-[#06070a] flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden">
+        
+        <!-- 16:9 Canvas (Mobile: w-full aspect-video | Desktop: ResizeObserver mathematical lock) -->
+        <div id="studioBroadcastStage" class="relative w-full aspect-video bg-black rounded-lg border border-zinc-800 shadow-2xl overflow-hidden flex flex-col shrink-0">
+          
+          <!-- Watermark -->
+          <div class="absolute top-2 right-2 z-20 bg-black/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider text-zinc-200 flex items-center gap-1 pointer-events-none">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> TheHistoFy LIVE
+          </div>
+
+          <!-- Dynamic Stage Grid (Side-by-Side OR Presentation + Stacked Cams) -->
+          <div id="studioStageContent" class="flex-1 min-h-0 w-full p-1.5 relative overflow-hidden">
+            <!-- Populated by renderStudioStage() -->
+          </div>
+
+          <!-- Floating Media Controls (Visible when Guest is sharing Slides/Video/Screen) -->
+          <div id="activeMediaBar" class="hidden absolute bottom-8 left-1/2 -translate-x-1/2 z-30 bg-[#12131a]/95 backdrop-blur-md border border-zinc-700 rounded-full px-2.5 py-1 flex items-center gap-2 shadow-2xl">
+            <div id="slideNavGroup" class="hidden items-center gap-1.5">
+              <button onclick="prevSharedSlide()" class="w-6 h-6 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white text-[10px] flex items-center justify-center">
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <span id="sharedSlideCounter" class="text-[10px] font-mono font-bold text-zinc-200 px-1">Slide 1/3</span>
+              <button onclick="nextSharedSlide()" class="w-6 h-6 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white text-[10px] flex items-center justify-center">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+            <div id="videoPlayGroup" class="hidden items-center gap-1.5">
+              <button id="sampleVideoPlayBtn" onclick="toggleSharedVideoPlay()" class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center gap-1">
+                <i class="fa-solid fa-pause"></i> <span>Pause</span>
+              </button>
+            </div>
+            <button onclick="stopGuestMediaShare()" class="px-2.5 py-0.5 rounded-full bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold flex items-center gap-1">
+              <i class="fa-solid fa-stop text-[9px]"></i> Stop Sharing
+            </button>
+          </div>
+
+          <!-- Encapsulated Red LIVE WIRE Ticker -->
+          <div class="h-6 shrink-0 bg-red-700 border-t border-red-500/60 flex items-center overflow-hidden z-20 px-2">
+            <span class="bg-black text-red-400 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded mr-2 shrink-0">LIVE WIRE</span>
+            <div class="flex-1 overflow-hidden whitespace-nowrap">
+              <span id="guestLiveTicker" class="ticker-track text-[10px] font-bold text-white">
+                राखीगढ़ी और मौर्यकालीन अभिलेखों पर विशेष लाइव परिचर्चा • TheHistoFy Studio Pro • अपने सवाल लाइव चैट में भेजें
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 3. MOBILE CHAT AREA (Visible ONLY on Mobile < 768px) -->
+      <div id="mobileChatMount" class="flex-1 min-h-0 flex flex-col md:hidden border-t border-zinc-800 bg-[#12131a] overflow-hidden">
+        <!-- Chat UI is dynamically mounted here on mobile, or in right sidebar on desktop -->
+      </div>
+
+      <!-- 4. BOTTOM THUMB-FRIENDLY CONTROL BAR -->
+      <footer class="h-[68px] shrink-0 bg-[#12131a] border-t border-zinc-800 px-2 sm:px-4 flex items-center justify-around sm:justify-center sm:gap-3 z-20">
+        
+        <button onclick="toggleMic()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i id="ctrlMicIcon" class="fa-solid fa-microphone text-emerald-400 text-sm"></i>
+          <span id="ctrlMicLabel" class="text-[10px] font-semibold text-zinc-200 mt-0.5">Mute</span>
+        </button>
+
+        <button onclick="toggleCamera()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i id="ctrlCamIcon" class="fa-solid fa-video-slash text-amber-400 text-sm"></i>
+          <span id="ctrlCamLabel" class="text-[10px] font-semibold text-zinc-200 mt-0.5">Avatar</span>
+        </button>
+
+        <button onclick="flipCamera()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95">
+          <i class="fa-solid fa-camera-rotate text-zinc-200 text-sm"></i>
+          <span class="text-[10px] font-semibold text-zinc-200 mt-0.5">Flip</span>
+        </button>
+
+        <button id="ctrlShareBtn" onclick="openShareSheet()" class="flex flex-col items-center justify-center w-16 sm:w-20 h-12 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-950/60 transition active:scale-95">
+          <i class="fa-solid fa-arrow-up-from-bracket text-sm"></i>
+          <span class="text-[10px] font-bold mt-0.5">Share</span>
+        </button>
+
+        <button onclick="leaveStudio()" class="flex flex-col items-center justify-center w-14 sm:w-16 h-12 rounded-xl bg-red-600/90 hover:bg-red-500 text-white shadow-lg shadow-red-950/60 transition active:scale-95">
+          <i class="fa-solid fa-phone-slash text-sm"></i>
+          <span class="text-[10px] font-bold mt-0.5">Leave</span>
+        </button>
+
+      </footer>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR (PC / Desktop >= 768px ONLY, Fixed 360px) -->
+    <aside id="desktopChatMount" class="hidden md:flex md:w-[360px] md:min-w-[360px] md:max-w-[360px] shrink-0 h-full flex-col border-l border-zinc-800 bg-[#12131a] overflow-hidden">
+      <!-- Chat UI mounted here on Desktop -->
+    </aside>
+
+  </section>
+
+  <!-- ==================== SHARED CHAT PANEL TEMPLATE (Mounted into Mobile or Desktop) ==================== -->
+  <template id="chatPanelTemplate">
+    <div class="flex flex-col h-full w-full overflow-hidden">
+      <!-- Chat Tabs -->
+      <div class="flex border-b border-zinc-800 shrink-0 bg-[#161722]">
+        <button onclick="switchChatTab('youtube')" id="tabBtnYoutube" class="flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-blue-500 text-blue-400 transition">
+          <i class="fa-brands fa-youtube text-red-500"></i>
+          <span>YouTube Live</span>
+        </button>
+        <button onclick="switchChatTab('private')" id="tabBtnPrivate" class="flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition">
+          <i class="fa-solid fa-lock text-amber-400"></i>
+          <span>Private Chat</span>
+        </button>
+      </div>
+
+      <!-- YouTube Live Chat List (Read-Only for Guest) -->
+      <div id="panelYoutubeChat" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="px-3 py-1.5 bg-zinc-900/80 border-b border-zinc-800/80 text-[10px] text-zinc-400 flex items-center justify-between shrink-0">
+          <span>Read-only viewer feed</span>
+          <span class="text-emerald-400 font-mono">LIVE SYNC</span>
+        </div>
+        <div id="ytMessagesList" class="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0"></div>
+      </div>
+
+      <!-- Private Chat with Host (Two-Way) -->
+      <div id="panelPrivateChat" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="px-3 py-1.5 bg-amber-950/30 border-b border-amber-900/40 text-[10px] text-amber-300 flex items-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-eye-slash"></i>
+          <span>Private with Host — Not visible on YouTube</span>
+        </div>
+        <div id="privateMessagesList" class="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0"></div>
+        <form onsubmit="sendPrivateMessage(event)" class="p-2 border-t border-zinc-800 bg-[#0d0e14] shrink-0 flex gap-1.5">
+          <input id="privateMsgInput" type="text" placeholder="Message Rajesh (Host)..." class="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" />
+          <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- ==================== SHARE MEDIA BOTTOM SHEET (Mobile) / MODAL (PC) ==================== -->
+  <div id="shareMediaModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4" onclick="if(event.target===this) closeShareSheet()">
+    <div class="w-full md:max-w-md bg-[#12131a] border-t md:border border-zinc-700 rounded-t-2xl md:rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 sheet-enter max-h-[85dvh] overflow-y-auto">
+      
+      <!-- Sheet Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-photo-film text-blue-400"></i> Share Media to Live Stage
+          </h3>
+          <p class="text-[11px] text-zinc-400">Works seamlessly from Phone &amp; PC</p>
+        </div>
+        <button onclick="closeShareSheet()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 3 Media Tabs -->
+      <div class="grid grid-cols-3 gap-1.5 bg-[#090a0f] p-1 rounded-xl border border-zinc-800">
+        <button onclick="switchShareTab('slides')" id="shareTabSlides" class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition">
+          <i class="fa-solid fa-images mr-1"></i> Slides
+        </button>
+        <button onclick="switchShareTab('video')" id="shareTabVideo" class="py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">
+          <i class="fa-solid fa-film mr-1"></i> Video
+        </button>
+        <button onclick="switchShareTab('screen')" id="shareTabScreen" class="py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">
+          <i class="fa-solid fa-desktop mr-1"></i> Screen
+        </button>
+      </div>
+
+      <!-- OPTION 1: SLIDES / PPT / IMAGES -->
+      <div id="sharePaneSlides" class="space-y-3">
+        <label class="block w-full border-2 border-dashed border-zinc-700 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-[#090a0f]/60">
+          <i class="fa-solid fa-cloud-arrow-up text-2xl text-blue-400 mb-1.5"></i>
+          <div class="text-xs font-bold text-white">Upload Slides, Images or PDF</div>
+          <div class="text-[10px] text-zinc-400 mt-0.5">Select multiple files from Phone Gallery or PC</div>
+          <input type="file" accept="image/*,.pdf" multiple class="hidden" onchange="handleGuestSlideUpload(event)" />
+        </label>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-zinc-800"></div>
+          <span class="shrink mx-2 text-[10px] font-mono text-zinc-500 uppercase">Or test immediately</span>
+          <div class="flex-grow border-t border-zinc-800"></div>
+        </div>
+
+        <button onclick="loadSampleSlides()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Load 3 Sample Historical Slides</span>
+        </button>
+      </div>
+
+      <!-- OPTION 2: LOCAL VIDEO (MP4/WebM) -->
+      <div id="sharePaneVideo" class="hidden space-y-3">
+        <label class="block w-full border-2 border-dashed border-zinc-700 hover:border-purple-500 rounded-xl p-4 text-center cursor-pointer transition bg-[#090a0f]/60">
+          <i class="fa-solid fa-file-video text-2xl text-purple-400 mb-1.5"></i>
+          <div class="text-xs font-bold text-white">Upload Local Video (MP4 / WebM)</div>
+          <div class="text-[10px] text-zinc-400 mt-0.5">Plays directly on the 16:9 broadcast stage</div>
+          <input type="file" accept="video/*" class="hidden" onchange="handleGuestVideoUpload(event)" />
+        </label>
+
+        <button onclick="loadSampleVideoClip()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
+          <i class="fa-solid fa-play"></i>
+          <span>Load Sample Documentary Clip</span>
+        </button>
+      </div>
+
+      <!-- OPTION 3: SCREEN SHARE -->
+      <div id="sharePaneScreen" class="hidden space-y-3">
+        <div class="bg-[#090a0f] border border-zinc-800 rounded-xl p-4 text-center space-y-2">
+          <i class="fa-solid fa-display text-2xl text-emerald-400"></i>
+          <div class="text-xs font-bold text-white">Share Your Screen or Browser Tab</div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            Uses native WebRTC screen capture (<code class="text-emerald-400">getDisplayMedia</code>) to broadcast your screen onto the 16:9 stage.
+          </p>
+        </div>
+        <button onclick="startGuestScreenShare()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md">
+          <i class="fa-solid fa-share-from-square"></i>
+          <span>Start Screen Share</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastBox" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-[90%] max-w-sm"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    const urlParams = new URLSearchParams(location.search);
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    function safeReadFlaggedEmails() {
+      try {
+        return JSON.parse(localStorage.getItem('histofy_gps_flags') || '[]');
+      } catch (err) {
+        return [];
+      }
+    }
+
+    const state = {
+      step: 1,
+      guestId: 'live-' + Math.random().toString(36).slice(2, 8),
+      roomId: urlParams.get('room') || 'room-histofy-01',
+      serverUrl: urlParams.get('server') || '',
+      guestName: 'Dr. Arvind Sharma',
+      guestRole: 'Senior Historian',
+      guestEmail: 'arvind.sharma@gmail.com',
+      guestIp: 'Detecting...',
+      guestIsp: 'WebRTC Direct',
+      guestAsn: '',
+      guestCity: 'India',
+      guestPostal: '',
+      guestIpTimezone: 'Unknown',
+      gpsVerified: false,
+      gpsCoords: '',
+      gpsAccuracy: '',
+      flaggedGpsEmails: safeReadFlaggedEmails(),
+      isOnStage: false,
+      isMicOn: true,
+      isCamOn: false,
+      facingMode: 'user',
+      localStream: null,
+      hostRemoteStream: null,
+      peerConn: null,
+      bcChannel: null,
+      socket: null,
+      hostConnected: false,
+      chatTab: 'youtube',
+      meterTimer: null,
+
+      // Media Sharing State
+      sharedMediaType: null, // null | 'slides' | 'video' | 'sample-video' | 'screen'
+      sharedSlides: [],
+      sharedSlideIdx: 0,
+      sharedVideoUrl: null,
+      sharedScreenStream: null,
+      isSampleVideoPlaying: true,
+
+      ytComments: [
+        { author: 'Rahul Verma', superchat: '₹500', text: 'शानदार चर्चा! डॉ. अरविंद शर्मा जी और राजेश जी को प्रणाम। ऐसे ही शोध आधारित लाइव लाते रहिए।' },
+        { author: '@vikram_tech', text: 'सर, क्या राखीगढ़ी की नई रिपोर्ट से सिंधु सभ्यता के कालक्रम पर नया प्रकाश पड़ा है?' },
+        { author: 'Pooja Mishra', text: 'मोबाइल से जुड़ने के बाद भी ऑडियो और वीडियो एकदम क्रिस्टल क्लियर आ रहा है!' },
+        { author: 'Manoj Kumar', text: 'कृपया मौर्यकालीन ब्राह्मी अभिलेख की स्लाइड एक बार फिर से दिखाएँ।' }
+      ],
+
+      privateMessages: [
+        { sender: 'Rajesh Kushwaha (Host)', time: '11:32', text: 'स्वागत है डॉ. साहब! आप अपनी स्लाइड्स नीचे Share बटन से कभी भी स्क्रीन पर ला सकते हैं।' }
+      ]
+    };
+
+    const sampleSlidesData = [
+      {
+        tag: 'SLIDE 1 / 3 • ARCHAEOLOGY',
+        title: 'Rakhigarhi Excavation — Key Stratigraphy',
+        subtitle: 'Largest Harappan Metropolis (350+ Hectares)',
+        points: ['Planned urban grid & baked-brick drainage', 'Ancient DNA evidence of indigenous continuity', 'Standardized weights & copper metallurgy']
+      },
+      {
+        tag: 'SLIDE 2 / 3 • EPIGRAPHY',
+        title: 'Harappan Seals & Mauryan Brahmi Scripts',
+        subtitle: 'Comparative Sign Frequency & Trade Networks',
+        points: ['Over 4,000 inscribed seals catalogued', 'Boustrophedon writing patterns identified', 'Seals recovered across Mesopotamian sites']
+      },
+      {
+        tag: 'SLIDE 3 / 3 • LIVE Q&A',
+        title: 'Panel Discussion & Verified Citations',
+        subtitle: 'Audience Questions from YouTube Live Chat',
+        points: ['Direct peer-reviewed archaeological sources', 'Live screen & slide sync with Host Cockpit', 'Zero-latency WebRTC audio/video feed']
+      }
+    ];
+
+    // ==================== TRANSPORT & WEBRTC SIGNALING ====================
+    function initGuestTransport() {
+      // Silently fetch public IP/ISP/Geo/Timezone for Host-Only safety inspector
+      fetch('https://ipapi.co/json/')
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          if (d && d.ip) {
+            state.guestIp = d.ip;
+            state.guestIsp = d.org || 'ISP Verified';
+            state.guestAsn = d.asn || '';
+            state.guestCity = [d.city, d.region_code, d.country_code].filter(Boolean).join(', ') || 'India';
+            state.guestPostal = d.postal || '';
+            state.guestIpTimezone = d.timezone || 'Unknown';
+          }
+        })
+        .catch(() => { state.guestIp = 'Local P2P'; });
+
+      // 1. Instant Local Browser Bridge (BroadcastChannel)
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          state.bcChannel = new BroadcastChannel('histofy_rtc_' + state.roomId);
+          state.bcChannel.onmessage = ev => handleHostSignal(ev.data);
+        }
+      } catch (err) {}
+
+      // 2. Optional Internet Socket.io Server (server.js)
+      if (state.serverUrl) {
+        const s = document.createElement('script');
+        s.src = state.serverUrl.replace(/\/+$/, '') + '/socket.io/socket.io.js';
+        s.onload = () => {
+          if (typeof window.io === 'function') {
+            state.socket = window.io(state.serverUrl, { transports: ['websocket', 'polling'] });
+            state.socket.on('connect', () => {
+              state.socket.emit('guest:join-room', { roomId: state.roomId, guestId: state.guestId });
+              sendGuestSignal({ type: 'guest:ping-flags' });
+            });
+            state.socket.on('studio:signal', data => handleHostSignal(data));
+          }
+        };
+        document.head.appendChild(s);
+      }
+
+      setTimeout(() => sendGuestSignal({ type: 'guest:ping-flags' }), 250);
+    }
+
+    function sendGuestSignal(payload) {
+      const msg = Object.assign({}, payload, { roomId: state.roomId, from: 'guest', guestId: state.guestId });
+      try { if (state.bcChannel) state.bcChannel.postMessage(msg); } catch (err) {}
+      try { if (state.socket && state.socket.connected) state.socket.emit('studio:signal', msg); } catch (err) {}
+    }
+
+    function handleHostSignal(msg) {
+      if (!msg || msg.from !== 'host') return;
+      if (msg.roomId && msg.roomId !== state.roomId) return;
+
+      if (msg.type === 'host:gps-flags' && Array.isArray(msg.emails)) {
+        state.flaggedGpsEmails = msg.emails;
+        try { localStorage.setItem('histofy_gps_flags', JSON.stringify(msg.emails)); } catch (err) {}
+        checkEmailGpsGateUI();
+      } else if (msg.type === 'host:hello') {
+        state.hostConnected = true;
+        if (state.step >= 2) announceGuestToHost();
+      } else if (msg.type === 'host:stage' && msg.targetId === state.guestId) {
+        state.isOnStage = Boolean(msg.onStage);
+        if (state.step === 2 && state.isOnStage) {
+          enterLiveStudio();
+        } else if (state.step === 3) {
+          syncStageStatusPill();
+          renderStudioStage();
+          showToast(state.isOnStage ? 'Host moved you ON STAGE (LIVE)' : 'Host moved you to Backstage');
+        }
+      } else if (msg.type === 'host:mute' && msg.targetId === state.guestId) {
+        if (typeof msg.micOn === 'boolean' && msg.micOn !== state.isMicOn) {
+          toggleMic(true);
+          showToast(state.isMicOn ? 'Host unmuted your mic' : 'Host muted your mic');
+        }
+      } else if (msg.type === 'host:kick' && msg.targetId === state.guestId) {
+        showToast('Host removed you from the studio');
+        leaveStudio(true);
+      } else if (msg.type === 'stage:sync' && msg.tickerText) {
+        const tk = document.getElementById('guestLiveTicker');
+        if (tk) tk.innerText = msg.tickerText;
+      } else if (msg.type === 'chat:private' && msg.text) {
+        state.privateMessages.push({ sender: msg.sender || 'Host', time: msg.time || 'LIVE', text: msg.text });
+        renderPrivateChat();
+        showToast(`Private message from ${msg.sender || 'Host'}`);
+      } else if (msg.type === 'chat:youtube' && msg.comment) {
+        state.ytComments.unshift(msg.comment);
+        renderYouTubeChat();
+      } else if (msg.type === 'webrtc:offer' && msg.targetId === state.guestId && msg.sdp) {
+        handleIncomingHostOffer(msg.sdp);
+      } else if (msg.type === 'webrtc:ice' && msg.targetId === state.guestId && msg.candidate) {
+        if (state.peerConn) {
+          state.peerConn.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+        }
+      }
+    }
+
+    async function handleIncomingHostOffer(remoteSdp) {
+      try {
+        if (state.peerConn) {
+          try { state.peerConn.close(); } catch (err) {}
+        }
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        state.peerConn = pc;
+
+        if (state.localStream) {
+          state.localStream.getTracks().forEach(t => pc.addTrack(t, state.localStream));
+        }
+        pc.ontrack = ev => {
+          state.hostRemoteStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+          if (state.step === 3) renderStudioStage();
+        };
+        pc.onicecandidate = ev => {
+          if (ev.candidate) {
+            sendGuestSignal({ type: 'webrtc:ice', candidate: ev.candidate });
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        sendGuestSignal({ type: 'webrtc:answer', sdp: pc.localDescription });
+      } catch (err) {}
+    }
+
+    function collectGuestTelemetry() {
+      const ua = navigator.userAgent || '';
+      const isMob = /Android|iPhone|iPad|iPod/i.test(ua);
+      const os = /Android/i.test(ua) ? 'Android' : (/iPhone|iPad/i.test(ua) ? 'iOS' : (/Win/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'macOS' : 'Linux')));
+      const browser = /Edg/i.test(ua) ? 'Edge' : (/Chrome/i.test(ua) ? 'Chrome' : (/Safari/i.test(ua) ? 'Safari' : (/Firefox/i.test(ua) ? 'Firefox' : 'Browser')));
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+      let tz = 'Unknown';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown'; } catch (err) {}
+      return {
+        ip: state.guestIp,
+        isp: state.guestIsp,
+        asn: state.guestAsn,
+        city: state.guestCity,
+        postal: state.guestPostal,
+        ipTimezone: state.guestIpTimezone,
+        browserTimezone: tz,
+        deviceType: isMob ? 'Mobile' : 'Desktop',
+        os,
+        browser,
+        screen: `${window.screen.width}x${window.screen.height}`,
+        netType: conn.effectiveType ? conn.effectiveType.toUpperCase() : 'Wi-Fi/4G',
+        downlinkMbps: conn.downlink ? `${conn.downlink} Mbps` : '',
+        rttMs: conn.rtt ? `${conn.rtt}ms` : ''
+      };
+    }
+
+    function announceGuestToHost() {
+      sendGuestSignal({
+        type: 'guest:join',
+        guest: {
+          id: state.guestId,
+          name: state.guestName,
+          role: state.guestRole,
+          email: state.guestEmail,
+          ip: state.guestIp,
+          isp: state.guestIsp,
+          city: state.guestCity,
+          gpsVerified: state.gpsVerified,
+          gpsCoords: state.gpsCoords,
+          micOn: state.isMicOn,
+          camOn: state.isCamOn,
+          telemetry: collectGuestTelemetry()
+        }
+      });
+    }
+
+    // ==================== STEP 1: ENTRY & OPTIONAL GPS GATE ====================
+    function isGpsRequiredForEmail(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      return Boolean(clean && state.flaggedGpsEmails.includes(clean));
+    }
+
+    function checkEmailGpsGateUI() {
+      const emailEl = document.getElementById('guestEmailInput');
+      const box = document.getElementById('step1GpsGateBox');
+      if (!emailEl || !box) return;
+      const req = isGpsRequiredForEmail(emailEl.value);
+      box.classList.toggle('hidden', !req);
+    }
+
+    function requestGuestGpsVerification() {
+      const btn = document.getElementById('btnVerifyGuestGps');
+      if (!navigator.geolocation) {
+        showToast('Geolocation not supported on this browser');
+        return;
+      }
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Checking location...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.gpsVerified = true;
+          state.gpsCoords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          state.gpsAccuracy = `±${Math.round(pos.coords.accuracy)}m`;
+          if (btn) {
+            btn.className = 'w-full bg-emerald-600 text-white font-bold text-xs py-2 rounded-lg transition';
+            btn.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Location Verified';
+          }
+          showToast('Location verified');
+        },
+        () => {
+          if (btn) btn.innerHTML = '<i class="fa-solid fa-location-crosshairs mr-1"></i> Allow Location';
+          showToast('Please allow location access to continue');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function getInitials(name) {
+      return String(name || 'GS').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GS';
+    }
+
+    function completeGoogleAuth() {
+      const nameVal = document.getElementById('guestNameInput').value.trim();
+      const roleVal = document.getElementById('guestRoleInput').value.trim();
+      const emailVal = document.getElementById('guestEmailInput').value.trim();
+
+      if (!nameVal) {
+        showToast('Please enter your display name');
+        return;
+      }
+      if (isGpsRequiredForEmail(emailVal) && !state.gpsVerified) {
+        checkEmailGpsGateUI();
+        showToast('Please allow location check to continue');
+        return;
+      }
+
+      state.guestName = nameVal;
+      state.guestRole = roleVal || 'Guest';
+      state.guestEmail = emailVal || 'guest@thehistofy.com';
+      state.step = 2;
+
+      document.getElementById('verifiedEmailBadge').innerText = state.guestEmail;
+      document.getElementById('grPreviewName').innerText = state.guestName;
+      document.getElementById('grPreviewRole').innerText = state.guestRole;
+      document.getElementById('grAvatarRing').innerText = getInitials(state.guestName);
+
+      document.getElementById('step1Gate').classList.add('hidden');
+      document.getElementById('step2GreenRoom').classList.remove('hidden');
+
+      startAudioMeterLoop();
+      updateHardwareButtonsUI();
+    }
+
+    // ==================== STEP 2: GREEN ROOM & HARDWARE ====================
+    function startAudioMeterLoop() {
+      if (state.meterTimer) clearInterval(state.meterTimer);
+      state.meterTimer = setInterval(() => {
+        const bar = document.getElementById('grAudioMeterBar');
+        if (!bar) return;
+        const pct = state.isMicOn ? Math.floor(18 + Math.random() * 68) : 3;
+        bar.style.width = pct + '%';
+      }, 220);
+    }
+
+    async function ensureLocalMedia(wantVideo) {
+      try {
+        if (state.localStream) {
+          state.localStream.getTracks().forEach(t => t.stop());
+        }
+        const constraints = {
+          audio: true,
+          video: wantVideo ? { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } } : false
+        };
+        state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+        state.localStream.getAudioTracks().forEach(t => { t.enabled = state.isMicOn; });
+        attachGreenRoomVideo();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function attachGreenRoomVideo() {
+      const vid = document.getElementById('greenRoomVideo');
+      const av = document.getElementById('greenRoomAvatar');
+      if (!vid || !av) return;
+      if (state.isCamOn && state.localStream && state.localStream.getVideoTracks().length) {
+        vid.srcObject = state.localStream;
+        vid.classList.remove('hidden');
+        av.classList.add('hidden');
+      } else {
+        vid.srcObject = null;
+        vid.classList.add('hidden');
+        av.classList.remove('hidden');
+      }
+    }
+
+    function updateHardwareButtonsUI() {
+      const grMicIcon = document.getElementById('grMicIcon');
+      const grMicLabel = document.getElementById('grMicLabel');
+      const grMicStatus = document.getElementById('grMicStatusText');
+      const grPulse = document.getElementById('grPulseBadge');
+      const grRing = document.getElementById('grAvatarRing');
+      const ctrlMicIcon = document.getElementById('ctrlMicIcon');
+      const ctrlMicLabel = document.getElementById('ctrlMicLabel');
+
+      if (grMicIcon) grMicIcon.className = state.isMicOn ? 'fa-solid fa-microphone text-emerald-400' : 'fa-solid fa-microphone-slash text-red-500';
+      if (grMicLabel) grMicLabel.innerText = state.isMicOn ? 'Mic On' : 'Mic Muted';
+      if (grMicStatus) {
+        grMicStatus.innerText = state.isMicOn ? 'Active' : 'Muted';
+        grMicStatus.className = state.isMicOn ? 'font-mono text-[10px] text-emerald-400' : 'font-mono text-[10px] text-red-400';
+      }
+      if (grPulse) grPulse.innerText = state.isMicOn ? 'VOICE PULSE ON' : 'MIC MUTED';
+      if (grRing) grRing.classList.toggle('speaking-pulse', state.isMicOn);
+      if (ctrlMicIcon) ctrlMicIcon.className = state.isMicOn ? 'fa-solid fa-microphone text-emerald-400 text-sm' : 'fa-solid fa-microphone-slash text-red-500 text-sm';
+      if (ctrlMicLabel) ctrlMicLabel.innerText = state.isMicOn ? 'Mute' : 'Unmute';
+
+      const grCamIcon = document.getElementById('grCamIcon');
+      const grCamLabel = document.getElementById('grCamLabel');
+      const ctrlCamIcon = document.getElementById('ctrlCamIcon');
+      const ctrlCamLabel = document.getElementById('ctrlCamLabel');
+
+      if (grCamIcon) grCamIcon.className = state.isCamOn ? 'fa-solid fa-video text-emerald-400' : 'fa-solid fa-user-astronaut text-amber-400';
+      if (grCamLabel) grCamLabel.innerText = state.isCamOn ? 'Camera On' : 'Avatar Mode';
+      if (ctrlCamIcon) ctrlCamIcon.className = state.isCamOn ? 'fa-solid fa-video text-emerald-400 text-sm' : 'fa-solid fa-video-slash text-amber-400 text-sm';
+      if (ctrlCamLabel) ctrlCamLabel.innerText = state.isCamOn ? 'Cam On' : 'Avatar';
+    }
+
+    function toggleMic(fromHost) {
+      state.isMicOn = !state.isMicOn;
+      if (state.localStream) {
+        state.localStream.getAudioTracks().forEach(t => { t.enabled = state.isMicOn; });
+      }
+      updateHardwareButtonsUI();
+      if (!fromHost) {
+        sendGuestSignal({ type: 'guest:update', micOn: state.isMicOn, camOn: state.isCamOn });
+      }
+      if (state.step === 3) renderStudioStage();
+    }
+
+    async function toggleCamera() {
+      if (!state.isCamOn) {
+        const ok = await ensureLocalMedia(true);
+        if (ok) {
+          state.isCamOn = true;
+          showToast('Camera turned on');
+        } else {
+          state.isCamOn = false;
+          showToast('Camera permission unavailable — staying in Avatar Mode');
+        }
+      } else {
+        state.isCamOn = false;
+        if (state.localStream) {
+          state.localStream.getVideoTracks().forEach(t => t.stop());
+        }
+        attachGreenRoomVideo();
+        showToast('Switched to Avatar Mode');
+      }
+      updateHardwareButtonsUI();
+      sendGuestSignal({ type: 'guest:update', micOn: state.isMicOn, camOn: state.isCamOn });
+      if (state.step === 3) renderStudioStage();
+    }
+
+    async function flipCamera() {
+      state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+      if (state.isCamOn) {
+        await ensureLocalMedia(true);
+        if (state.step === 3) renderStudioStage();
+      }
+      showToast(state.facingMode === 'user' ? 'Front camera selected' : 'Rear camera selected');
+    }
+
+    async function joinBackstage() {
+      if (!state.localStream) {
+        await ensureLocalMedia(state.isCamOn);
+      }
+      document.getElementById('grJoinActions').classList.add('hidden');
+      document.getElementById('grWaitingState').classList.remove('hidden');
+      announceGuestToHost();
+      showToast('Connected to Backstage — Waiting for Host');
+    }
+
+    function enterLiveStudio() {
+      state.step = 3;
+      state.isOnStage = true;
+      document.getElementById('step2GreenRoom').classList.add('hidden');
+      document.getElementById('step3Studio').classList.remove('hidden');
+
+      mountResponsiveChat();
+      syncStageStatusPill();
+      renderStudioStage();
+      renderYouTubeChat();
+      renderPrivateChat();
+      lockDesktopStageRatio();
+      announceGuestToHost();
+    }
+
+    // ==================== STEP 3: LIVE STUDIO STAGE & RESPONSIVE LAYOUT ====================
+    function syncStageStatusPill() {
+      const pill = document.getElementById('stageStatusPill');
+      const dot = document.getElementById('stageStatusDot');
+      const txt = document.getElementById('stageStatusText');
+      if (!pill || !dot || !txt) return;
+      if (state.isOnStage) {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold tracking-wide bg-red-600/20 text-red-400 border border-red-500/50 hover:bg-red-600/30 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+        txt.innerText = 'ON STAGE (LIVE)';
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold tracking-wide bg-amber-600/20 text-amber-300 border border-amber-500/50 hover:bg-amber-600/30 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.innerText = 'BACKSTAGE (WAITING)';
+      }
+    }
+
+    function toggleOnStageState() {
+      state.isOnStage = !state.isOnStage;
+      syncStageStatusPill();
+      renderStudioStage();
+      showToast(state.isOnStage ? 'Previewing ON STAGE view' : 'Previewing BACKSTAGE view');
+    }
+
+    function buildParticipantCard(name, role, initials, grad, isHost, isSpeaking, hasVideo, videoAttr) {
+      return `
+        <div class="relative w-full h-full bg-[#111420] rounded-lg overflow-hidden border ${isSpeaking ? 'border-emerald-500 shadow-[inset_0_0_12px_rgba(16,185,129,0.3)]' : 'border-zinc-800'} flex items-center justify-center">
+          ${hasVideo
+            ? `<video ${videoAttr} autoplay playsinline ${isHost ? '' : 'muted'} class="w-full h-full object-cover"></video>`
+            : `<div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-black text-white text-base sm:text-xl shadow-lg border-2 ${isSpeaking ? 'border-emerald-400 speaking-pulse' : 'border-white/20'}" style="background:${grad};">${initials}</div>`
+          }
+          <span class="absolute top-1.5 left-1.5 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded ${isHost ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'}">${isHost ? 'HOST' : 'YOU'}</span>
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-2">
+            <div class="bg-black/75 backdrop-blur-md border-l-2 ${isHost ? 'border-blue-500' : 'border-emerald-500'} px-2 py-0.5 rounded-r min-w-0">
+              <div class="text-[10px] sm:text-xs font-bold text-white truncate leading-tight">${name}</div>
+              <div class="text-[8px] sm:text-[9px] text-zinc-400 truncate leading-tight">${role}</div>
+            </div>
+            ${isSpeaking
+              ? `<div class="flex items-end gap-0.5 h-3 shrink-0"><span class="w-0.5 bg-emerald-400 rounded vu-a"></span><span class="w-0.5 bg-emerald-400 rounded vu-b"></span><span class="w-0.5 bg-emerald-400 rounded vu-c"></span></div>`
+              : `<i class="fa-solid fa-microphone-slash text-red-500 text-[10px] shrink-0"></i>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSharedMediaHTML() {
+      if (state.sharedMediaType === 'slides') {
+        const s = state.sharedSlides[state.sharedSlideIdx];
+        if (!s) return '';
+        if (s.type === 'image') {
+          return `<img src="${s.url}" class="w-full h-full object-contain bg-black rounded-lg" alt="Shared Slide" />`;
+        }
+        return `
+          <div class="w-full h-full bg-gradient-to-br from-slate-900 via-[#101628] to-black rounded-lg border border-zinc-800 p-3 sm:p-5 flex flex-col justify-between text-left overflow-hidden">
+            <span class="text-[9px] font-mono font-bold text-blue-400 tracking-wider">${s.tag}</span>
+            <div class="my-auto space-y-1.5">
+              <h3 class="text-xs sm:text-base font-extrabold text-white leading-snug">${s.title}</h3>
+              <p class="text-[10px] sm:text-xs text-emerald-400 font-semibold">${s.subtitle}</p>
+              <ul class="space-y-0.5 pt-1 text-[9px] sm:text-[11px] text-zinc-300 list-disc list-inside">
+                ${(s.points || []).map(pt => `<li>${pt}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="text-[9px] text-zinc-500 flex justify-between">
+              <span>Shared by ${state.guestName}</span>
+              <span>${state.sharedSlideIdx + 1} / ${state.sharedSlides.length}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.sharedMediaType === 'video' && state.sharedVideoUrl) {
+        return `<video id="sharedLocalVideoEl" src="${state.sharedVideoUrl}" autoplay loop playsinline class="w-full h-full object-contain bg-black rounded-lg"></video>`;
+      }
+
+      if (state.sharedMediaType === 'sample-video') {
+        return `
+          <div class="w-full h-full bg-gradient-to-br from-purple-950 via-slate-950 to-black rounded-lg border border-purple-800/40 flex flex-col items-center justify-center p-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-purple-600/30 border border-purple-400/50 flex items-center justify-center mb-2">
+              <i class="fa-solid ${state.isSampleVideoPlaying ? 'fa-film fa-beat-fade' : 'fa-pause'} text-purple-300 text-lg"></i>
+            </div>
+            <div class="text-xs sm:text-sm font-extrabold text-white">Rakhigarhi Documentary Clip (1080p)</div>
+            <div class="text-[10px] text-purple-300 mt-0.5">${state.isSampleVideoPlaying ? 'Playing on Live Stage' : 'Paused'}</div>
+          </div>
+        `;
+      }
+
+      if (state.sharedMediaType === 'screen') {
+        return `<video id="sharedScreenVideoEl" autoplay playsinline muted class="w-full h-full object-contain bg-black rounded-lg"></video>`;
+      }
+      return '';
+    }
+
+    function renderStudioStage() {
+      const container = document.getElementById('studioStageContent');
+      const mediaBar = document.getElementById('activeMediaBar');
+      const slideNav = document.getElementById('slideNavGroup');
+      const videoNav = document.getElementById('videoPlayGroup');
+      if (!container) return;
+
+      const hostHasVid = Boolean(state.hostRemoteStream && state.hostRemoteStream.getVideoTracks().length);
+      const guestHasVid = Boolean(state.isCamOn && state.localStream && state.localStream.getVideoTracks().length);
+      const hostTile = buildParticipantCard('Rajesh Kushwaha', 'Host & Founder', 'RK', 'linear-gradient(135deg,#2563eb,#1d4ed8)', true, true, hostHasVid, 'data-host-video="true"');
+      const guestTile = buildParticipantCard(state.guestName, state.guestRole, getInitials(state.guestName), 'linear-gradient(135deg,#059669,#0d9488)', false, state.isMicOn, guestHasVid, 'data-guest-video="true"');
+
+      if (state.sharedMediaType) {
+        container.innerHTML = `
+          <div class="w-full h-full grid grid-cols-12 gap-1.5">
+            <div class="col-span-8 sm:col-span-9 h-full min-h-0">${buildSharedMediaHTML()}</div>
+            <div class="col-span-4 sm:col-span-3 h-full min-h-0 flex flex-col gap-1.5">
+              <div class="flex-1 min-h-0">${hostTile}</div>
+              ${state.isOnStage ? `<div class="flex-1 min-h-0">${guestTile}</div>` : ''}
+            </div>
+          </div>
+        `;
+        if (mediaBar) mediaBar.classList.remove('hidden');
+        if (slideNav) {
+          const isSlides = state.sharedMediaType === 'slides';
+          slideNav.classList.toggle('hidden', !isSlides);
+          slideNav.classList.toggle('flex', isSlides);
+          const ctr = document.getElementById('sharedSlideCounter');
+          if (ctr && isSlides) ctr.innerText = `Slide ${state.sharedSlideIdx + 1}/${state.sharedSlides.length}`;
+        }
+        if (videoNav) {
+          const isVid = state.sharedMediaType === 'video' || state.sharedMediaType === 'sample-video';
+          videoNav.classList.toggle('hidden', !isVid);
+          videoNav.classList.toggle('flex', isVid);
+        }
+      } else {
+        if (mediaBar) mediaBar.classList.add('hidden');
+        if (state.isOnStage) {
+          container.innerHTML = `
+            <div class="w-full h-full grid grid-cols-2 gap-1.5">
+              ${hostTile}
+              ${guestTile}
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="w-full h-full relative">
+              ${hostTile}
+              <div class="absolute top-2 left-1/2 -translate-x-1/2 bg-amber-950/90 border border-amber-500/60 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                You are in Backstage — Host will bring you on stage
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Attach live MediaStreams to rendered video elements
+      const gv = container.querySelector('video[data-guest-video="true"]');
+      if (gv && state.localStream) gv.srcObject = state.localStream;
+
+      const hv = container.querySelector('video[data-host-video="true"]');
+      if (hv && state.hostRemoteStream) hv.srcObject = state.hostRemoteStream;
+
+      const sv = document.getElementById('sharedScreenVideoEl');
+      if (sv && state.sharedScreenStream) sv.srcObject = state.sharedScreenStream;
+    }
+
+    function lockDesktopStageRatio() {
+      const wrap = document.getElementById('studioStageWrapper');
+      const stage = document.getElementById('studioBroadcastStage');
+      if (!wrap || !stage) return;
+
+      const resize = () => {
+        if (window.innerWidth < 768) {
+          stage.style.width = '100%';
+          stage.style.height = '';
+          return;
+        }
+        const availW = Math.max(240, wrap.clientWidth - 32);
+        const availH = Math.max(135, wrap.clientHeight - 32);
+        let w = availW;
+        let h = w * (9 / 16);
+        if (h > availH) {
+          h = availH;
+          w = h * (16 / 9);
+        }
+        stage.style.width = Math.floor(w) + 'px';
+        stage.style.height = Math.floor(h) + 'px';
+      };
+
+      resize();
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(resize);
+        ro.observe(wrap);
+      }
+      window.addEventListener('resize', resize);
+    }
+
+    // ==================== RESPONSIVE CHAT PANEL ====================
+    function mountResponsiveChat() {
+      const tpl = document.getElementById('chatPanelTemplate');
+      const mobMount = document.getElementById('mobileChatMount');
+      const deskMount = document.getElementById('desktopChatMount');
+      if (!tpl || !mobMount || !deskMount) return;
+
+      const placeChat = () => {
+        const isDesktop = window.innerWidth >= 768;
+        const target = isDesktop ? deskMount : mobMount;
+        const other = isDesktop ? mobMount : deskMount;
+
+        if (!target.firstElementChild) {
+          if (other.firstElementChild) {
+            target.appendChild(other.firstElementChild);
+          } else {
+            target.appendChild(tpl.content.cloneNode(true));
+          }
+        }
+        switchChatTab(state.chatTab);
+        renderYouTubeChat();
+        renderPrivateChat();
+      };
+
+      placeChat();
+      window.addEventListener('resize', placeChat);
+    }
+
+    function switchChatTab(tab) {
+      state.chatTab = tab;
+      const btnYt = document.getElementById('tabBtnYoutube');
+      const btnPr = document.getElementById('tabBtnPrivate');
+      const pnlYt = document.getElementById('panelYoutubeChat');
+      const pnlPr = document.getElementById('panelPrivateChat');
+      if (!btnYt || !btnPr || !pnlYt || !pnlPr) return;
+
+      if (tab === 'youtube') {
+        btnYt.className = 'flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-blue-500 text-blue-400 transition';
+        btnPr.className = 'flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition';
+        pnlYt.classList.remove('hidden');
+        pnlPr.classList.add('hidden');
+      } else {
+        btnPr.className = 'flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-amber-500 text-amber-400 transition';
+        btnYt.className = 'flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition';
+        pnlPr.classList.remove('hidden');
+        pnlYt.classList.add('hidden');
+      }
+    }
+
+    function renderYouTubeChat() {
+      const box = document.getElementById('ytMessagesList');
+      if (!box) return;
+      box.innerHTML = state.ytComments.map(c => `
+        <div class="p-2.5 rounded-xl border ${c.superchat ? 'bg-amber-950/35 border-amber-600/50' : 'bg-[#0d0e14] border-zinc-800/90'}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-bold ${c.superchat ? 'text-amber-300' : 'text-blue-400'}">${c.author}</span>
+            ${c.superchat ? `<span class="text-[10px] font-extrabold bg-amber-500 text-black px-1.5 py-0.5 rounded">${c.superchat}</span>` : ''}
+          </div>
+          <p class="text-xs text-zinc-200 leading-relaxed">${c.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderPrivateChat() {
+      const box = document.getElementById('privateMessagesList');
+      if (!box) return;
+      box.innerHTML = state.privateMessages.map(m => `
+        <div class="p-2.5 rounded-xl bg-amber-950/20 border border-amber-800/40">
+          <div class="flex items-center justify-between text-[10px] mb-1">
+            <span class="font-bold text-amber-300">${m.sender}</span>
+            <span class="text-zinc-500 font-mono">${m.time}</span>
+          </div>
+          <p class="text-xs text-zinc-100 leading-relaxed">${m.text}</p>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendPrivateMessage(e) {
+      e.preventDefault();
+      const inp = document.getElementById('privateMsgInput');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.privateMessages.push({ sender: `${state.guestName} (You)`, time, text });
+      sendGuestSignal({ type: 'chat:private', sender: state.guestName, time, text });
+      inp.value = '';
+      renderPrivateChat();
+    }
+
+    // ==================== SHARE MEDIA SHEET (SLIDES / VIDEO / SCREEN) ====================
+    function openShareSheet() {
+      document.getElementById('shareMediaModal').classList.remove('hidden');
+    }
+
+    function closeShareSheet() {
+      document.getElementById('shareMediaModal').classList.add('hidden');
+    }
+
+    function switchShareTab(tab) {
+      ['slides', 'video', 'screen'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        const btn = document.getElementById('shareTab' + cap);
+        const pane = document.getElementById('sharePane' + cap);
+        if (btn) {
+          btn.className = t === tab
+            ? 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition'
+            : 'py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition';
+        }
+        if (pane) pane.classList.toggle('hidden', t !== tab);
+      });
+    }
+
+    function handleGuestSlideUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      state.sharedSlides = files.map(f => ({ type: 'image', url: URL.createObjectURL(f) }));
+      state.sharedSlideIdx = 0;
+      state.sharedMediaType = 'slides';
+      closeShareSheet();
+      renderStudioStage();
+      showToast(`${files.length} slide(s) shared to stage`);
+    }
+
+    function loadSampleSlides() {
+      state.sharedSlides = sampleSlidesData.slice();
+      state.sharedSlideIdx = 0;
+      state.sharedMediaType = 'slides';
+      closeShareSheet();
+      renderStudioStage();
+      showToast('3 sample historical slides loaded');
+    }
+
+    function prevSharedSlide() {
+      if (!state.sharedSlides.length) return;
+      state.sharedSlideIdx = (state.sharedSlideIdx - 1 + state.sharedSlides.length) % state.sharedSlides.length;
+      renderStudioStage();
+    }
+
+    function nextSharedSlide() {
+      if (!state.sharedSlides.length) return;
+      state.sharedSlideIdx = (state.sharedSlideIdx + 1) % state.sharedSlides.length;
+      renderStudioStage();
+    }
+
+    function handleGuestVideoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      state.sharedVideoUrl = URL.createObjectURL(file);
+      state.sharedMediaType = 'video';
+      state.isSampleVideoPlaying = true;
+      closeShareSheet();
+      renderStudioStage();
+      showToast('Local video playing on stage');
+    }
+
+    function loadSampleVideoClip() {
+      state.sharedMediaType = 'sample-video';
+      state.isSampleVideoPlaying = true;
+      closeShareSheet();
+      renderStudioStage();
+      showToast('Sample documentary clip loaded');
+    }
+
+    function toggleSharedVideoPlay() {
+      const btn = document.getElementById('sampleVideoPlayBtn');
+      const vid = document.getElementById('sharedLocalVideoEl');
+      state.isSampleVideoPlaying = !state.isSampleVideoPlaying;
+      if (vid) {
+        if (state.isSampleVideoPlaying) vid.play().catch(() => {});
+        else vid.pause();
+      } else {
+        renderStudioStage();
+      }
+      if (btn) {
+        btn.innerHTML = state.isSampleVideoPlaying
+          ? '<i class="fa-solid fa-pause"></i> <span>Pause</span>'
+          : '<i class="fa-solid fa-play"></i> <span>Play</span>';
+      }
+    }
+
+    async function startGuestScreenShare() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          showToast('Screen sharing is not supported on this device browser');
+          return;
+        }
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        state.sharedScreenStream = stream;
+        state.sharedMediaType = 'screen';
+        stream.getVideoTracks()[0].onended = () => stopGuestMediaShare();
+        closeShareSheet();
+        renderStudioStage();
+        showToast('Screen share active');
+      } catch (err) {
+        showToast('Screen share cancelled');
+      }
+    }
+
+    function stopGuestMediaShare() {
+      if (state.sharedScreenStream) {
+        state.sharedScreenStream.getTracks().forEach(t => t.stop());
+        state.sharedScreenStream = null;
+      }
+      state.sharedMediaType = null;
+      renderStudioStage();
+      showToast('Stopped media sharing');
+    }
+
+    function leaveStudio(forced) {
+      sendGuestSignal({ type: 'guest:leave' });
+      if (state.localStream) {
+        state.localStream.getTracks().forEach(t => t.stop());
+        state.localStream = null;
+      }
+      if (state.sharedScreenStream) {
+        state.sharedScreenStream.getTracks().forEach(t => t.stop());
+        state.sharedScreenStream = null;
+      }
+      if (state.peerConn) {
+        try { state.peerConn.close(); } catch (err) {}
+        state.peerConn = null;
+      }
+      state.isCamOn = false;
+      state.isOnStage = false;
+      state.sharedMediaType = null;
+      state.step = 1;
+
+      document.getElementById('step3Studio').classList.add('hidden');
+      document.getElementById('step2GreenRoom').classList.add('hidden');
+      document.getElementById('grJoinActions').classList.remove('hidden');
+      document.getElementById('grWaitingState').classList.add('hidden');
+      document.getElementById('step1Gate').classList.remove('hidden');
+      if (!forced) showToast('You left the studio');
+    }
+
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'bg-zinc-900/95 border border-zinc-700 text-zinc-100 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xl sheet-enter';
+      el.innerText = message;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    // ==================== INITIALIZATION ====================
+    function initGuestApp() {
+      initGuestTransport();
+      checkEmailGpsGateUI();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initGuestApp);
+    } else {
+      initGuestApp();
+    }
+  </script>
+</body>
+</html>

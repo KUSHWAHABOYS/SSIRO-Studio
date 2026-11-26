@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="hi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TheHistoFy Studio Pro — Master Broadcast Cockpit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800;900&family=Cinzel:wght@700;900&family=Teko:wght@500;600;700&family=Yatra+One&family=Rozha+One&family=Montserrat:wght@600;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #090b11;
+      --bg-panel: #10131e;
+      --bg-card: #161a29;
+      --bg-card-hover: #1d2336;
+      --border-subtle: #23293e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --brand-color: #2563eb;
+      --stage-font: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+      --font-weight: 700;
+      --font-style: normal;
+      --fs-name: 8.5px;
+      --fs-role: 6.5px;
+      --fs-badge: 6.5px;
+      --fs-overlay: 11px;
+      --ring-color: #10b981;
+      --ring-width: 2px;
+      --hl-bg: #0c111e;
+      --hl-accent: #2563eb;
+      --hl-text: #ffffff;
+      --hl-radius: 7px;
+      --cit-bg: #0b1120;
+      --cit-accent: #f59e0b;
+      --cit-text: #ffffff;
+      --cit-font: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+      --cit-fs: 10.5px;
+      --cit-w: 96%;
+    }
+    html.theme-light {
+      --bg-base: #eef2f7;
+      --bg-panel: #ffffff;
+      --bg-card: #f1f5f9;
+      --bg-card-hover: #e2e8f0;
+      --border-subtle: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg-base); color: var(--text-main);
+      font-family: var(--stage-font);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2c3550; border-radius: 99px; }
+
+    /* Shell */
+    .studio-shell { display: flex; flex-direction: column; width: 100vw; height: 100dvh; overflow: hidden; }
+
+    /* Top Header */
+    .sy-header {
+      height: 44px; flex-shrink: 0; background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; gap: 8px; z-index: 30;
+    }
+
+    /* Main Workspace */
+    .sy-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+    .sy-left-col {
+      flex: 1; min-width: 0; min-height: 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--bg-base);
+    }
+
+    /* Stage Wrapper: Strictly centered 16:9 container managed by ResizeObserver */
+    .stage-wrapper {
+      flex: 1; min-height: 0; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 6px 10px; overflow: hidden; position: relative;
+    }
+    #broadcastStage {
+      position: relative; flex-shrink: 0;
+      background: radial-gradient(circle at top right, #182135 0%, #070a11 85%);
+      border-radius: 8px; border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    #stageCustomBg {
+      position: absolute; inset: 0; background-size: cover; background-position: center;
+      pointer-events: none; opacity: 0.9; z-index: 1; display: none;
+    }
+    #stageCustomOverlay {
+      position: absolute; inset: 0; background-size: 100% 100%;
+      pointer-events: none; z-index: 26; display: none;
+    }
+
+    /* Slim Compact Logo Pill (Top-Left, never overlaps tiles) */
+    #stageLogoPill {
+      position: absolute; top: 5px; left: 8px; z-index: 28;
+      background: rgba(8, 10, 16, 0.86); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 1.5px 6px; border-radius: 4px;
+      font-size: var(--fs-badge); font-weight: 800; letter-spacing: 0.05em; color: #fff;
+      display: flex; align-items: center; gap: 4px; pointer-events: none;
+    }
+    #stageLogoPill .dot { width: 4px; height: 4px; border-radius: 50%; background: #ef4444; }
+
+    /* VS Turn Timer Pill (Top-Right when VS active) */
+    #stageVsTimerPill {
+      position: absolute; top: 5px; right: 8px; z-index: 28;
+      background: rgba(8, 10, 16, 0.9); border: 1px solid rgba(245, 158, 11, 0.5);
+      padding: 1.5px 7px; border-radius: 4px; font-size: 9px; font-weight: 800;
+      color: #fbbf24; font-family: monospace; display: none; align-items: center; gap: 5px;
+    }
+
+    /* Video Zone with comfortable top margin so tiles never touch logo/edge */
+    #stageVideoZone {
+      flex: 1; min-height: 0; width: 100%;
+      padding: 22px 10px 6px 10px;
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 10;
+    }
+
+    /* Zero-Stretch Smart Push-Up Highlight Dock */
+    #stageHighlightDock {
+      flex: 0 0 auto; width: 100%; padding: 0 10px 5px 10px; z-index: 22;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    #stageHighlightDock.dock-full { align-items: stretch; }
+    #stageHighlightDock.dock-left { align-items: flex-start; }
+    #stageHighlightDock.dock-center { align-items: center; }
+    #stageHighlightDock.dock-right { align-items: flex-end; }
+    #stageHighlightDock:empty { display: none; padding: 0; }
+    #stageHighlightDock.overlay-mode {
+      position: absolute; bottom: 44px; left: 0; right: 0; pointer-events: none;
+    }
+    #stageHighlightDock.overlay-mode > * { pointer-events: auto; }
+
+    @keyframes slideInSide {
+      from { opacity: 0; transform: translateX(-14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .hl-card {
+      animation: slideInSide 0.2s ease-out;
+      border-radius: var(--hl-radius);
+      color: var(--hl-text);
+      font-size: var(--fs-overlay);
+      line-height: 1.25;
+      max-width: 100%;
+    }
+    .hl-style-glass { background: rgba(12, 17, 30, 0.92); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); border-left: 4px solid var(--hl-accent); }
+    .hl-style-grad { background: linear-gradient(90deg, var(--hl-bg) 0%, #172554 100%); border-left: 4px solid var(--hl-accent); }
+    .hl-style-ribbon { background: var(--hl-bg); border-left: 5px solid var(--hl-accent); box-shadow: 0 4px 16px rgba(0,0,0,0.55); }
+    .hl-style-neon { background: rgba(9, 11, 17, 0.95); border: 1px solid var(--hl-accent); box-shadow: 0 0 14px rgba(37, 99, 235, 0.45); }
+
+    /* Video Tile */
+    .video-tile {
+      position: relative; background: #0e121e; border-radius: 6px;
+      overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex; align-items: center; justify-content: center;
+      transition: width 0.16s ease, height 0.16s ease, border-color 0.16s ease;
+    }
+    .video-tile.speaking::after {
+      content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; z-index: 20;
+      border: var(--ring-width) solid var(--ring-color);
+      box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.28);
+    }
+    .video-tile video { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Tile Role Badge (Top-Left) */
+    .tile-role-badge {
+      position: absolute; top: 5px; left: 5px; z-index: 18;
+      padding: 1px 5px; border-radius: 3px;
+      font-size: var(--fs-badge); font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; pointer-events: none;
+    }
+
+    /* Tile Quick Actions (Top-Right: Spotlight + Kebab) */
+    .tile-actions-top {
+      position: absolute; top: 5px; right: 5px; z-index: 22;
+      display: flex; align-items: center; gap: 3px;
+    }
+    .tile-act-btn {
+      width: 20px; height: 20px; border-radius: 4px;
+      background: rgba(8, 10, 16, 0.78); border: 1px solid rgba(255,255,255,0.14);
+      color: #e2e8f0; font-size: 9px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.12s;
+    }
+    .tile-act-btn:hover { background: var(--brand-color); border-color: var(--brand-color); color: #fff; }
+
+    /* Tile Avatar */
+    .tile-avatar-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .tile-avatar-circle {
+      width: clamp(28px, 34%, 64px); aspect-ratio: 1 / 1; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: #fff; font-size: clamp(11px, 1.8vw, 22px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Tile Lower-Third */
+    .tile-lower-third {
+      position: absolute; bottom: 5px; left: 5px; right: 5px; z-index: 16;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; pointer-events: none;
+    }
+    .lt-inner {
+      display: inline-flex; flex-direction: column; max-width: calc(100% - 20px);
+      padding: 1.5px 5.5px; background: rgba(7, 9, 15, 0.86); backdrop-filter: blur(5px);
+      border-left: 2.5px solid var(--brand-color); border-radius: 0 3px 3px 0;
+    }
+    .lt-name {
+      font-size: var(--fs-name); font-weight: var(--font-weight); font-style: var(--font-style);
+      color: #fff; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .lt-role {
+      font-size: var(--fs-role); color: #cbd5e1; line-height: 1.1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hide-role-sub .lt-role { display: none !important; }
+    .hide-badges .tile-role-badge { display: none !important; }
+
+    /* Compact Dense Mode for 3-4 speakers in PPT Side Column */
+    .dense-col .lt-inner { padding: 1px 4px; }
+    .dense-col .tile-avatar-circle { width: clamp(22px, 34%, 38px); font-size: 11px; }
+    .dense-col .tile-act-btn { width: 17px; height: 17px; font-size: 8px; }
+
+    /* Animated 3-bar VU Meter */
+    @keyframes vuBarA { 0%, 100% { height: 3px; } 50% { height: 10px; } }
+    @keyframes vuBarB { 0%, 100% { height: 5px; } 50% { height: 12px; } }
+    @keyframes vuBarC { 0%, 100% { height: 2px; } 50% { height: 8px; } }
+    .vu-wrap { display: flex; align-items: flex-end; gap: 1.5px; height: 12px; padding: 1px 2px; }
+    .vu-wrap span { width: 2px; border-radius: 1px; background: #10b981; }
+    .vu-wrap .b1 { animation: vuBarA 0.45s infinite ease-in-out; }
+    .vu-wrap .b2 { animation: vuBarB 0.35s infinite ease-in-out 0.1s; }
+    .vu-wrap .b3 { animation: vuBarC 0.5s infinite ease-in-out 0.15s; }
+
+    /* VS Overlapping Emblems */
+    .vs-emblem-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 25; pointer-events: none; display: flex; align-items: center; justify-content: center;
+    }
+    .vs-style-clash {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: radial-gradient(circle, #ef4444 0%, #991b1b 75%);
+      border: 2px solid #fef08a; box-shadow: 0 0 18px rgba(239, 68, 68, 0.9);
+      color: #fff; font-weight: 900; font-size: 14px; font-style: italic;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vs-style-shield {
+      width: 46px; height: 48px; background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+      clip-path: polygon(50% 0%, 100% 18%, 100% 78%, 50% 100%, 0% 78%, 0% 18%);
+      box-shadow: inset 0 0 0 2px #f59e0b; color: #fbbf24; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vs-style-diamond {
+      width: 38px; height: 38px; transform: rotate(45deg);
+      background: linear-gradient(135deg, #06b6d4, #2563eb); border: 2px solid #fff;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.8);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vs-style-diamond span { transform: rotate(-45deg); font-weight: 900; font-size: 13px; color: #fff; }
+    .vs-style-fire {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: radial-gradient(circle, #f59e0b 0%, #dc2626 100%);
+      border: 2px solid #fef08a; box-shadow: 0 0 20px rgba(245, 158, 11, 0.95);
+      color: #fff; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vs-style-cyber {
+      width: 44px; height: 44px; background: #030712; border: 2px solid #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.8); color: #10b981; font-family: monospace;
+      font-weight: 900; font-size: 14px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* PPT Draggable Divider */
+    .ppt-resizer-line {
+      width: 9px; height: 86%; cursor: col-resize; position: relative;
+      display: flex; align-items: center; justify-content: center; z-index: 22; flex-shrink: 0;
+      touch-action: none;
+    }
+    .ppt-resizer-line::after {
+      content: '⋮'; color: #94a3b8; font-size: 13px; font-weight: 900;
+      background: rgba(16, 19, 30, 0.92); border: 1px solid var(--border-subtle);
+      border-radius: 4px; padding: 3px 1px; line-height: 1;
+    }
+    .ppt-resizer-line:hover::after { color: #60a5fa; border-color: #3b82f6; }
+
+    /* Freeform Edit Stage Handles */
+    .freeform-box {
+      position: absolute; cursor: grab; touch-action: none; user-select: none;
+    }
+    .freeform-box:active { cursor: grabbing; }
+    .freeform-box .ff-resize-handle {
+      position: absolute; bottom: 2px; right: 2px; width: 16px; height: 16px; z-index: 30;
+      background: rgba(37, 99, 235, 0.9); color: #fff; font-size: 9px; border-radius: 3px;
+      display: flex; align-items: center; justify-content: center; cursor: nwse-resize;
+    }
+    .freeform-box .ff-mini-bar {
+      position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 30;
+      background: rgba(8, 10, 16, 0.9); border: 1px solid rgba(59, 130, 246, 0.5);
+      border-radius: 4px; padding: 1px 4px; display: flex; gap: 3px;
+    }
+    .freeform-box .ff-mini-btn {
+      color: #cbd5e1; font-size: 8.5px; font-weight: 800; padding: 0 3px; cursor: pointer;
+    }
+    .freeform-box .ff-mini-btn:hover { color: #60a5fa; }
+
+    /* Smooth CSS Marquee */
+    @keyframes tickerMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-inner {
+      display: inline-flex; white-space: nowrap;
+      animation: tickerMove 24s linear infinite;
+    }
+
+    /* Layout Control Strip */
+    .sy-layout-strip {
+      flex-shrink: 0; background: var(--bg-panel); border-top: 1px solid var(--border-subtle);
+      padding: 4px 10px; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; overflow-x: auto;
+    }
+    .sy-lay-btn {
+      padding: 3.5px 8px; border-radius: 5px; font-size: 10px; font-weight: 700;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-main);
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .sy-lay-btn:hover { background: var(--bg-card-hover); border-color: #384466; }
+    .sy-lay-btn.active { background: var(--brand-color); border-color: var(--brand-color); color: #fff; }
+
+    /* Backstage Caller Tray */
+    .sy-backstage-tray {
+      flex-shrink: 0; background: var(--bg-base); border-top: 1px solid var(--border-subtle);
+      padding: 5px 10px; display: flex; align-items: center; gap: 7px; overflow-x: auto;
+    }
+    .bs-card {
+      width: 96px; height: 74px; flex-shrink: 0; border-radius: 7px;
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      padding: 4px 5px; display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; position: relative; cursor: pointer; transition: all 0.14s;
+    }
+    .bs-card:hover { border-color: #3b82f6; }
+    .bs-card.is-on { border-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+    .bs-stage-pill {
+      position: absolute; top: -4px; right: -4px; width: 17px; height: 17px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 900; color: #fff; border: 1.5px solid var(--bg-base);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+
+    /* Bottom Dock */
+    .sy-bottom-dock {
+      height: 46px; flex-shrink: 0; background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle); padding: 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 25;
+    }
+
+    /* Right Sidebar (Drawer + 8-Tab Icon Rail) */
+    .sy-right-wrap {
+      width: 318px; flex-shrink: 0; display: flex;
+      border-left: 1px solid var(--border-subtle); background: var(--bg-panel); overflow: hidden;
+    }
+    .sy-drawer { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .sy-rail {
+      width: 50px; flex-shrink: 0; border-left: 1px solid var(--border-subtle);
+      background: var(--bg-base); display: flex; flex-direction: column;
+      align-items: center; padding: 6px 2px; gap: 3px; overflow-y: auto;
+    }
+    .rail-btn {
+      width: 44px; padding: 5px 1px; border-radius: 6px; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; font-size: 8px; font-weight: 700; color: var(--text-muted);
+      background: transparent; border: 1px solid transparent; cursor: pointer; position: relative;
+    }
+    .rail-btn:hover { color: var(--text-main); background: var(--bg-card); }
+    .rail-btn.active { background: rgba(37, 99, 235, 0.16); color: #60a5fa; border-color: rgba(59, 130, 246, 0.35); }
+
+    /* Global Floating Kebab Popover (Never Clipped, Instant Dismiss) */
+    #globalKebab {
+      position: fixed; z-index: 90; width: 168px;
+      background: var(--bg-panel); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    #globalKebab.hidden { display: none !important; }
+    .kebab-item {
+      width: 100%; text-align: left; padding: 5px 8px; border-radius: 5px;
+      font-size: 10.5px; font-weight: 600; color: var(--text-main);
+      display: flex; align-items: center; gap: 7px; cursor: pointer;
+    }
+    .kebab-item:hover { background: var(--bg-card-hover); }
+
+    /* Modal Backdrop */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-overlay.hidden { display: none !important; }
+    .modal-box {
+      width: 100%; max-width: 440px; background: var(--bg-panel);
+      border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 860px) {
+      .sy-body { flex-direction: column; }
+      .sy-left-col { flex: 0 0 auto; }
+      .stage-wrapper { padding: 4px 6px; max-height: 36dvh; }
+      .sy-right-wrap { width: 100%; flex: 1; min-height: 0; border-left: 0; border-top: 1px solid var(--border-subtle); }
+      .sy-header .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="sy-header">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center font-black text-white text-xs shadow">H</div>
+        <button onclick="openTitleModal()" class="flex items-center gap-1.5 min-w-0 hover:opacity-80 text-left">
+          <span id="txtBroadcastTitle" class="text-xs font-extrabold truncate max-w-[180px] sm:max-w-[260px]">Rakhigarhi &amp; Mauryan Debate | Special Live</span>
+          <i class="fa-solid fa-pen text-[9px] text-zinc-400"></i>
+        </button>
+        <div id="liveTimerPill" class="hide-sm px-2 py-0.5 rounded-full bg-red-950/60 border border-red-800/60 text-red-300 text-[9.5px] font-mono font-bold flex items-center gap-1.5">
+          <span id="liveTimerDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+          <span id="txtLiveTimer">LIVE 00:00:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnSafeDraft" onclick="toggleSafeDraft()" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1">
+          <i class="fa-solid fa-shield-halved text-[9px]"></i>
+          <span id="txtDraftLabel">Draft</span>
+        </button>
+        <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1">
+          <span id="recDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC
+        </button>
+        <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1">
+          <i class="fa-solid fa-scissors text-[9px]"></i> Clip
+        </button>
+        <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px]" title="Toggle Dark/Light Theme">
+          <i id="icoTheme" class="fa-solid fa-sun"></i>
+        </button>
+        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1">
+          <i class="fa-solid fa-tower-broadcast text-sky-400 text-[9px]"></i>
+          <span>Dest</span>
+          <span id="badgeActiveDestCount" class="px-1 rounded bg-blue-600/30 text-blue-400 font-mono text-[9px]">1</span>
+        </button>
+        <button id="btnGoLive" onclick="toggleLiveBroadcast()" class="px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow">
+          Go Live (<span id="txtGoLiveCount">1</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="sy-body">
+      <!-- LEFT BROADCAST COCKPIT -->
+      <main class="sy-left-col">
+        <!-- 16:9 LOCKED STAGE -->
+        <div id="stageWrapper" class="stage-wrapper">
+          <div id="broadcastStage">
+            <div id="stageCustomBg"></div>
+            <div id="stageCustomOverlay"></div>
+
+            <!-- Compact Top-Left Logo -->
+            <div id="stageLogoPill">
+              <span class="dot"></span>
+              <span id="txtStageLogo">THEHISTOFY LIVE</span>
+            </div>
+
+            <!-- VS Debate Turn Timer -->
+            <div id="stageVsTimerPill">
+              <span id="txtVsActiveSide">SIDE A</span>
+              <span id="txtVsClock">02:00</span>
+            </div>
+
+            <!-- Video Tiles Zone -->
+            <div id="stageVideoZone"></div>
+
+            <!-- Zero-Stretch Highlight Dock (Comments / Banners / Citations) -->
+            <div id="stageHighlightDock" class="dock-full"></div>
+
+            <!-- Bottom UPI / Branding Bar -->
+            <div id="stageBottomStrip" class="flex-shrink-0 bg-black/95 border-t border-white/10 px-3 py-0.5 text-[8.5px] font-bold text-zinc-300 flex items-center justify-between z-20">
+              <span id="txtBrandLeft"><i class="fa-brands fa-youtube text-red-500 mr-1"></i>TheHistoFy</span>
+              <span id="txtBrandCenter" class="text-sky-400">www.thehistofy.com</span>
+              <span id="txtBrandRight" class="text-amber-300">Support: histofy@upi</span>
+            </div>
+
+            <!-- LIVE WIRE Ticker -->
+            <div id="stageTickerWrap" class="flex-shrink-0 bg-red-700 text-white text-[9px] font-bold px-2 py-0.5 flex items-center overflow-hidden z-20">
+              <span class="bg-black text-red-400 text-[7.5px] font-black px-1.5 py-0.5 rounded mr-2 flex-shrink-0">LIVE WIRE</span>
+              <div class="flex-1 overflow-hidden">
+                <div id="tickerInnerTrack" class="ticker-inner"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAYOUT CONTROL BAR -->
+        <div class="sy-layout-strip">
+          <div class="flex items-center gap-1">
+            <button id="lay_solo" onclick="setLayout('solo')" class="sy-lay-btn"><i class="fa-solid fa-user"></i> Solo</button>
+            <button id="lay_duo" onclick="setLayout('duo')" class="sy-lay-btn"><i class="fa-solid fa-user-group"></i> Duo</button>
+            <button id="lay_vs" onclick="setLayout('vs')" class="sy-lay-btn"><i class="fa-solid fa-bolt text-amber-400"></i> VS</button>
+            <button id="lay_grid" onclick="setLayout('grid')" class="sy-lay-btn active"><i class="fa-solid fa-table-cells-large"></i> Grid</button>
+            <button id="lay_ppt" onclick="setLayout('ppt')" class="sy-lay-btn"><i class="fa-solid fa-chalkboard"></i> PPT</button>
+            <button id="lay_ppt_strip" onclick="setLayout('ppt_strip')" class="sy-lay-btn"><i class="fa-solid fa-film"></i> PPT Strip</button>
+            <button id="lay_edit" onclick="setLayout('edit')" class="sy-lay-btn"><i class="fa-solid fa-arrows-up-down-left-right text-sky-400"></i> Edit Stage</button>
+
+            <!-- VS Quick Controls -->
+            <select id="selVsLogoStyle" onchange="changeVsLogoStyle(this.value)" class="hidden ml-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-bold rounded px-1.5 py-0.5 outline-none">
+              <option value="clash">⚡ Clash</option>
+              <option value="shield">🛡️ Shield</option>
+              <option value="diamond">💎 Diamond</option>
+              <option value="fire">🔥 Fire</option>
+              <option value="cyber">⬡ Cyber</option>
+            </select>
+
+            <!-- Freeform Quick Snap Tools -->
+            <div id="editStageTools" class="hidden items-center gap-1 ml-1">
+              <button onclick="snapFreeform('grid')" class="sy-lay-btn text-sky-400">Auto Snap</button>
+              <button onclick="snapFreeform('wide')" class="sy-lay-btn text-emerald-400">50/50</button>
+              <button onclick="snapFreeform('reset')" class="sy-lay-btn text-amber-400">Reset</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button id="shp_169" onclick="setTileShape('16:9')" class="sy-lay-btn active">16:9</button>
+            <button id="shp_11" onclick="setTileShape('1:1')" class="sy-lay-btn">1:1</button>
+            <button id="shp_34" onclick="setTileShape('3:4')" class="sy-lay-btn">3:4</button>
+          </div>
+        </div>
+
+        <!-- BACKSTAGE CALLER TRAY -->
+        <div id="backstageTray" class="sy-backstage-tray"></div>
+
+        <!-- BOTTOM DOCK -->
+        <footer class="sy-bottom-dock">
+          <div class="flex items-center gap-2 text-[10px] font-mono text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="txtStreamHealth">1080p • 30 FPS</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="toggleHostMic()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
+              <i id="icoHostMic" class="fa-solid fa-microphone text-emerald-400"></i> Mic
+            </button>
+            <button onclick="toggleHostCam()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
+              <i id="icoHostCam" class="fa-solid fa-video-slash text-amber-400"></i> Cam
+            </button>
+            <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500">
+              <i class="fa-solid fa-display text-sky-400"></i> Slides
+            </button>
+            <button onclick="openModal('inviteModal')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-user-plus"></i> Invite
+            </button>
+          </div>
+          <button onclick="openMonitorModal()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-indigo-300 flex items-center gap-1.5 hover:border-indigo-400">
+            <i class="fa-solid fa-tv"></i> Monitor
+          </button>
+        </footer>
+      </main>
+
+      <!-- ==================== RIGHT 8-TAB RAIL & DRAWER ==================== -->
+      <aside class="sy-right-wrap">
+        <div class="sy-drawer p-2.5 flex flex-col min-h-0">
+
+          <!-- TAB 1: CHAT (Live | Super Chat | Private) -->
+          <div id="panel_chat" class="tab-panel flex flex-col h-full gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex bg-[var(--bg-base)] p-0.5 rounded-lg border border-[var(--border-subtle)] flex-1">
+                <button id="ctab_live" onclick="setChatSubTab('live')" class="flex-1 py-1 rounded text-[10px] font-bold bg-blue-600 text-white">Live</button>
+                <button id="ctab_sc" onclick="setChatSubTab('sc')" class="flex-1 py-1 rounded text-[10px] font-bold text-zinc-400">Super Chat</button>
+                <button id="ctab_private" onclick="setChatSubTab('private')" class="flex-1 py-1 rounded text-[10px] font-bold text-zinc-400">Private</button>
+              </div>
+              <button onclick="openModal('ytSyncModal')" class="px-2 py-1 rounded-md bg-red-600/20 text-red-400 border border-red-500/30 text-[9px] font-bold shrink-0">Sync YT</button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] px-1 text-zinc-400">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkAutoSc" type="checkbox" checked class="accent-amber-500" />
+                <span>Auto SC Show</span>
+              </label>
+              <button onclick="clearOverlay()" class="text-sky-400 hover:underline font-bold">Hide Stage Card</button>
+            </div>
+            <div id="chatList" class="flex-1 overflow-y-auto space-y-1.5 min-h-0 pr-0.5"></div>
+            <form onsubmit="postChat(event)" class="flex gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]">
+              <input id="chatInp" type="text" placeholder="Reply in chat..." class="flex-1 min-w-0 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-blue-500" />
+              <button type="submit" class="bg-blue-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+          </div>
+
+          <!-- TAB 2: BANNERS & CITATIONS -->
+          <div id="panel_banners" class="tab-panel hidden flex flex-col h-full gap-2.5 overflow-y-auto pr-0.5">
+            <!-- Add Banner -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="text-[10px] font-extrabold text-sky-400">Banners &amp; Live Ticker</div>
+              <div class="flex gap-1">
+                <input id="newBannerInp" type="text" placeholder="Write banner text..." class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
+                <button onclick="addNewCustomBanner()" class="bg-blue-600 text-white px-2.5 py-1 rounded text-[10px] font-bold">Add</button>
+              </div>
+              <div id="bannersListContainer" class="space-y-1 max-h-28 overflow-y-auto"></div>
+              <div class="pt-1 border-t border-[var(--border-subtle)]">
+                <label class="text-[9px] text-zinc-400 block mb-0.5">LIVE WIRE Ticker Text</label>
+                <input id="tickerTextInp" type="text" oninput="updateTickerText(this.value)" value="राखीगढ़ी और मौर्यकालीन इतिहास पर विशेष लाइव परिचर्चा • TheHistoFy Studio Pro • अपने सवाल लाइव चैट में भेजें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              </div>
+            </div>
+
+            <!-- 100% Customizable Reference / Citation Flash Card -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-amber-400">Reference / Citation Card</span>
+                <button onclick="clearOverlay()" class="text-[9px] text-zinc-400 hover:text-white">Hide</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1">
+                <input id="citBadgeInp" type="text" value="SOURCE / प्रमाण" placeholder="Badge label" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <input id="citSourceInp" type="text" value="ASI Rakhigarhi Report, p.42" placeholder="Book / Page" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              </div>
+              <textarea id="citQuoteInp" rows="2" placeholder="Write historical quote or evidence..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px]">हड़प्पा कालीन नगर नियोजन एवं पक्की ईंटों की जल निकासी प्रणाली के स्पष्ट प्रमाण राखीगढ़ी से प्राप्त हुए हैं।</textarea>
+              <div class="grid grid-cols-2 gap-1.5 text-[9.5px]">
+                <div>
+                  <span class="text-zinc-400">Size: <b id="lblCitFs">10.5px</b></span>
+                  <input type="range" min="8" max="15" step="0.5" value="10.5" oninput="setCssVar('--cit-fs', this.value+'px'); document.getElementById('lblCitFs').innerText=this.value+'px'" class="w-full accent-amber-500" />
+                </div>
+                <div>
+                  <span class="text-zinc-400">Width: <b id="lblCitW">96%</b></span>
+                  <input type="range" min="55" max="100" value="96" oninput="setCssVar('--cit-w', this.value+'%'); document.getElementById('lblCitW').innerText=this.value+'%'" class="w-full accent-amber-500" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[9px] text-zinc-400">
+                <label class="flex items-center gap-1">BG <input type="color" value="#0b1120" oninput="setCssVar('--cit-bg', this.value)" class="w-4 h-4 rounded border-0 bg-transparent" /></label>
+                <label class="flex items-center gap-1">Accent <input type="color" value="#f59e0b" oninput="setCssVar('--cit-accent', this.value)" class="w-4 h-4 rounded border-0 bg-transparent" /></label>
+                <label class="flex items-center gap-1">Text <input type="color" value="#ffffff" oninput="setCssVar('--cit-text', this.value)" class="w-4 h-4 rounded border-0 bg-transparent" /></label>
+              </div>
+              <button onclick="showCitationOnStage()" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-[10.5px]">Show Citation Card</button>
+            </div>
+          </div>
+
+          <!-- TAB 3: MEDIA & PRESENTATION DECK -->
+          <div id="panel_media" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+              <span class="text-xs font-extrabold">Presentation Slides (16:9)</span>
+              <label class="text-[10px] font-bold text-blue-400 cursor-pointer hover:underline">
+                + Upload Slide
+                <input type="file" accept="image/*" multiple class="hidden" onchange="uploadDeckSlides(event)" />
+              </label>
+            </div>
+            <div id="slidesThumbList" class="space-y-1.5"></div>
+            <div class="flex gap-1.5 pt-1">
+              <button onclick="prevSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold"><i class="fa-solid fa-chevron-left"></i> Prev</button>
+              <button onclick="nextSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold">Next <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <button onclick="setLayout('ppt')" class="w-full py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Present on Stage (PPT)</button>
+          </div>
+
+          <!-- TAB 4: STYLE, FONTS & MICRO RESIZERS -->
+          <div id="panel_style" class="tab-panel hidden flex flex-col h-full gap-2.5 overflow-y-auto pr-0.5 text-[10.5px]">
+            <!-- Visibility Toggles -->
+            <div class="flex items-center justify-between bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
+              <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                <input id="chkRoleSub" type="checkbox" checked onchange="toggleStageClass('hide-role-sub', !this.checked)" class="accent-blue-500" />
+                <span>Role Sub</span>
+              </label>
+              <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                <input id="chkBadges" type="checkbox" checked onchange="toggleStageClass('hide-badges', !this.checked)" class="accent-blue-500" />
+                <span>Badges</span>
+              </label>
+            </div>
+
+            <!-- Fonts & Micro Resizers -->
+            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold">Fonts &amp; Micro Resizers</span>
+                <button onclick="randomizeFont()" class="px-2 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">🎲 Random</button>
+              </div>
+              <select id="selGlobalFont" onchange="setGlobalFont(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none">
+                <option value="'Inter', 'Noto Sans Devanagari', sans-serif">Inter + Devanagari</option>
+                <option value="'Noto Sans Devanagari', sans-serif">Noto Sans Devanagari (हिंदी)</option>
+                <option value="'Cinzel', serif">Cinzel (Historic Regal)</option>
+                <option value="'Teko', sans-serif">Teko (Bold Headline)</option>
+                <option value="'Rozha One', serif">Rozha One (हिंदी हेडिंग)</option>
+                <option value="'Yatra One', cursive">Yatra One (क्लासिक हिंदी)</option>
+                <option value="'Montserrat', sans-serif">Montserrat (TV News)</option>
+                <option value="'Oswald', sans-serif">Oswald (Broadcast)</option>
+              </select>
+              <div class="grid grid-cols-4 gap-1">
+                <button id="fw_light" onclick="setFontWeight(400)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">Light</button>
+                <button id="fw_bold" onclick="setFontWeight(700)" class="py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold">Bold</button>
+                <button id="fw_black" onclick="setFontWeight(900)" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">Black</button>
+                <button id="fw_italic" onclick="toggleFontItalic()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] italic font-bold">Italic</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                <button onclick="applySizePreset('micro')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold hover:border-blue-500">Micro</button>
+                <button onclick="applySizePreset('small')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold hover:border-blue-500">Small</button>
+                <button onclick="applySizePreset('med')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold hover:border-blue-500">Med</button>
+                <button onclick="applySizePreset('large')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold hover:border-blue-500">Large</button>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                <div>
+                  <div class="flex justify-between text-[9.5px] text-zinc-400"><span>Caller/Host Name</span><span id="valFsName">8.5px</span></div>
+                  <input id="rngFsName" type="range" min="5.5" max="15" step="0.5" value="8.5" oninput="setFontVar('--fs-name','valFsName',this.value)" class="w-full accent-blue-500" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[9.5px] text-zinc-400"><span>Role / Subtitle</span><span id="valFsRole">6.5px</span></div>
+                  <input id="rngFsRole" type="range" min="4.5" max="12" step="0.5" value="6.5" oninput="setFontVar('--fs-role','valFsRole',this.value)" class="w-full accent-blue-500" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[9.5px] text-zinc-400"><span>Badges &amp; Logo</span><span id="valFsBadge">6.5px</span></div>
+                  <input id="rngFsBadge" type="range" min="4.5" max="12" step="0.5" value="6.5" oninput="setFontVar('--fs-badge','valFsBadge',this.value)" class="w-full accent-blue-500" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[9.5px] text-zinc-400"><span>Comment / Banner / Ticker</span><span id="valFsOverlay">11px</span></div>
+                  <input id="rngFsOverlay" type="range" min="7" max="16" step="0.5" value="11" oninput="setFontVar('--fs-overlay','valFsOverlay',this.value)" class="w-full accent-blue-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Smart Push-Up & Comment/Banner Strip Customizer -->
+            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold">Smart Push-Up (Zero Stretch)</span>
+                <input id="chkPushUp" type="checkbox" checked onchange="toggleSmartPushUp(this.checked)" class="accent-blue-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-1">
+                <button id="hlDense_slim" onclick="setHlDensity('slim')" class="py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold">Slim Card</button>
+                <button id="hlDense_std" onclick="setHlDensity('std')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold">Standard</button>
+              </div>
+              <div class="text-[9.5px] text-zinc-400 font-bold">Comment / Banner Strip Style</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button id="hlAlign_full" onclick="setHlAlign('full')" class="py-1 rounded bg-blue-600 text-white text-[9px] font-bold">Full</button>
+                <button id="hlAlign_left" onclick="setHlAlign('left')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Side</button>
+                <button id="hlAlign_center" onclick="setHlAlign('center')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Center</button>
+                <button id="hlAlign_right" onclick="setHlAlign('right')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Right</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                <button id="hlTheme_glass" onclick="setHlTheme('glass')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Glass</button>
+                <button id="hlTheme_grad" onclick="setHlTheme('grad')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Grad</button>
+                <button id="hlTheme_ribbon" onclick="setHlTheme('ribbon')" class="py-1 rounded bg-blue-600 text-white text-[9px] font-bold">Ribbon</button>
+                <button id="hlTheme_neon" onclick="setHlTheme('neon')" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold">Neon</button>
+              </div>
+              <div class="flex items-center justify-between text-[9.5px]">
+                <label class="flex items-center gap-1">BG <input type="color" value="#0c111e" oninput="setCssVar('--hl-bg', this.value)" class="w-4 h-4 bg-transparent border-0" /></label>
+                <label class="flex items-center gap-1">Accent <input type="color" value="#2563eb" oninput="setCssVar('--hl-accent', this.value)" class="w-4 h-4 bg-transparent border-0" /></label>
+                <label class="flex items-center gap-1">Text <input type="color" value="#ffffff" oninput="setCssVar('--hl-text', this.value)" class="w-4 h-4 bg-transparent border-0" /></label>
+              </div>
+              <div>
+                <span class="text-[9.5px] text-zinc-400">Card Corner Radius</span>
+                <input type="range" min="0" max="16" value="7" oninput="setCssVar('--hl-radius', this.value+'px')" class="w-full accent-blue-500" />
+              </div>
+            </div>
+
+            <!-- Stage Background & Overlay Frame -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <span class="font-extrabold">Stage Graphics &amp; Frame</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="py-1.5 px-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] text-center cursor-pointer hover:border-blue-500">
+                  + Stage BG
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadStageBg(event)" />
+                </label>
+                <label class="py-1.5 px-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] text-center cursor-pointer hover:border-blue-500">
+                  + PNG Frame
+                  <input type="file" accept="image/png" class="hidden" onchange="uploadStageOverlay(event)" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: WIDGETS (Scenes, VS Timer, SFX Soundboard) -->
+          <div id="panel_widgets" class="tab-panel hidden flex flex-col h-full gap-2.5 overflow-y-auto pr-0.5 text-xs">
+            <!-- VS Turn Timer -->
+            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-extrabold text-amber-400"><i class="fa-solid fa-stopwatch mr-1"></i>VS Debate Turn Timer</span>
+                <span id="txtTimerPanelClock" class="font-mono text-xs font-bold">02:00</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button onclick="startVsTimer('A', 120)" class="py-1 rounded bg-blue-600/20 text-blue-300 border border-blue-500/40 text-[10px] font-bold">A: 2m</button>
+                <button onclick="startVsTimer('B', 120)" class="py-1 rounded bg-red-600/20 text-red-300 border border-red-500/40 text-[10px] font-bold">B: 2m</button>
+                <button onclick="stopVsTimer()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold">Stop</button>
+              </div>
+            </div>
+
+            <!-- 1-Click Scenes -->
+            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <span class="text-[10.5px] font-extrabold text-sky-400">1-Click Broadcast Scenes</span>
+              <button onclick="applyScene('intro')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold">🎬 Intro / Starting Soon</button>
+              <button onclick="applyScene('debate')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold">⚔️ Main VS Debate (1:1)</button>
+              <button onclick="applyScene('deck')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold">📊 Evidence &amp; PPT Mode</button>
+              <button onclick="applyScene('panel')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold">👥 Full Panel Grid</button>
+            </div>
+
+            <!-- SFX Soundboard -->
+            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <span class="text-[10.5px] font-extrabold text-emerald-400">SFX Soundboard (Web Audio)</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="playSfx('ding')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10.5px] font-bold">🔔 Fact Ding</button>
+                <button onclick="playSfx('applause')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-400 text-[10.5px] font-bold">👏 Applause</button>
+                <button onclick="playSfx('buzzer')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-500 text-[10.5px] font-bold">🚨 Time Up</button>
+                <button onclick="playSfx('chime')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[10.5px] font-bold">✨ Intro Chime</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: PRIVATE HOST NOTES -->
+          <div id="panel_notes" class="tab-panel hidden flex flex-col h-full gap-2">
+            <div class="text-xs font-extrabold border-b border-[var(--border-subtle)] pb-1.5">Private Host Notes (Auto-Saved)</div>
+            <textarea id="hostNotesArea" oninput="saveHostNotes(this.value)" placeholder="Write debate questions, Shloka references, timestamps... Invisible to audience." class="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg p-2.5 text-xs outline-none resize-none"></textarea>
+          </div>
+
+          <!-- TAB 7: GUESTS & TELEMETRY DOSSIER (Host-Only) -->
+          <div id="panel_guests" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+              <span class="text-[11px] font-extrabold">Joined Guests (Host-Only Info)</span>
+              <button onclick="openModal('addGuestModal')" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[9.5px] font-bold">+ Add Guest</button>
+            </div>
+            <div id="guestsInspectorList" class="space-y-2"></div>
+          </div>
+
+          <!-- TAB 8: RECORDINGS & 16:9 OUTPUT -->
+          <div id="panel_record" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+              <span class="text-xs font-extrabold">Local Recordings (.webm)</span>
+              <button onclick="openMonitorModal()" class="text-[10px] font-bold text-sky-400 hover:underline">Open Monitor</button>
+            </div>
+            <div class="text-[10px] text-zinc-400 bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)]">
+              16:9 Canvas Compositor records live camera feeds, VS clash, PPT slides, and overlays directly to your PC with ₹0 cloud cost.
+            </div>
+            <div id="recordingsList" class="space-y-1.5"></div>
+          </div>
+
+        </div>
+
+        <!-- 8-TAB ICON RAIL -->
+        <nav class="sy-rail">
+          <button onclick="switchTab('chat')" id="rail_chat" class="rail-btn active"><i class="fa-solid fa-comments text-xs"></i><span>Chat</span></button>
+          <button onclick="switchTab('banners')" id="rail_banners" class="rail-btn"><i class="fa-solid fa-font text-xs"></i><span>Banners</span></button>
+          <button onclick="switchTab('media')" id="rail_media" class="rail-btn"><i class="fa-solid fa-images text-xs"></i><span>Media</span></button>
+          <button onclick="switchTab('style')" id="rail_style" class="rail-btn"><i class="fa-solid fa-palette text-xs"></i><span>Style</span></button>
+          <button onclick="switchTab('widgets')" id="rail_widgets" class="rail-btn"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i><span>Widgets</span></button>
+          <button onclick="switchTab('notes')" id="rail_notes" class="rail-btn"><i class="fa-solid fa-file-lines text-xs"></i><span>Notes</span></button>
+          <button onclick="switchTab('guests')" id="rail_guests" class="rail-btn"><i class="fa-solid fa-user-group text-xs"></i><span>Guests</span></button>
+          <button onclick="switchTab('record')" id="rail_record" class="rail-btn"><i class="fa-solid fa-circle-dot text-xs"></i><span>Record</span></button>
+        </nav>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GLOBAL FLOATING KEBAB MENU (Auto-Dismiss on Outside Click / Scroll / Esc) -->
+  <div id="globalKebab" class="hidden"></div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Broadcast Title Edit Modal -->
+  <div id="titleModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('titleModal')">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold">Edit Broadcast Title</span>
+        <button onclick="closeModal('titleModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <input id="inpEditTitle" type="text" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs outline-none" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('titleModal')" class="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] text-xs font-bold">Cancel</button>
+        <button onclick="saveBroadcastTitle()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Destination Modal -->
+  <div id="destModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('destModal')">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> Multi-Destination RTMP</span>
+        <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+          <div class="flex items-center justify-between font-bold"><span class="text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube Live</span><input id="chkDestYt" type="checkbox" checked onchange="syncDestCount()" class="accent-blue-500" /></div>
+          <input id="keyDestYt" type="password" placeholder="YouTube Stream Key (Stored 100% locally)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        </div>
+        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+          <div class="flex items-center justify-between font-bold"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount()" class="accent-blue-500" /></div>
+          <input id="keyDestFb" type="password" placeholder="Facebook Stream Key..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        </div>
+        <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+          <div class="flex items-center justify-between font-bold"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount()" class="accent-blue-500" /></div>
+          <input id="keyDestX" type="password" placeholder="RTMP URL + Stream Key..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        </div>
+      </div>
+      <div class="flex justify-end"><button onclick="closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Done</button></div>
+    </div>
+  </div>
+
+  <!-- Guest-Only Dossier Popup Modal -->
+  <div id="dossierModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('dossierModal')">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span id="dosTitle" class="text-xs font-extrabold text-emerald-400"><i class="fa-solid fa-id-card mr-1.5"></i>Guest Telemetry Dossier</span>
+        <button onclick="closeModal('dossierModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div id="dosContent" class="text-xs space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Invite Modal -->
+  <div id="inviteModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('inviteModal')">
+    <div class="modal-box space-y-3">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold"><i class="fa-solid fa-user-plus text-blue-400 mr-1.5"></i>Invite Guest to Studio</span>
+        <button onclick="closeModal('inviteModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="flex gap-1.5">
+        <input id="invLinkBox" type="text" readonly class="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs font-mono text-emerald-400" />
+        <button id="btnCopyInv" onclick="copyInviteLink()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Demo/Local Guest Modal -->
+  <div id="addGuestModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('addGuestModal')">
+    <div class="modal-box space-y-2.5">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold">Add Panelist / Caller</span>
+        <button onclick="closeModal('addGuestModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <input id="addGName" type="text" placeholder="Full Name (e.g. Prof. S. Rao)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <input id="addGRole" type="text" placeholder="Role / Designation" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModal('addGuestModal')" class="px-3 py-1.5 rounded bg-[var(--bg-card)] text-xs font-bold">Cancel</button>
+        <button onclick="confirmAddGuest()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Add to Backstage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube Live Chat Sync Modal -->
+  <div id="ytSyncModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('ytSyncModal')">
+    <div class="modal-box space-y-2.5">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>Connect YouTube Live Chat</span>
+        <button onclick="closeModal('ytSyncModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <input id="ytVidIdInp" type="text" placeholder="YouTube Live Video ID (e.g. dQw4w9WgXcQ)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <input id="ytApiKeyInp" type="password" placeholder="YouTube Data API v3 Key" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('ytSyncModal')" class="px-3 py-1.5 rounded bg-[var(--bg-card)] text-xs font-bold">Close</button>
+        <button onclick="connectYtChatApi()" class="px-3 py-1.5 rounded bg-red-600 text-white text-xs font-bold">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16:9 Canvas Compositor Output Monitor Modal -->
+  <div id="monitorModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('monitorModal')">
+    <div class="modal-box max-w-2xl space-y-2.5">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-tv mr-1.5"></i>16:9 Live Program Canvas Output (1280×720)</span>
+        <button onclick="closeModal('monitorModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <canvas id="programCanvas" width="1280" height="720" class="w-full aspect-video bg-black rounded-lg border border-[var(--border-subtle)]"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const app = {
+      layout: 'grid',
+      prevLayoutBeforeSpot: 'grid',
+      spotlightId: null,
+      shape: '16:9',
+      vsStyle: 'clash',
+      pptSplit: 72,
+      chatSubTab: 'live',
+      hlAlign: 'full',
+      hlTheme: 'ribbon',
+      hlDensity: 'slim',
+      smartPushUp: true,
+      isLive: false,
+      liveSeconds: 0,
+      liveTimerHandle: null,
+      isRec: false,
+      mediaRecorder: null,
+      recChunks: [],
+      recordings: [],
+      draftMode: false,
+      draftSnapshot: null,
+      hostStream: null,
+      hostMic: true,
+      hostCam: false,
+      activeOverlay: null,
+      slideIdx: 0,
+      slides: [
+        { tag: 'SLIDE 1/3 • ARCHAEOLOGY', title: 'Rakhigarhi Excavation Layers', sub: 'Harappan settlement stratigraphy and urban planning' },
+        { tag: 'SLIDE 2/3 • EPIGRAPHY', title: 'Mauryan Brahmi & Pillar Edicts', sub: 'Chronological distribution across Northern India' },
+        { tag: 'SLIDE 3/3 • LIVE Q&A', title: 'Verified Primary Sources & Citations', sub: 'Peer-reviewed archaeological survey references' }
+      ],
+      vsTimer: { active: false, side: 'A', remaining: 120, interval: null },
+      callers: [
+        { id: 'c_host', name: 'Rajesh Kushwaha', role: 'Host & Founder', initials: 'RK', color: 'linear-gradient(135deg,#2563eb,#1d4ed8)', onStage: true, isHost: true, mic: true, cam: false, box: { x: 4, y: 8, w: 44, h: 42, z: 2 } },
+        { id: 'c_g1', name: 'Dr. Aris Thorne', role: 'Archaeologist', initials: 'AT', color: 'linear-gradient(135deg,#0d9488,#059669)', onStage: true, isHost: false, mic: true, cam: false, ip: '185.44.12.91', isp: 'Academic Net UK', city: 'Oxford, UK', gpsGate: false, vpnFlag: false, box: { x: 52, y: 8, w: 44, h: 42, z: 2 } },
+        { id: 'c_g2', name: 'Neha Roy', role: 'Historian', initials: 'NR', color: 'linear-gradient(135deg,#7c3aed,#6d28d9)', onStage: true, isHost: false, mic: true, cam: false, ip: '103.21.244.8', isp: 'Airtel Broadband', city: 'Delhi, India', gpsGate: false, vpnFlag: false, box: { x: 4, y: 54, w: 44, h: 42, z: 2 } },
+        { id: 'c_g3', name: 'Marcus Vance', role: 'Linguistics', initials: 'MV', color: 'linear-gradient(135deg,#ea580c,#c2410c)', onStage: true, isHost: false, mic: false, cam: false, ip: '185.220.101.4', isp: 'Tor Exit Node / Hosting', city: 'Zurich, Switzerland', gpsGate: true, vpnFlag: true, box: { x: 52, y: 54, w: 44, h: 42, z: 2 } }
+      ],
+      chat: [
+        { id: 'm1', tab: 'live', author: 'Vikram Joshi', text: 'राखीगढ़ी के हड़प्पा उत्खनन पर बहुत सटीक परिचर्चा!', isSc: false },
+        { id: 'm2', tab: 'live', author: 'Pooja Verma', text: 'सुपर चैट की सुविधा और ऑडियो क्वालिटी बहुत साफ़ है!', isSc: true, amount: '₹500' },
+        { id: 'm3', tab: 'live', author: 'Ankit Sharma', text: 'क्या अगली स्लाइड में मौर्यकालीन अभिलेख भी दिखाएँगे?', isSc: false },
+        { id: 'm4', tab: 'private', author: 'Dr. Aris Thorne', text: 'Rajesh ji, I am ready with Slide 2 whenever you switch to PPT.', isSc: false }
+      ],
+      banners: [
+        { id: 'b1', text: 'LIVE DEBATE: Rakhigarhi Excavation & Mauryan Epigraphy' },
+        { id: 'b2', text: 'Send your historical questions in YouTube Live Chat' }
+      ]
+    };
+
+    // ==================== STRICT 16:9 STAGE LOCK (ResizeObserver) ====================
+    function lockStage16x9() {
+      const wrap = document.getElementById('stageWrapper');
+      const stage = document.getElementById('broadcastStage');
+      if (!wrap || !stage) return;
+
+      const fit = () => {
+        const availW = Math.max(200, wrap.clientWidth - 16);
+        const availH = Math.max(112, wrap.clientHeight - 10);
+        let w = availW;
+        let h = w * (9 / 16);
+        if (h > availH) {
+          h = availH;
+          w = h * (16 / 9);
+        }
+        stage.style.width = Math.floor(w) + 'px';
+        stage.style.height = Math.floor(h) + 'px';
+        requestAnimationFrame(recalcGridGeometry);
+      };
+
+      fit();
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(fit);
+        ro.observe(wrap);
+      }
+      window.addEventListener('resize', fit);
+    }
+
+    // ==================== PROPORTIONAL SCALE & TIGHT PACKING ENGINE ====================
+    function getShapeRatio() {
+      if (app.shape === '1:1') return 1;
+      if (app.shape === '3:4') return 0.75;
+      return 16 / 9;
+    }
+
+    function recalcGridGeometry() {
+      const zone = document.getElementById('stageVideoZone');
+      if (!zone) return;
+      const tiles = zone.querySelectorAll('.smart-tile-box');
+      if (!tiles.length) return;
+
+      const cs = getComputedStyle(zone);
+      const availW = Math.max(80, zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+      const availH = Math.max(60, zone.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+      const n = tiles.length;
+      const ratio = getShapeRatio();
+      const gap = 8;
+
+      let best = { w: 120, h: 68, cols: 1 };
+      for (let cols = 1; cols <= Math.min(n, 3); cols++) {
+        const rows = Math.ceil(n / cols);
+        const maxW = (availW - (cols - 1) * gap) / cols;
+        const maxH = (availH - (rows - 1) * gap) / rows;
+        const tileW = Math.min(maxW, maxH * ratio);
+        const tileH = tileW / ratio;
+        if (tileW * tileH > best.w * best.h) {
+          best = { w: tileW, h: tileH, cols };
+        }
+      }
+
+      tiles.forEach(el => {
+        el.style.width = Math.floor(best.w) + 'px';
+        el.style.height = Math.floor(best.h) + 'px';
+      });
+    }
+
+    // ==================== RENDER STAGE ====================
+    function renderStage() {
+      const zone = document.getElementById('stageVideoZone');
+      if (!zone) return;
+      const onStage = app.callers.filter(c => c.onStage);
+
+      if (!onStage.length) {
+        zone.innerHTML = '<div class="text-xs text-zinc-500 font-semibold">No callers on stage. Click a caller card below to add.</div>';
+        return;
+      }
+
+      // Spotlight Override
+      if (app.spotlightId) {
+        const sp = onStage.find(c => c.id === app.spotlightId) || onStage[0];
+        zone.innerHTML = `<div class="w-full h-full flex items-center justify-center"><div class="smart-tile-box">${buildTileHTML(sp)}</div></div>`;
+        attachHostVideo();
+        requestAnimationFrame(recalcGridGeometry);
+        return;
+      }
+
+      // 1. FREEFORM EDIT STAGE MODE
+      if (app.layout === 'edit') {
+        zone.innerHTML = `<div id="freeformCanvas" class="relative w-full h-full">
+          ${onStage.map(c => `
+            <div class="freeform-box" data-cid="${c.id}" style="left:${c.box.x}%; top:${c.box.y}%; width:${c.box.w}%; height:${c.box.h}%; z-index:${c.box.z || 2};" onpointerdown="startFreeformDrag(event, '${c.id}')">
+              <div class="ff-mini-bar">
+                <button class="ff-mini-btn" onclick="event.stopPropagation(); scaleFreeform('${c.id}', -4)">-</button>
+                <button class="ff-mini-btn" onclick="event.stopPropagation(); scaleFreeform('${c.id}', 4)">+</button>
+                <button class="ff-mini-btn" onclick="event.stopPropagation(); bringFrontFreeform('${c.id}')">▲</button>
+              </div>
+              ${buildTileHTML(c)}
+              <div class="ff-resize-handle" onpointerdown="event.stopPropagation(); startFreeformResize(event, '${c.id}')">↘</div>
+            </div>
+          `).join('')}
+        </div>`;
+        attachHostVideo();
+        return;
+      }
+
+      // 2. VS DEBATE CLASH (Full 1:1 Square + Overlapping Logo)
+      if (app.layout === 'vs' && onStage.length >= 2) {
+        const c1 = onStage[0];
+        const c2 = onStage[1];
+        zone.innerHTML = `
+          <div class="relative w-full h-full flex items-center justify-center gap-1">
+            <div class="h-full aspect-square max-w-[49.5%]">${buildTileHTML(c1, 'A')}</div>
+            <div class="vs-emblem-badge">${buildVsBadgeHTML()}</div>
+            <div class="h-full aspect-square max-w-[49.5%]">${buildTileHTML(c2, 'B')}</div>
+          </div>
+        `;
+        attachHostVideo();
+        return;
+      }
+
+      // 3. PPT + RIGHT SIDE COLUMN (With Draggable Divider & 1:1 / 16:9 Shape)
+      if (app.layout === 'ppt') {
+        const others = onStage.slice(0, 4);
+        const s = app.slides[app.slideIdx] || app.slides[0];
+        const isDense = others.length >= 3;
+        const sideRatio = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
+        zone.innerHTML = `
+          <div class="w-full h-full flex items-center gap-0.5 overflow-hidden">
+            <div style="flex: 0 0 ${app.pptSplit}%;" class="h-full min-w-0 flex items-center justify-center">
+              ${buildSlideFrameHTML(s)}
+            </div>
+            <div class="ppt-resizer-line" onpointerdown="startPptResize(event)"></div>
+            <div class="flex-1 h-full min-w-0 flex flex-col justify-center gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
+              ${others.map(c => `
+                <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                  <div class="max-w-full max-h-full h-full" style="aspect-ratio:${sideRatio}; width:auto;">${buildTileHTML(c)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        attachHostVideo();
+        return;
+      }
+
+      // 4. PPT BOTTOM STRIP (Cinema Presentation)
+      if (app.layout === 'ppt_strip') {
+        const s = app.slides[app.slideIdx] || app.slides[0];
+        const stripRatio = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
+        zone.innerHTML = `
+          <div class="w-full h-full flex flex-col gap-1.5 overflow-hidden">
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center">${buildSlideFrameHTML(s)}</div>
+            <div class="h-[24%] shrink-0 flex items-center justify-center gap-1.5 overflow-x-auto dense-col">
+              ${onStage.map(c => `<div class="h-full shrink-0" style="aspect-ratio:${stripRatio};">${buildTileHTML(c)}</div>`).join('')}
+            </div>
+          </div>
+        `;
+        attachHostVideo();
+        return;
+      }
+
+      // 5. SOLO MODE
+      if (app.layout === 'solo') {
+        zone.innerHTML = `<div class="w-full h-full flex items-center justify-center"><div class="smart-tile-box">${buildTileHTML(onStage[0])}</div></div>`;
+        attachHostVideo();
+        requestAnimationFrame(recalcGridGeometry);
+        return;
+      }
+
+      // 6. DUO OR AUTO-GRID (Tight Proportional Packing for 1..6+ Callers)
+      const list = app.layout === 'duo' ? onStage.slice(0, 2) : onStage;
+      zone.innerHTML = `
+        <div class="w-full h-full flex flex-wrap items-center justify-center content-center gap-2">
+          ${list.map(c => `<div class="smart-tile-box">${buildTileHTML(c)}</div>`).join('')}
+        </div>
+      `;
+      attachHostVideo();
+      requestAnimationFrame(recalcGridGeometry);
+    }
+
+    function buildSlideFrameHTML(s) {
+      if (s.imgUrl) {
+        return `<div class="w-full h-full bg-black rounded-md border border-zinc-700 overflow-hidden flex items-center justify-center"><img src="${s.imgUrl}" class="w-full h-full object-contain" /></div>`;
+      }
+      return `
+        <div class="w-full h-full bg-gradient-to-br from-[#0e172a] via-[#0b101d] to-[#060911] rounded-md border border-zinc-700/80 p-4 flex flex-col justify-between overflow-hidden">
+          <span class="text-[9px] font-mono text-blue-400 font-bold tracking-wider">${s.tag}</span>
+          <div class="my-auto">
+            <h3 class="text-sm sm:text-base font-extrabold text-white leading-tight">${s.title}</h3>
+            <p class="text-[10.5px] sm:text-xs text-emerald-400 mt-1 font-medium">${s.sub}</p>
+          </div>
+          <div class="flex items-center justify-between text-[8.5px] text-zinc-400">
+            <span>TheHistoFy Presentation Deck</span>
+            <span>${app.slideIdx + 1} / ${app.slides.length}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTileHTML(c, vsBadge) {
+      const badgeLabel = vsBadge ? vsBadge : (c.isHost ? 'HOST' : 'GUEST');
+      const badgeBg = vsBadge === 'B' ? 'bg-red-600 text-white' : (c.isHost || vsBadge === 'A' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white');
+      const isHostLiveCam = c.isHost && app.hostCam && app.hostStream;
+      return `
+        <div class="video-tile w-full h-full ${c.mic ? 'speaking' : ''}">
+          <span class="tile-role-badge ${badgeBg}">${badgeLabel}</span>
+          <div class="tile-actions-top">
+            <button class="tile-act-btn" onclick="event.stopPropagation(); toggleSpotlight('${c.id}')" title="Solo Spotlight">
+              <i class="fa-solid ${app.spotlightId === c.id ? 'fa-compress' : 'fa-expand'}"></i>
+            </button>
+            <button class="tile-act-btn" onclick="event.stopPropagation(); openKebab(event, '${c.id}')" title="Options">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+          </div>
+          ${isHostLiveCam
+            ? `<video data-host-cam="1" autoplay playsinline muted></video>`
+            : `<div class="tile-avatar-center"><div class="tile-avatar-circle" style="background:${c.color};">${c.initials}</div></div>`
+          }
+          <div class="tile-lower-third">
+            <div class="lt-inner">
+              <div class="lt-name">${c.name}</div>
+              <div class="lt-role">${c.role}</div>
+            </div>
+            ${c.mic
+              ? `<div class="vu-wrap"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>`
+              : `<i class="fa-solid fa-microphone-slash text-red-500 text-[9px] mb-0.5 mr-0.5"></i>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function buildVsBadgeHTML() {
+      if (app.vsStyle === 'shield') return '<div class="vs-style-shield">VS</div>';
+      if (app.vsStyle === 'diamond') return '<div class="vs-style-diamond"><span>VS</span></div>';
+      if (app.vsStyle === 'fire') return '<div class="vs-style-fire">VS</div>';
+      if (app.vsStyle === 'cyber') return '<div class="vs-style-cyber">VS</div>';
+      return '<div class="vs-style-clash">VS</div>';
+    }
+
+    function attachHostVideo() {
+      if (!app.hostStream || !app.hostCam) return;
+      document.querySelectorAll('video[data-host-cam="1"]').forEach(v => {
+        if (v.srcObject !== app.hostStream) v.srcObject = app.hostStream;
+      });
+    }
+
+    // ==================== BACKSTAGE TRAY (Avatars + Stage +/- + Mic + Cam + Dossier + Invite) ====================
+    function renderTray() {
+      const tray = document.getElementById('backstageTray');
+      if (!tray) return;
+      const cardsHTML = app.callers.map(c => `
+        <div class="bs-card ${c.onStage ? 'is-on' : ''}" onclick="toggleStage('${c.id}')">
+          <div class="bs-stage-pill ${c.onStage ? 'bg-red-600' : 'bg-emerald-600'}" title="${c.onStage ? 'Remove from Stage' : 'Add to Stage'}">
+            ${c.onStage ? '−' : '+'}
+          </div>
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black text-white shadow mt-0.5" style="background:${c.color};">
+            ${c.initials}
+          </div>
+          <div class="text-[9.5px] font-bold truncate w-full text-center leading-tight">${c.name}</div>
+          <div class="w-full flex items-center justify-between pt-0.5 border-t border-[var(--border-subtle)] text-[9px]">
+            <button onclick="event.stopPropagation(); toggleCallerMic('${c.id}')" class="hover:text-white" title="Toggle Mic">
+              <i class="fa-solid ${c.mic ? 'fa-microphone text-emerald-400' : 'fa-microphone-slash text-red-500'}"></i>
+            </button>
+            <span class="text-[8px] font-mono ${c.onStage ? 'text-emerald-400' : 'text-zinc-500'}">${c.onStage ? 'LIVE' : 'BACK'}</span>
+            ${!c.isHost
+              ? `<button onclick="event.stopPropagation(); openGuestDossier('${c.id}')" class="text-sky-400 hover:text-white" title="Inspect IP / GPS"><i class="fa-solid fa-id-card"></i></button>`
+              : `<i class="fa-solid fa-crown text-amber-400 text-[8.5px]" title="Host"></i>`
+            }
+          </div>
+        </div>
+      `).join('');
+
+      const inviteCard = `
+        <button onclick="openModal('inviteModal')" class="bs-card border-dashed justify-center gap-1 hover:border-blue-500 text-zinc-400 hover:text-white">
+          <i class="fa-solid fa-user-plus text-sm text-sky-400"></i>
+          <span class="text-[10px] font-bold">Invite</span>
+        </button>
+      `;
+      tray.innerHTML = cardsHTML + inviteCard;
+    }
+
+    // ==================== GLOBAL KEBAB MENU (Zero Clipping, Instant Auto-Dismiss) ====================
+    function openKebab(ev, id) {
+      const menu = document.getElementById('globalKebab');
+      const c = app.callers.find(x => x.id === id);
+      if (!menu || !c) return;
+
+      menu.innerHTML = `
+        <button class="kebab-item" onclick="toggleSpotlight('${c.id}'); closeKebab()"><i class="fa-solid fa-expand text-sky-400 w-3.5"></i> ${app.spotlightId === c.id ? 'Exit Spotlight' : 'Solo Spotlight'}</button>
+        <button class="kebab-item" onclick="toggleCallerMic('${c.id}'); closeKebab()"><i class="fa-solid ${c.mic ? 'fa-microphone-slash text-red-400' : 'fa-microphone text-emerald-400'} w-3.5"></i> ${c.mic ? 'Mute Audio' : 'Unmute Audio'}</button>
+        <button class="kebab-item" onclick="toggleStage('${c.id}'); closeKebab()"><i class="fa-solid fa-arrow-right-from-bracket text-amber-400 w-3.5"></i> ${c.onStage ? 'Move Backstage' : 'Bring On Stage'}</button>
+        ${!c.isHost ? `
+          <div class="my-0.5 border-t border-[var(--border-subtle)]"></div>
+          <button class="kebab-item text-emerald-400" onclick="openGuestDossier('${c.id}'); closeKebab()"><i class="fa-solid fa-shield-halved w-3.5"></i> Inspect IP / GPS</button>
+          <button class="kebab-item text-red-400" onclick="removeGuest('${c.id}'); closeKebab()"><i class="fa-solid fa-user-xmark w-3.5"></i> Remove Guest</button>
+        ` : ''}
+      `;
+
+      menu.classList.remove('hidden');
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const mw = 172;
+      const mh = menu.offsetHeight || 130;
+      let left = rect.right - mw;
+      let top = rect.bottom + 4;
+      if (left < 8) left = 8;
+      if (top + mh > window.innerHeight - 8) top = rect.top - mh - 4;
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+    }
+
+    function closeKebab() {
+      const menu = document.getElementById('globalKebab');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    window.addEventListener('pointerdown', ev => {
+      const menu = document.getElementById('globalKebab');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(ev.target) && !ev.target.closest('.tile-act-btn')) {
+        closeKebab();
+      }
+    });
+    window.addEventListener('scroll', closeKebab, true);
+    window.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') {
+        closeKebab();
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+      }
+    });
+
+    // ==================== HIGHLIGHT DOCK (ZERO-STRETCH SMART PUSH-UP) ====================
+    function renderHighlightDock() {
+      const dock = document.getElementById('stageHighlightDock');
+      if (!dock) return;
+      dock.className = `dock-${app.hlAlign} ${app.smartPushUp ? '' : 'overlay-mode'}`;
+
+      if (!app.activeOverlay) {
+        dock.innerHTML = '';
+        requestAnimationFrame(recalcGridGeometry);
+        return;
+      }
+
+      const pad = app.hlDensity === 'slim' ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5';
+      const themeCls = `hl-style-${app.hlTheme}`;
+      const widthCls = app.hlAlign === 'full' ? 'w-full' : 'w-auto max-w-[88%]';
+
+      if (app.activeOverlay.type === 'comment') {
+        const c = app.chat.find(x => x.id === app.activeOverlay.id);
+        if (c) {
+          dock.innerHTML = `
+            <div class="hl-card ${themeCls} ${pad} ${widthCls} flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 h-6 shrink-0 rounded-full bg-blue-600 flex items-center justify-center text-[10px] font-black text-white">${c.author.slice(0,2).toUpperCase()}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 text-[9.5px] font-extrabold text-sky-400">
+                    <span>${c.author}</span>
+                    ${c.isSc ? `<span class="bg-amber-500 text-black px-1 rounded text-[8.5px]">${c.amount}</span>` : ''}
+                  </div>
+                  <div class="font-semibold break-words">${c.text}</div>
+                </div>
+              </div>
+              <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0">✕</button>
+            </div>
+          `;
+        }
+      } else if (app.activeOverlay.type === 'banner') {
+        dock.innerHTML = `
+          <div class="hl-card ${themeCls} ${pad} ${widthCls} flex items-center justify-between gap-2 font-bold">
+            <span class="break-words">${app.activeOverlay.text}</span>
+            <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0">✕</button>
+          </div>
+        `;
+      } else if (app.activeOverlay.type === 'citation') {
+        dock.innerHTML = `
+          <div class="hl-card px-3 py-2 flex flex-col gap-1 shadow-xl" style="width:var(--cit-w); background:var(--cit-bg); color:var(--cit-text); border:1px solid var(--cit-accent); border-left:4px solid var(--cit-accent); font-family:var(--cit-font); font-size:var(--cit-fs);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded" style="background:var(--cit-accent); color:#000;">${app.activeOverlay.badge}</span>
+              <span class="text-[9.5px] font-mono opacity-80 truncate">${app.activeOverlay.source}</span>
+              <button onclick="clearOverlay()" class="opacity-70 hover:opacity-100 text-xs">✕</button>
+            </div>
+            <div class="leading-snug break-words">"${app.activeOverlay.quote}"</div>
+          </div>
+        `;
+      }
+      requestAnimationFrame(recalcGridGeometry);
+    }
+
+    // ==================== CHAT, BANNERS, GUESTS, SLIDES RENDERERS ====================
+    function setChatSubTab(t) {
+      app.chatSubTab = t;
+      ['live', 'sc', 'private'].forEach(k => {
+        const b = document.getElementById('ctab_' + k);
+        if (b) b.className = k === t ? 'flex-1 py-1 rounded text-[10px] font-bold bg-blue-600 text-white' : 'flex-1 py-1 rounded text-[10px] font-bold text-zinc-400';
+      });
+      renderChat();
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chatList');
+      if (!box) return;
+      const items = app.chat.filter(m => {
+        if (app.chatSubTab === 'sc') return m.isSc;
+        if (app.chatSubTab === 'private') return m.tab === 'private';
+        return m.tab !== 'private';
+      });
+      if (!items.length) {
+        box.innerHTML = '<div class="text-[10.5px] text-zinc-500 text-center py-6">No messages in this tab.</div>';
+        return;
+      }
+      box.innerHTML = items.map(m => {
+        const isActive = app.activeOverlay && app.activeOverlay.type === 'comment' && app.activeOverlay.id === m.id;
+        return `
+          <div onclick="${m.tab === 'private' ? '' : `toggleHighlightComment('${m.id}')`}" class="p-2 rounded-lg border text-[11px] transition ${m.tab === 'private' ? 'bg-amber-950/20 border-amber-700/40' : 'cursor-pointer'} ${isActive ? 'border-blue-500 bg-blue-950/30' : (m.isSc ? 'bg-amber-950/25 border-amber-500/40' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-blue-500/60')}">
+            <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+              <span class="${m.isSc ? 'text-amber-300' : (m.tab === 'private' ? 'text-amber-400' : 'text-sky-400')}">${m.author}</span>
+              ${m.isSc ? `<span class="bg-amber-500 text-black px-1 rounded text-[8.5px] font-black">${m.amount}</span>` : (isActive ? '<span class="text-[8.5px] text-blue-400 font-mono">ON STAGE</span>' : '')}
+            </div>
+            <div class="leading-snug break-words">${m.text}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBanners() {
+      const box = document.getElementById('bannersListContainer');
+      if (!box) return;
+      box.innerHTML = app.banners.map(b => {
+        const active = app.activeOverlay && app.activeOverlay.type === 'banner' && app.activeOverlay.text === b.text;
+        return `
+          <div onclick="togglePresetBanner('${b.id}')" class="p-1.5 rounded bg-[var(--bg-base)] border ${active ? 'border-blue-500' : 'border-[var(--border-subtle)]'} text-[10.5px] flex items-center justify-between gap-1 cursor-pointer hover:border-blue-500">
+            <span class="truncate flex-1">${b.text}</span>
+            <button onclick="event.stopPropagation(); deleteBanner('${b.id}')" class="text-zinc-500 hover:text-red-400 px-1">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGuestsInspector() {
+      const box = document.getElementById('guestsInspectorList');
+      if (!box) return;
+      const guests = app.callers.filter(c => !c.isHost);
+      box.innerHTML = guests.map(g => `
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[10px] font-black text-white" style="background:${g.color};">${g.initials}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate">${g.name}</div>
+                <div class="text-[9.5px] text-zinc-400 truncate">${g.city || 'India'} • ${g.isp || 'Direct'}</div>
+              </div>
+            </div>
+            <button onclick="openGuestDossier('${g.id}')" class="px-2 py-1 rounded bg-sky-950/70 border border-sky-700/50 text-sky-300 text-[9.5px] font-bold shrink-0">
+              <i class="fa-solid fa-id-card mr-1"></i>Dossier
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] pt-1 border-t border-[var(--border-subtle)]">
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+              <input type="checkbox" ${g.gpsGate ? 'checked' : ''} onchange="toggleGuestGpsGate('${g.id}', this.checked)" class="accent-amber-500" />
+              <span>Enforce GPS Gate</span>
+            </label>
+            ${g.vpnFlag
+              ? '<span class="text-amber-400 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>VPN Flag</span>'
+              : '<span class="text-emerald-400 font-bold">Verified IP</span>'
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSlidesList() {
+      const box = document.getElementById('slidesThumbList');
+      if (!box) return;
+      box.innerHTML = app.slides.map((s, i) => `
+        <div onclick="selectSlide(${i})" class="p-2 rounded-lg border cursor-pointer text-[10.5px] ${i === app.slideIdx ? 'bg-blue-950/40 border-blue-500' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] hover:border-blue-500/50'}">
+          <div class="text-[9px] font-mono text-sky-400 font-bold">${s.tag || 'SLIDE ' + (i + 1)}</div>
+          <div class="font-bold truncate">${s.title || 'Custom Image Slide'}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderRecordingsList() {
+      const box = document.getElementById('recordingsList');
+      if (!box) return;
+      if (!app.recordings.length) {
+        box.innerHTML = '<div class="text-[10px] text-zinc-500 text-center py-4">Click REC or Clip in header to record 16:9 video locally.</div>';
+        return;
+      }
+      box.innerHTML = app.recordings.map(r => `
+        <div class="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-between text-[10.5px]">
+          <div class="min-w-0 pr-2">
+            <div class="font-bold truncate">${r.name}</div>
+            <div class="text-[9px] text-zinc-400 font-mono">${r.size} • ${r.time}</div>
+          </div>
+          <a href="${r.url}" download="${r.name}" class="px-2 py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold shrink-0">Save</a>
+        </div>
+      `).join('');
+    }
+
+    // ==================== INTERACTIONS & AUTO-ADJUSTING LAYOUT ====================
+    function toggleStage(id) {
+      const c = app.callers.find(x => x.id === id);
+      if (!c) return;
+      c.onStage = !c.onStage;
+      if (app.spotlightId === id && !c.onStage) app.spotlightId = null;
+
+      // Auto-adjust layout when callers are added/removed (unless in PPT/VS/Edit)
+      const count = app.callers.filter(x => x.onStage).length;
+      if (['solo', 'duo', 'grid'].includes(app.layout)) {
+        if (count === 1) app.layout = 'solo';
+        else if (count === 2) app.layout = 'duo';
+        else if (count >= 3) app.layout = 'grid';
+        syncLayoutButtons();
+      }
+      renderStage();
+      renderTray();
+    }
+
+    function toggleCallerMic(id) {
+      const c = app.callers.find(x => x.id === id);
+      if (!c) return;
+      c.mic = !c.mic;
+      if (c.isHost) {
+        app.hostMic = c.mic;
+        document.getElementById('icoHostMic').className = app.hostMic ? 'fa-solid fa-microphone text-emerald-400' : 'fa-solid fa-microphone-slash text-red-500';
+      }
+      renderStage();
+      renderTray();
+    }
+
+    function toggleSpotlight(id) {
+      app.spotlightId = app.spotlightId === id ? null : id;
+      renderStage();
+    }
+
+    function setLayout(l) {
+      app.spotlightId = null;
+      app.layout = l;
+      syncLayoutButtons();
+      renderStage();
+    }
+
+    function syncLayoutButtons() {
+      ['solo', 'duo', 'vs', 'grid', 'ppt', 'ppt_strip', 'edit'].forEach(k => {
+        const el = document.getElementById('lay_' + k);
+        if (el) el.classList.toggle('active', app.layout === k);
+      });
+      document.getElementById('selVsLogoStyle').classList.toggle('hidden', app.layout !== 'vs');
+      const et = document.getElementById('editStageTools');
+      et.classList.toggle('hidden', app.layout !== 'edit');
+      et.classList.toggle('flex', app.layout === 'edit');
+    }
+
+    function setTileShape(s) {
+      app.shape = s;
+      document.getElementById('shp_169').classList.toggle('active', s === '16:9');
+      document.getElementById('shp_11').classList.toggle('active', s === '1:1');
+      document.getElementById('shp_34').classList.toggle('active', s === '3:4');
+      renderStage();
+    }
+
+    function changeVsLogoStyle(st) { app.vsStyle = st; renderStage(); }
+
+    // PPT Draggable Divider (Pointer Events for Mouse & Touch)
+    function startPptResize(ev) {
+      ev.preventDefault();
+      const stage = document.getElementById('broadcastStage');
+      if (!stage) return;
+      const onMove = e => {
+        const rect = stage.getBoundingClientRect();
+        app.pptSplit = Math.max(48, Math.min(82, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+        renderStage();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    // Freeform Drag & Resize (Pointer Events)
+    function startFreeformDrag(ev, id) {
+      if (ev.target.closest('button') || ev.target.closest('.ff-resize-handle')) return;
+      const c = app.callers.find(x => x.id === id);
+      const canvas = document.getElementById('freeformCanvas');
+      if (!c || !canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const startX = ev.clientX, startY = ev.clientY;
+      const origX = c.box.x, origY = c.box.y;
+      const onMove = e => {
+        const dx = ((e.clientX - startX) / rect.width) * 100;
+        const dy = ((e.clientY - startY) / rect.height) * 100;
+        c.box.x = Math.max(0, Math.min(100 - c.box.w, origX + dx));
+        c.box.y = Math.max(0, Math.min(100 - c.box.h, origY + dy));
+        const el = canvas.querySelector(`.freeform-box[data-cid="${id}"]`);
+        if (el) { el.style.left = c.box.x + '%'; el.style.top = c.box.y + '%'; }
+      };
+      const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function startFreeformResize(ev, id) {
+      const c = app.callers.find(x => x.id === id);
+      const canvas = document.getElementById('freeformCanvas');
+      if (!c || !canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const startX = ev.clientX, startY = ev.clientY;
+      const origW = c.box.w, origH = c.box.h;
+      const onMove = e => {
+        const dw = ((e.clientX - startX) / rect.width) * 100;
+        const dh = ((e.clientY - startY) / rect.height) * 100;
+        c.box.w = Math.max(18, Math.min(100 - c.box.x, origW + dw));
+        c.box.h = Math.max(18, Math.min(100 - c.box.y, origH + dh));
+        const el = canvas.querySelector(`.freeform-box[data-cid="${id}"]`);
+        if (el) { el.style.width = c.box.w + '%'; el.style.height = c.box.h + '%'; }
+      };
+      const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function scaleFreeform(id, delta) {
+      const c = app.callers.find(x => x.id === id);
+      if (!c) return;
+      c.box.w = Math.max(18, Math.min(96, c.box.w + delta));
+      c.box.h = Math.max(18, Math.min(96, c.box.h + delta));
+      renderStage();
+    }
+
+    function bringFrontFreeform(id) {
+      const maxZ = Math.max(...app.callers.map(x => x.box.z || 2));
+      const c = app.callers.find(x => x.id === id);
+      if (c) { c.box.z = maxZ + 1; renderStage(); }
+    }
+
+    function snapFreeform(mode) {
+      const on = app.callers.filter(c => c.onStage);
+      if (mode === 'wide' && on.length >= 2) {
+        on[0].box = { x: 2, y: 12, w: 47, h: 76, z: 2 };
+        on[1].box = { x: 51, y: 12, w: 47, h: 76, z: 2 };
+      } else {
+        const coords = [
+          { x: 3, y: 4, w: 45, h: 44 }, { x: 52, y: 4, w: 45, h: 44 },
+          { x: 3, y: 52, w: 45, h: 44 }, { x: 52, y: 52, w: 45, h: 44 }
+        ];
+        on.forEach((c, i) => { c.box = Object.assign({ z: 2 }, coords[i % coords.length]); });
+      }
+      renderStage();
+    }
+
+    // ==================== GUEST DOSSIER & MANAGEMENT ====================
+    function openGuestDossier(id) {
+      const g = app.callers.find(x => x.id === id && !x.isHost);
+      if (!g) return;
+      document.getElementById('dosTitle').innerHTML = `<i class="fa-solid fa-id-card mr-1.5"></i>${g.name} — Telemetry Dossier`;
+      document.getElementById('dosContent').innerHTML = `
+        <div class="p-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1.5 font-mono text-[11px]">
+          <div class="flex justify-between"><span class="text-zinc-400">Role:</span><b>${g.role}</b></div>
+          <div class="flex justify-between"><span class="text-zinc-400">IP Address:</span><b class="text-sky-400">${g.ip || '103.21.244.8'}</b></div>
+          <div class="flex justify-between"><span class="text-zinc-400">ISP / ASN:</span><b>${g.isp || 'Broadband'}</b></div>
+          <div class="flex justify-between"><span class="text-zinc-400">Geo-IP:</span><b>${g.city || 'India'}</b></div>
+          <div class="flex justify-between"><span class="text-zinc-400">VPN / Proxy:</span><b class="${g.vpnFlag ? 'text-amber-400' : 'text-emerald-400'}">${g.vpnFlag ? '⚠️ Flagged Node' : 'Clean Residential'}</b></div>
+          <div class="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <span>Enforce GPS Gate</span>
+            <input type="checkbox" ${g.gpsGate ? 'checked' : ''} onchange="toggleGuestGpsGate('${g.id}', this.checked)" class="accent-amber-500" />
+          </div>
+        </div>
+      `;
+      openModal('dossierModal');
+    }
+
+    function toggleGuestGpsGate(id, checked) {
+      const g = app.callers.find(x => x.id === id);
+      if (g) { g.gpsGate = checked; renderGuestsInspector(); }
+    }
+
+    function removeGuest(id) {
+      app.callers = app.callers.filter(x => x.id !== id || x.isHost);
+      renderStage(); renderTray(); renderGuestsInspector();
+    }
+
+    function confirmAddGuest() {
+      const name = document.getElementById('addGName').value.trim();
+      const role = document.getElementById('addGRole').value.trim() || 'Panelist';
+      if (!name) return;
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const palette = ['linear-gradient(135deg,#0891b2,#0e7490)', 'linear-gradient(135deg,#db2777,#be185d)', 'linear-gradient(135deg,#4f46e5,#4338ca)'];
+      app.callers.push({
+        id: 'c_' + Date.now(), name, role, initials,
+        color: palette[app.callers.length % palette.length],
+        onStage: false, isHost: false, mic: true, cam: false,
+        ip: '49.36.142.' + Math.floor(10 + Math.random() * 200),
+        isp: 'Jio Fiber India', city: 'Lucknow, India', gpsGate: false, vpnFlag: false,
+        box: { x: 25, y: 25, w: 44, h: 42, z: 3 }
+      });
+      document.getElementById('addGName').value = '';
+      document.getElementById('addGRole').value = '';
+      closeModal('addGuestModal');
+      renderTray(); renderGuestsInspector();
+    }
+
+    // ==================== OVERLAYS, STYLE & FONTS ====================
+    function toggleHighlightComment(id) {
+      if (app.activeOverlay && app.activeOverlay.type === 'comment' && app.activeOverlay.id === id) app.activeOverlay = null;
+      else app.activeOverlay = { type: 'comment', id };
+      renderHighlightDock(); renderChat();
+    }
+    function togglePresetBanner(id) {
+      const b = app.banners.find(x => x.id === id);
+      if (!b) return;
+      if (app.activeOverlay && app.activeOverlay.type === 'banner' && app.activeOverlay.text === b.text) app.activeOverlay = null;
+      else app.activeOverlay = { type: 'banner', text: b.text };
+      renderHighlightDock(); renderBanners();
+    }
+    function addNewCustomBanner() {
+      const inp = document.getElementById('newBannerInp');
+      const val = inp.value.trim();
+      if (!val) return;
+      app.banners.push({ id: 'b_' + Date.now(), text: val });
+      inp.value = '';
+      renderBanners();
+    }
+    function deleteBanner(id) {
+      app.banners = app.banners.filter(x => x.id !== id);
+      renderBanners();
+    }
+    function showCitationOnStage() {
+      const badge = document.getElementById('citBadgeInp').value.trim() || 'SOURCE';
+      const source = document.getElementById('citSourceInp').value.trim() || 'Reference';
+      const quote = document.getElementById('citQuoteInp').value.trim();
+      if (!quote) return;
+      app.activeOverlay = { type: 'citation', badge, source, quote };
+      renderHighlightDock();
+    }
+    function clearOverlay() { app.activeOverlay = null; renderHighlightDock(); renderChat(); renderBanners(); }
+
+    function updateTickerText(val) {
+      const track = document.getElementById('tickerInnerTrack');
+      if (!track) return;
+      const chunk = `<span class="mx-6">${val}</span>`;
+      track.innerHTML = chunk + chunk + chunk;
+    }
+
+    function setCssVar(k, v) { document.documentElement.style.setProperty(k, v); }
+    function setFontVar(cssVar, labelId, val) {
+      setCssVar(cssVar, val + 'px');
+      const lbl = document.getElementById(labelId);
+      if (lbl) lbl.innerText = val + 'px';
+    }
+    function setGlobalFont(f) { setCssVar('--stage-font', f); }
+    function randomizeFont() {
+      const sel = document.getElementById('selGlobalFont');
+      sel.selectedIndex = Math.floor(Math.random() * sel.options.length);
+      setGlobalFont(sel.value);
+    }
+    function setFontWeight(w) {
+      setCssVar('--font-weight', w);
+      ['light', 'bold', 'black'].forEach(k => {
+        const b = document.getElementById('fw_' + k);
+        const match = (k === 'light' && w === 400) || (k === 'bold' && w === 700) || (k === 'black' && w === 900);
+        if (b) b.className = match ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
+      });
+    }
+    function toggleFontItalic() {
+      const cur = getComputedStyle(document.documentElement).getPropertyValue('--font-style').trim();
+      const next = cur === 'italic' ? 'normal' : 'italic';
+      setCssVar('--font-style', next);
+      document.getElementById('fw_italic').className = next === 'italic' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] italic font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] italic font-bold';
+    }
+    function applySizePreset(p) {
+      const map = { micro: [6, 5, 5, 8.5], small: [8, 6, 6, 10], med: [10, 7.5, 7.5, 11.5], large: [13, 9.5, 9, 13.5] }[p];
+      if (!map) return;
+      document.getElementById('rngFsName').value = map[0]; setFontVar('--fs-name', 'valFsName', map[0]);
+      document.getElementById('rngFsRole').value = map[1]; setFontVar('--fs-role', 'valFsRole', map[1]);
+      document.getElementById('rngFsBadge').value = map[2]; setFontVar('--fs-badge', 'valFsBadge', map[2]);
+      document.getElementById('rngFsOverlay').value = map[3]; setFontVar('--fs-overlay', 'valFsOverlay', map[3]);
+    }
+    function toggleStageClass(cls, add) { document.getElementById('broadcastStage').classList.toggle(cls, add); }
+    function toggleSmartPushUp(v) { app.smartPushUp = v; renderHighlightDock(); }
+    function setHlDensity(d) {
+      app.hlDensity = d;
+      document.getElementById('hlDense_slim').className = d === 'slim' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
+      document.getElementById('hlDense_std').className = d === 'std' ? 'py-1 rounded bg-blue-600 text-white text-[9.5px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold';
+      renderHighlightDock();
+    }
+    function setHlAlign(a) {
+      app.hlAlign = a;
+      ['full', 'left', 'center', 'right'].forEach(k => {
+        document.getElementById('hlAlign_' + k).className = k === a ? 'py-1 rounded bg-blue-600 text-white text-[9px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold';
+      });
+      renderHighlightDock();
+    }
+    function setHlTheme(t) {
+      app.hlTheme = t;
+      ['glass', 'grad', 'ribbon', 'neon'].forEach(k => {
+        document.getElementById('hlTheme_' + k).className = k === t ? 'py-1 rounded bg-blue-600 text-white text-[9px] font-bold' : 'py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9px] font-bold';
+      });
+      renderHighlightDock();
+    }
+
+    // ==================== SLIDES, SCENES, VS TIMER, SFX ====================
+    function selectSlide(i) { app.slideIdx = i; renderSlidesList(); if (app.layout === 'ppt' || app.layout === 'ppt_strip') renderStage(); }
+    function prevSlide() { selectSlide((app.slideIdx - 1 + app.slides.length) % app.slides.length); }
+    function nextSlide() { selectSlide((app.slideIdx + 1) % app.slides.length); }
+    function toggleQuickSlides() { setLayout(app.layout === 'ppt' ? 'grid' : 'ppt'); }
+    function uploadDeckSlides(ev) {
+      const files = Array.from(ev.target.files || []);
+      files.forEach((f, idx) => {
+        app.slides.push({ tag: 'CUSTOM SLIDE', title: f.name, imgUrl: URL.createObjectURL(f) });
+      });
+      if (files.length) selectSlide(app.slides.length - 1);
+      renderSlidesList();
+    }
+
+    function startVsTimer(side, sec) {
+      stopVsTimer();
+      app.vsTimer.active = true;
+      app.vsTimer.side = side;
+      app.vsTimer.remaining = sec;
+      const pill = document.getElementById('stageVsTimerPill');
+      pill.style.display = 'flex';
+      const tick = () => {
+        const m = String(Math.floor(app.vsTimer.remaining / 60)).padStart(2, '0');
+        const s = String(app.vsTimer.remaining % 60).padStart(2, '0');
+        document.getElementById('txtVsActiveSide').innerText = 'SIDE ' + app.vsTimer.side;
+        document.getElementById('txtVsClock').innerText = `${m}:${s}`;
+        document.getElementById('txtTimerPanelClock').innerText = `${m}:${s}`;
+        if (app.vsTimer.remaining <= 0) { playSfx('buzzer'); stopVsTimer(); return; }
+        app.vsTimer.remaining--;
+      };
+      tick();
+      app.vsTimer.interval = setInterval(tick, 1000);
+    }
+    function stopVsTimer() {
+      if (app.vsTimer.interval) clearInterval(app.vsTimer.interval);
+      app.vsTimer.active = false;
+      document.getElementById('stageVsTimerPill').style.display = 'none';
+    }
+
+    function applyScene(s) {
+      if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE परिचर्चा शीघ्र शुरू हो रही है • TheHistoFy Studio' }; renderHighlightDock(); }
+      else if (s === 'debate') { clearOverlay(); setLayout('vs'); }
+      else if (s === 'deck') { clearOverlay(); setLayout('ppt'); }
+      else if (s === 'panel') { clearOverlay(); setLayout('grid'); }
+    }
+
+    function playSfx(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (type === 'ding') {
+          osc.frequency.setValueAtTime(920, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1680, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.start(); osc.stop(ctx.currentTime + 0.35);
+        } else if (type === 'buzzer') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, ctx.currentTime);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.start(); osc.stop(ctx.currentTime + 0.45);
+        } else {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, ctx.currentTime);
+          osc.frequency.setValueAtTime(659, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.start(); osc.stop(ctx.currentTime + 0.35);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== 16:9 CANVAS COMPOSITOR & LOCAL RECORDING ====================
+    function drawProgramCanvasFrame() {
+      const cvs = document.getElementById('programCanvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const W = cvs.width, H = cvs.height;
+
+      const grad = ctx.createRadialGradient(W * 0.8, 0, 50, W * 0.5, H * 0.5, W);
+      grad.addColorStop(0, '#182135');
+      grad.addColorStop(1, '#070a11');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const onStage = app.callers.filter(c => c.onStage);
+      const cols = onStage.length <= 1 ? 1 : 2;
+      const rows = Math.max(1, Math.ceil(onStage.length / cols));
+      const pad = 28, topM = 46, botM = 74;
+      const cellW = (W - pad * (cols + 1)) / cols;
+      const cellH = (H - topM - botM - pad * (rows - 1)) / rows;
+
+      onStage.forEach((c, idx) => {
+        const r = Math.floor(idx / cols), col = idx % cols;
+        const x = pad + col * (cellW + pad);
+        const y = topM + r * (cellH + pad);
+        ctx.fillStyle = '#0e121e';
+        ctx.fillRect(x, y, cellW, cellH);
+        ctx.strokeStyle = c.mic ? '#10b981' : '#334155';
+        ctx.lineWidth = c.mic ? 4 : 2;
+        ctx.strokeRect(x, y, cellW, cellH);
+
+        ctx.beginPath();
+        ctx.arc(x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) * 0.18, 0, Math.PI * 2);
+        ctx.fillStyle = c.isHost ? '#2563eb' : '#059669';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.initials, x + cellW / 2, y + cellH / 2);
+
+        ctx.fillStyle = 'rgba(7,9,15,0.88)';
+        ctx.fillRect(x + 12, y + cellH - 46, 220, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(c.name, x + 22, y + cellH - 28);
+      });
+
+      // Top Logo Pill
+      ctx.fillStyle = 'rgba(8,10,16,0.88)';
+      ctx.fillRect(16, 12, 165, 24);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(28, 24, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText('THEHISTOFY LIVE', 40, 24);
+
+      // Bottom Ticker
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(0, H - 34, W, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.fillText('LIVE WIRE  •  TheHistoFy Studio Pro', 18, H - 17);
+    }
+
+    setInterval(drawProgramCanvasFrame, 250);
+
+    function toggleLocalRec() {
+      const btn = document.getElementById('btnRecHeader');
+      if (!app.isRec) {
+        try {
+          const cvs = document.getElementById('programCanvas');
+          const stream = cvs.captureStream(30);
+          app.recChunks = [];
+          app.mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+          app.mediaRecorder.ondataavailable = e => { if (e.data.size) app.recChunks.push(e.data); };
+          app.mediaRecorder.onstop = () => {
+            const blob = new Blob(app.recChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            app.recordings.unshift({
+              name: `histofy_rec_${Date.now().toString().slice(-5)}.webm`,
+              size: (blob.size / (1024 * 1024)).toFixed(2) + ' MB',
+              time: new Date().toLocaleTimeString(),
+              url
+            });
+            renderRecordingsList();
+          };
+          app.mediaRecorder.start();
+          app.isRec = true;
+          btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
+        } catch (e) {}
+      } else {
+        if (app.mediaRecorder) app.mediaRecorder.stop();
+        app.isRec = false;
+        btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
+      }
+    }
+
+    function saveQuickClip() {
+      const cvs = document.getElementById('programCanvas');
+      if (!cvs) return;
+      drawProgramCanvasFrame();
+      const url = cvs.toDataURL('image/png');
+      app.recordings.unshift({
+        name: `histofy_clip_${Date.now().toString().slice(-5)}.png`,
+        size: 'HD 16:9',
+        time: new Date().toLocaleTimeString(),
+        url
+      });
+      renderRecordingsList();
+      switchTab('record');
+    }
+
+    // ==================== HEADER, HARDWARE & UTILITY CONTROLS ====================
+    function toggleLiveBroadcast() {
+      app.isLive = !app.isLive;
+      const btn = document.getElementById('btnGoLive');
+      const cnt = document.getElementById('badgeActiveDestCount').innerText;
+      if (app.isLive) {
+        btn.className = 'px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-red-600 hover:bg-red-500 text-white shadow';
+        btn.innerHTML = `End Live (${cnt})`;
+        app.liveSeconds = 0;
+        app.liveTimerHandle = setInterval(() => {
+          app.liveSeconds++;
+          const h = String(Math.floor(app.liveSeconds / 3600)).padStart(2, '0');
+          const m = String(Math.floor((app.liveSeconds % 3600) / 60)).padStart(2, '0');
+          const s = String(app.liveSeconds % 60).padStart(2, '0');
+          document.getElementById('txtLiveTimer').innerText = `LIVE ${h}:${m}:${s}`;
+        }, 1000);
+      } else {
+        clearInterval(app.liveTimerHandle);
+        btn.className = 'px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
+        btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
+      }
+    }
+
+    function toggleSafeDraft() {
+      app.draftMode = !app.draftMode;
+      const btn = document.getElementById('btnSafeDraft');
+      const lbl = document.getElementById('txtDraftLabel');
+      if (app.draftMode) {
+        btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/70 text-amber-300 border border-amber-600/60 flex items-center gap-1';
+        lbl.innerText = 'Draft ON';
+      } else {
+        btn.className = 'px-2 py-1 rounded-md text-[10px] font-extrabold bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 flex items-center gap-1';
+        lbl.innerText = 'Draft';
+      }
+    }
+
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.toggle('theme-light');
+      document.getElementById('icoTheme').className = isLight ? 'fa-solid fa-moon text-indigo-600' : 'fa-solid fa-sun text-amber-400';
+    }
+
+    function syncDestCount() {
+      const n = ['chkDestYt', 'chkDestFb', 'chkDestX'].filter(id => document.getElementById(id)?.checked).length;
+      document.getElementById('badgeActiveDestCount').innerText = n;
+      const gl = document.getElementById('txtGoLiveCount');
+      if (gl) gl.innerText = n;
+    }
+
+    async function toggleHostCam() {
+      if (!app.hostCam) {
+        try {
+          app.hostStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          app.hostCam = true;
+          document.getElementById('icoHostCam').className = 'fa-solid fa-video text-emerald-400';
+        } catch (e) { app.hostCam = false; }
+      } else {
+        if (app.hostStream) app.hostStream.getTracks().forEach(t => t.stop());
+        app.hostStream = null;
+        app.hostCam = false;
+        document.getElementById('icoHostCam').className = 'fa-solid fa-video-slash text-amber-400';
+      }
+      renderStage();
+    }
+
+    function toggleHostMic() { toggleCallerMic('c_host'); }
+
+    function switchTab(t) {
+      ['chat', 'banners', 'media', 'style', 'widgets', 'notes', 'guests', 'record'].forEach(tab => {
+        document.getElementById('panel_' + tab)?.classList.toggle('hidden', tab !== t);
+        document.getElementById('rail_' + tab)?.classList.toggle('active', tab === t);
+      });
+    }
+
+    function postChat(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('chatInp');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      app.chat.unshift({
+        id: 'm_' + Date.now(),
+        tab: app.chatSubTab === 'private' ? 'private' : 'live',
+        author: 'Rajesh Kushwaha (Host)',
+        text: txt,
+        isSc: false
+      });
+      inp.value = '';
+      renderChat();
+    }
+
+    function openTitleModal() {
+      document.getElementById('inpEditTitle').value = document.getElementById('txtBroadcastTitle').innerText;
+      openModal('titleModal');
+    }
+    function saveBroadcastTitle() {
+      const v = document.getElementById('inpEditTitle').value.trim();
+      if (v) document.getElementById('txtBroadcastTitle').innerText = v;
+      closeModal('titleModal');
+    }
+    function uploadStageBg(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const el = document.getElementById('stageCustomBg');
+      el.style.backgroundImage = `url('${URL.createObjectURL(f)}')`;
+      el.style.display = 'block';
+    }
+    function uploadStageOverlay(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const el = document.getElementById('stageCustomOverlay');
+      el.style.backgroundImage = `url('${URL.createObjectURL(f)}')`;
+      el.style.display = 'block';
+    }
+    function saveHostNotes(v) { try { localStorage.setItem('histofy_host_notes', v); } catch (e) {} }
+    function connectYtChatApi() { closeModal('ytSyncModal'); }
+    function openMonitorModal() { drawProgramCanvasFrame(); openModal('monitorModal'); }
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function copyInviteLink() {
+      const box = document.getElementById('invLinkBox');
+      box.select();
+      document.execCommand('copy');
+      const btn = document.getElementById('btnCopyInv');
+      btn.innerText = 'Copied!';
+      setTimeout(() => { btn.innerText = 'Copy'; }, 1500);
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('invLinkBox').value = window.location.origin + '/join/room-histofy-01';
+      try {
+        const savedNotes = localStorage.getItem('histofy_host_notes');
+        if (savedNotes) document.getElementById('hostNotesArea').value = savedNotes;
+      } catch (e) {}
+      updateTickerText(document.getElementById('tickerTextInp').value);
+      lockStage16x9();
+      renderStage();
+      renderTray();
+      renderChat();
+      renderBanners();
+      renderSlidesList();
+      renderGuestsInspector();
+      renderRecordingsList();
+    });
+  </script>
+</body>
+</html>
