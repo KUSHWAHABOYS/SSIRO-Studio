@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
@@ -10,18 +11,30 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 
 function resolveFfmpegPath() {
-  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  if (process.env.FFMPEG_PATH && fs.existsSync(process.env.FFMPEG_PATH)) return process.env.FFMPEG_PATH;
   try {
-    const staticPath = require('ffmpeg-static');
-    if (staticPath) return staticPath;
+    let staticPath = require('ffmpeg-static');
+    if (staticPath) {
+      staticPath = staticPath.replace('app.asar', 'app.asar.unpacked');
+      if (fs.existsSync(staticPath)) return staticPath;
+    }
   } catch (e) {}
   return 'ffmpeg';
 }
 
 const FFMPEG_BIN = resolveFfmpegPath();
 let detectedVideoEncoder = 'libx264';
+let ffmpegReady = false;
 
 function detectHardwareEncoder() {
+  try {
+    const verProbe = spawn(FFMPEG_BIN, ['-version']);
+    verProbe.on('close', code => {
+      if (code === 0) ffmpegReady = true;
+    });
+    verProbe.on('error', () => { ffmpegReady = false; });
+  } catch (e) {}
+
   const candidates = ['h264_nvenc', 'h264_qsv', 'h264_amf'];
   const tryNext = idx => {
     if (idx >= candidates.length) {
@@ -202,6 +215,17 @@ async function lookupIpGeo(rawIp) {
 // -------------------- ROUTES --------------------
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });
+});
+
+app.get('/api/system-status', (req, res) => {
+  res.json({
+    ok: true,
+    port: PORT,
+    nodeVersion: process.version,
+    ffmpegPath: FFMPEG_BIN,
+    ffmpegAvailable: Boolean(ffmpegReady),
+    encoder: detectedVideoEncoder
+  });
 });
 
 app.get('/api/telemetry/client-info', async (req, res) => {
@@ -613,8 +637,19 @@ io.on('connection', socket => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`\n🚀 TheHistoFy Studio Pro Signaling & Multi-RTMP Engine running at http://localhost:${PORT}`);
-  console.log(`   Host Cockpit : http://localhost:${PORT}/host`);
-  console.log(`   Guest Link   : http://localhost:${PORT}/join/room-histofy-01\n`);
-});
+function startServer(port = PORT) {
+  return new Promise(resolve => {
+    server.listen(port, () => {
+      console.log(`\n🚀 TheHistoFy Studio Pro Signaling & Multi-RTMP Engine running at http://localhost:${port}`);
+      console.log(`   Host Cockpit : http://localhost:${port}/host`);
+      console.log(`   Guest Link   : http://localhost:${port}/join/room-histofy-01\n`);
+      resolve({ app, server, io, port });
+    });
+  });
+}
+
+if (require.main === module) {
+  startServer(PORT);
+}
+
+module.exports = { app, server, io, startServer };

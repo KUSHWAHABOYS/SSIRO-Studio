@@ -452,6 +452,10 @@
         <button onclick="saveQuickClip()" class="hide-sm px-2 py-1 rounded-md text-[10px] font-extrabold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1">
           <i class="fa-solid fa-scissors text-[9px]"></i> Clip
         </button>
+        <button onclick="openModal('setupGuideModal')" class="px-2 py-1 rounded-md text-[10px] font-extrabold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-sky-400 flex items-center gap-1" title="कैसे इस्तेमाल करें (Setup Guide)">
+          <i class="fa-solid fa-circle-question text-[10px]"></i>
+          <span class="hide-sm">गाइड</span>
+        </button>
         <button onclick="toggleTheme()" class="w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px]" title="Toggle Dark/Light Theme">
           <i id="icoTheme" class="fa-solid fa-sun"></i>
         </button>
@@ -929,6 +933,11 @@
         <input id="invLinkBox" type="text" readonly class="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs font-mono text-emerald-400" />
         <button id="btnCopyInv" onclick="copyInviteLink()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Copy</button>
       </div>
+      <div class="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
+        <label class="text-[10px] font-bold text-zinc-400 block">इंटरनेट पर दूर बैठे गेस्ट के लिए Cloudflare HTTPS Tunnel URL (वैकल्पिक):</label>
+        <input id="invTunnelInp" type="text" oninput="updateInviteTunnelOrigin(this.value)" placeholder="जैसे: https://xyz-abc.trycloudflare.com" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-blue-500" />
+        <p class="text-[9.5px] text-zinc-400 leading-snug">एक ही Wi-Fi/कंप्यूटर पर सीधे ऊपर वाला लिंक काम करेगा। बाहर इंटरनेट से गेस्ट बुलाने के लिए <code class="text-sky-400">START_STUDIO.bat</code> से मिला HTTPS लिंक यहाँ पेस्ट करें।</p>
+      </div>
     </div>
   </div>
 
@@ -973,6 +982,75 @@
         <button onclick="closeModal('monitorModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <canvas id="programCanvas" width="1280" height="720" class="w-full aspect-video bg-black rounded-lg border border-[var(--border-subtle)]"></canvas>
+    </div>
+  </div>
+
+  <!-- Hindi In-App Setup Guide Modal -->
+  <div id="setupGuideModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('setupGuideModal')">
+    <div class="modal-box max-w-xl space-y-3 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-sm font-extrabold text-sky-400 flex items-center gap-2"><i class="fa-solid fa-book-open"></i>TheHistoFy Studio Pro — कैसे इस्तेमाल करें (Setup Guide)</span>
+        <button onclick="closeModal('setupGuideModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-700/40 text-[11px] text-emerald-200 leading-relaxed">
+        <b>₹0/महीना 100% लोकल स्टूडियो:</b> आपकी सभी Stream Keys, YouTube API Key, स्लाइड्स और रिकॉर्डिंग केवल आपके अपने कंप्यूटर पर रहती हैं।
+      </div>
+
+      <div class="space-y-2 text-[11.5px]">
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center">1</span>
+          <div>
+            <div class="font-extrabold text-white">माइक, कैमरा और लेआउट चुनें</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">नीचे डॉक से <b>Mic</b> और <b>Cam</b> चालू करें। स्टेज के नीचे <b>Solo, Duo, VS, Grid, PPT, PPT Strip</b> या <b>Edit Stage</b> चुनें।</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center">2</span>
+          <div>
+            <div class="font-extrabold text-white">मेहमान (Guest) को बुलाएँ</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5"><b>Invite</b> बटन से लिंक कॉपी करें। दूर बैठे गेस्ट्स के लिए <code>START_STUDIO.bat</code> के साथ मिला मुफ़्त Cloudflare HTTPS लिंक भेजें। गेस्ट के आने पर नीचे ट्रे से क्लिक करके उसे स्टेज (<b>LIVE</b>) पर लाएँ।</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-amber-600 text-white font-black text-xs flex items-center justify-center">3</span>
+          <div>
+            <div class="font-extrabold text-white">YouTube / Facebook Stream Key डालें</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">ऊपर <b>Dest</b> बटन दबाएँ और अपने YouTube Live या Facebook Live की Stream Key पेस्ट करें। एक साथ कई प्लेटफॉर्म चुन सकते हैं।</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-red-600 text-white font-black text-xs flex items-center justify-center">4</span>
+          <div>
+            <div class="font-extrabold text-white">YouTube Live Chat जोड़ें (वैकल्पिक)</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">दाईं ओर <b>Chat</b> टैब में <b>Sync YT</b> दबाएँ, अपना Live Video ID/लिंक और अपनी मुफ्त Google YouTube Data API v3 Key डालें — दर्शक कमेंट व Super Chat सीधे स्क्रीन पर आएँगे।</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex gap-2.5">
+          <span class="w-6 h-6 shrink-0 rounded-full bg-purple-600 text-white font-black text-xs flex items-center justify-center">5</span>
+          <div>
+            <div class="font-extrabold text-white">Go Live व लोकल रिकॉर्डिंग शुरू करें</div>
+            <p class="text-[10.5px] text-zinc-400 mt-0.5">ऊपर <b>Go Live</b> दबाते ही सभी चुने हुए प्लेटफॉर्म पर स्ट्रीमिंग शुरू हो जाएगी। <b>REC</b> बटन दबाकर आप अपने कंप्यूटर पर सीधे 16:9 HD <code>.webm</code> वीडियो सेव कर सकते हैं।</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="guideSysStatus" class="text-[10px] font-mono text-zinc-400 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5">
+        सिस्टम जाँच लोड हो रही है...
+      </div>
+
+      <div class="flex flex-wrap justify-between gap-2 pt-1">
+        <div class="flex gap-1.5">
+          <button onclick="closeModal('setupGuideModal'); openModal('destModal')" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-[10.5px] font-bold">Stream Keys (Dest)</button>
+          <button onclick="closeModal('setupGuideModal'); openModal('inviteModal')" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-[10.5px] font-bold">Guest Invite</button>
+          <button onclick="closeModal('setupGuideModal'); openModal('ytSyncModal')" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-red-500 text-[10.5px] font-bold">Sync YT</button>
+        </div>
+        <button onclick="closeModal('setupGuideModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">समझ गया</button>
+      </div>
     </div>
   </div>
 
@@ -3159,8 +3237,31 @@
       }
     }
     function openMonitorModal() { drawProgramCanvasFrame(); openModal('monitorModal'); }
-    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+      if (id === 'setupGuideModal') refreshGuideSystemStatus();
+    }
     function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function updateInviteTunnelOrigin(val) {
+      const clean = String(val || '').trim().replace(/\/+$/, '');
+      const base = (clean && /^https?:\/\//i.test(clean)) ? clean : window.location.origin;
+      const box = document.getElementById('invLinkBox');
+      if (box) box.value = base + '/join/' + encodeURIComponent(app.roomId);
+      try { localStorage.setItem('histofy_tunnel_origin', clean); } catch (e) {}
+    }
+    async function refreshGuideSystemStatus() {
+      const el = document.getElementById('guideSysStatus');
+      if (!el) return;
+      try {
+        const r = await fetch('/api/system-status');
+        if (r.ok) {
+          const d = await r.json();
+          el.innerText = `Server: OK (Port ${d.port}) • Node: ${d.nodeVersion} • Encoder: ${d.encoder || 'libx264'} • FFmpeg: ${d.ffmpegAvailable ? 'Ready' : 'Not found'}`;
+          return;
+        }
+      } catch (e) {}
+      el.innerText = 'Server status unavailable.';
+    }
     function copyInviteLink() {
       const box = document.getElementById('invLinkBox');
       const btn = document.getElementById('btnCopyInv');
@@ -3581,7 +3682,15 @@
 
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('invLinkBox').value = window.location.origin + '/join/' + encodeURIComponent(app.roomId);
+      try {
+        const savedTunnel = localStorage.getItem('histofy_tunnel_origin') || '';
+        if (savedTunnel && document.getElementById('invTunnelInp')) {
+          document.getElementById('invTunnelInp').value = savedTunnel;
+        }
+        updateInviteTunnelOrigin(savedTunnel);
+      } catch (e) {
+        document.getElementById('invLinkBox').value = window.location.origin + '/join/' + encodeURIComponent(app.roomId);
+      }
       try {
         const savedNotes = localStorage.getItem('histofy_host_notes');
         if (savedNotes) document.getElementById('hostNotesArea').value = savedNotes;
