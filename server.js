@@ -2223,7 +2223,8 @@ io.on('connection', socket => {
         g.email = proof.email;
       }
       delete g.googleVerifiedToken;
-      if (room.requireGoogleAuth && !g.googleVerified) {
+      const hasGoogleClient = Boolean(readEncryptedVault().googleClientId);
+      if (room.requireGoogleAuth && hasGoogleClient && !g.googleVerified) {
         socket.emit('studio:signal', {
           type: 'guest:rejected',
           from: 'server',

@@ -551,6 +551,7 @@
       googleVerified: false,
       googleVerifiedToken: '',
       googleAvatar: '',
+      googleAuthConfigured: false,
       requireGoogleAuth: false,
       guestIp: 'Detecting...',
       guestWanIp: '',
@@ -1081,6 +1082,7 @@
         const r = await fetch(`${base}/api/auth/guest-google-config`);
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.enabled || !d.clientId) return;
+        state.googleAuthConfigured = true;
         const sec = document.getElementById('googleSignInSection');
         if (sec) sec.classList.remove('hidden');
 
@@ -1150,7 +1152,7 @@
         showToast('Please enter your display name');
         return;
       }
-      if (state.requireGoogleAuth && !state.googleVerified) {
+      if (state.requireGoogleAuth && state.googleAuthConfigured && !state.googleVerified) {
         showToast('Please verify your real Gmail with Google Sign-In');
         return;
       }

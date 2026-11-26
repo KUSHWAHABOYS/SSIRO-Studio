@@ -842,29 +842,51 @@
                 <i class="fa-brands fa-youtube text-[10px]"></i><span>Sync YT</span>
               </button>
             </div>
-            <!-- Ultra-Slim Single-Line Auto SC Bar -->
-          <div class="rounded-lg border border-amber-500/35 bg-gradient-to-r from-amber-950/50 via-orange-950/30 to-rose-950/40 px-2 py-1 flex items-center justify-between gap-1 text-[9px]">
-            <label class="flex items-center gap-1 cursor-pointer shrink-0">
-              <input id="chkAutoSc" type="checkbox" onchange="toggleAutoScMode(this.checked)" class="accent-amber-500 w-3 h-3" />
-              <span class="font-black text-amber-300 uppercase tracking-wide"><i class="fa-solid fa-crown text-yellow-300 mr-0.5 text-[8px]"></i>Auto SC</span>
-            </label>
-            <div class="flex items-center gap-1 shrink-0">
-              <select id="selAutoScDur" onchange="updateAutoScConfig()" title="Show duration" class="bg-black/50 border border-amber-600/40 rounded px-1 py-0.5 text-[8.5px] font-bold text-amber-100 outline-none">
-                <option value="8">8s</option>
-                <option value="12" selected>12s</option>
-                <option value="15">15s</option>
-                <option value="20">20s</option>
-                <option value="30">30s</option>
-              </select>
-              <select id="selAutoScGap" onchange="updateAutoScConfig()" title="Gap between Super Chats" class="bg-black/50 border border-amber-600/40 rounded px-1 py-0.5 text-[8.5px] font-bold text-amber-100 outline-none">
-                <option value="3">3s gap</option>
-                <option value="5" selected>5s gap</option>
-                <option value="10">10s gap</option>
-                <option value="20">20s gap</option>
-              </select>
+            <!-- Sleek Premium Auto SC Bar (Collapsed by Default, Expandable Timing Drawer) -->
+          <div class="rounded-xl border border-amber-500/30 bg-gradient-to-r from-[#17120c] via-[#1c1310] to-[#190f18] shadow-md shadow-black/40 overflow-hidden">
+            <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none shrink-0">
+                <span class="relative inline-flex items-center">
+                  <input id="chkAutoSc" type="checkbox" onchange="toggleAutoScMode(this.checked)" class="sr-only peer" />
+                  <span class="w-7 h-4 rounded-full bg-zinc-700/80 border border-zinc-600 peer-checked:bg-gradient-to-r peer-checked:from-amber-500 peer-checked:to-orange-500 peer-checked:border-amber-300/60 transition-all"></span>
+                  <span class="absolute left-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform peer-checked:translate-x-3"></span>
+                </span>
+                <span class="text-[10.5px] font-bold tracking-wide text-amber-200 flex items-center gap-1 whitespace-nowrap">
+                  <i class="fa-solid fa-crown text-amber-400 text-[9px]"></i>Auto SC
+                </span>
+              </label>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="txtAutoScStatus" class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-400 whitespace-nowrap">Off</span>
+                <button id="btnAutoScDrawer" type="button" onclick="document.getElementById('autoScPopover')?.classList.toggle('hidden')" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/50 text-zinc-300 hover:text-amber-200 flex items-center justify-center transition" title="Show &amp; Gap Timing">
+                  <i class="fa-solid fa-sliders text-[9.5px]"></i>
+                </button>
+                <button type="button" onclick="clearOverlay()" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-400/50 text-zinc-400 hover:text-red-300 flex items-center justify-center text-[10px] transition" title="Hide current overlay">✕</button>
+              </div>
             </div>
-            <span id="txtAutoScStatus" class="text-[8px] font-mono text-amber-300/90 truncate">Manual</span>
-            <button onclick="clearOverlay()" class="text-[9px] text-sky-400 hover:text-white font-bold px-0.5 shrink-0" title="Hide overlay">✕</button>
+
+            <!-- Expandable Timing Drawer (Hidden until clicked) -->
+            <div id="autoScPopover" class="hidden px-2.5 pb-2.5 pt-1.5 border-t border-amber-500/20 bg-black/35 grid grid-cols-2 gap-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-[9px] font-semibold tracking-wide text-amber-200/80">Show Duration</span>
+                <select id="selAutoScDur" onchange="updateAutoScConfig()" class="bg-[#0c0f18] border border-amber-500/35 focus:border-amber-400 rounded-lg px-2 py-1 text-[10.5px] font-semibold text-zinc-100 outline-none cursor-pointer">
+                  <option value="8">8 Seconds</option>
+                  <option value="12" selected>12 Seconds</option>
+                  <option value="15">15 Seconds</option>
+                  <option value="20">20 Seconds</option>
+                  <option value="30">30 Seconds</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-[9px] font-semibold tracking-wide text-amber-200/80">Gap Between</span>
+                <select id="selAutoScGap" onchange="updateAutoScConfig()" class="bg-[#0c0f18] border border-amber-500/35 focus:border-amber-400 rounded-lg px-2 py-1 text-[10.5px] font-semibold text-zinc-100 outline-none cursor-pointer">
+                  <option value="3">3 Seconds</option>
+                  <option value="5" selected>5 Seconds</option>
+                  <option value="10">10 Seconds</option>
+                  <option value="20">20 Seconds</option>
+                </select>
+              </label>
+            </div>
           </div>
             <div id="chatList" class="flex-1 overflow-y-auto space-y-1.5 min-h-0 pr-0.5"></div>
             <form onsubmit="postChat(event)" class="flex gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]">
@@ -3320,20 +3342,20 @@
       if (!el) return;
       const qLen = app.autoScQueue.length;
       if (!app.autoScEnabled) {
-        el.innerText = 'Manual Ready';
-        el.className = 'text-[8.5px] font-mono text-zinc-400';
+        el.innerText = 'Off';
+        el.className = 'text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-400 whitespace-nowrap';
         return;
       }
       const rem = app.autoScEndsAt ? Math.max(0, Math.ceil((app.autoScEndsAt - Date.now()) / 1000)) : 0;
       if (app.autoScPhase === 'showing') {
-        el.innerText = `Live ${rem}s • Q:${qLen}`;
-        el.className = 'text-[8.5px] font-mono text-amber-300 font-bold';
+        el.innerText = `Live ${rem}s`;
+        el.className = 'text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 whitespace-nowrap';
       } else if (app.autoScPhase === 'gap') {
-        el.innerText = `Gap ${rem}s • Q:${qLen}`;
-        el.className = 'text-[8.5px] font-mono text-sky-300';
+        el.innerText = `Gap ${rem}s`;
+        el.className = 'text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 whitespace-nowrap';
       } else {
-        el.innerText = qLen ? `Queue: ${qLen}` : 'Auto On (Waiting)';
-        el.className = 'text-[8.5px] font-mono text-emerald-400';
+        el.innerText = qLen ? `Queue ${qLen}` : 'Standby';
+        el.className = 'text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 whitespace-nowrap';
       }
     }
 
