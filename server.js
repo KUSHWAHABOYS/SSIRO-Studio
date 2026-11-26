@@ -66,7 +66,7 @@ detectHardwareEncoder();
 const app = express();
 app.set('trust proxy', true);
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '40mb' }));
 app.use(express.static(__dirname, {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html')) {
@@ -107,6 +107,13 @@ const RECORDINGS_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'rec
 function ensureRecordingsDir() {
   try {
     if (!fs.existsSync(RECORDINGS_DIR)) fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
+  } catch (e) {}
+}
+
+const MEMES_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'memes');
+function ensureMemesDir() {
+  try {
+    if (!fs.existsSync(MEMES_DIR)) fs.mkdirSync(MEMES_DIR, { recursive: true });
   } catch (e) {}
 }
 
@@ -284,6 +291,339 @@ app.delete('/api/recordings/:name', (req, res) => {
     try { fs.unlinkSync(full); } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
   }
   res.json({ ok: true });
+});
+
+// -------------------- MEME & SOUND VAULT APIs --------------------
+function classifyMemeKind(filename) {
+  const low = String(filename || '').toLowerCase();
+  if (/\.(mp3|wav|ogg|m4a|aac)$/i.test(low)) return 'audio';
+  if (/\.(mp4|webm|mov)$/i.test(low)) return 'video';
+  if (/\.(gif|webp|png|jpg|jpeg)$/i.test(low)) return 'gif';
+  return 'other';
+}
+
+const MEME_EXT_RE = /\.(mp3|wav|ogg|m4a|aac|mp4|webm|gif|webp|png|jpg|jpeg)$/i;
+
+app.get('/api/memes', (req, res) => {
+  ensureMemesDir();
+  try {
+    const items = fs.readdirSync(MEMES_DIR)
+      .filter(f => MEME_EXT_RE.test(f))
+      .map(name => {
+        const full = path.join(MEMES_DIR, name);
+        const st = fs.statSync(full);
+        return {
+          name,
+          title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+          kind: classifyMemeKind(name),
+          size: st.size >= 1024 * 1024 ? (st.size / (1024 * 1024)).toFixed(2) + ' MB' : Math.max(1, Math.round(st.size / 1024)) + ' KB',
+          mtimeMs: st.mtimeMs,
+          url: '/memes/' + encodeURIComponent(name)
+        };
+      })
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    res.json({ ok: true, items });
+  } catch (e) {
+    res.json({ ok: true, items: [] });
+  }
+});
+
+app.get('/memes/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName || !MEME_EXT_RE.test(safeName)) {
+    return res.status(400).send('Invalid meme file');
+  }
+  const full = path.join(MEMES_DIR, safeName);
+  if (!fs.existsSync(full)) return res.status(404).send('Meme not found');
+  res.sendFile(full);
+});
+
+app.post('/api/memes/upload', (req, res) => {
+  ensureMemesDir();
+  try {
+    const { filename, dataUrl } = req.body || {};
+    if (!filename || !dataUrl) return res.status(400).json({ ok: false, error: 'filename and dataUrl required' });
+    const base = path.basename(String(filename)).replace(/[^a-zA-Z0-9._-]/g, '_');
+    if (!MEME_EXT_RE.test(base)) {
+      return res.status(400).json({ ok: false, error: 'Unsupported format. Use MP3, WAV, OGG, MP4, WebM, GIF, WebP, PNG, or JPG.' });
+    }
+    const commaIdx = String(dataUrl).indexOf(',');
+    const b64 = commaIdx >= 0 ? String(dataUrl).slice(commaIdx + 1) : String(dataUrl);
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length || buf.length > 30 * 1024 * 1024) {
+      return res.status(400).json({ ok: false, error: 'File empty or exceeds 30MB limit' });
+    }
+    const finalName = `${Date.now().toString().slice(-4)}_${base}`;
+    fs.writeFileSync(path.join(MEMES_DIR, finalName), buf);
+    return res.json({
+      ok: true,
+      item: {
+        name: finalName,
+        title: base.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+        kind: classifyMemeKind(finalName),
+        url: '/memes/' + encodeURIComponent(finalName)
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/memes/import-url', async (req, res) => {
+  ensureMemesDir();
+  try {
+    const { url, title } = req.body || {};
+    if (!url) return res.status(400).json({ ok: false, error: 'URL is required' });
+    let parsed;
+    try { parsed = new URL(String(url).trim()); } catch (e) { return res.status(400).json({ ok: false, error: 'Invalid URL' }); }
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return res.status(400).json({ ok: false, error: 'Only http/https URLs allowed' });
+    }
+    const hostLow = parsed.hostname.toLowerCase();
+    if (hostLow === 'localhost' || hostLow === '127.0.0.1' || hostLow.startsWith('192.168.') || hostLow.startsWith('10.')) {
+      return res.status(400).json({ ok: false, error: 'Local network URLs cannot be imported' });
+    }
+
+    const fetchFn = await getFetchInstance();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const resp = await fetchFn(parsed.toString(), {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' }
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return res.status(resp.status).json({ ok: false, error: `Remote server returned HTTP ${resp.status}` });
+
+    const cType = String(resp.headers.get('content-type') || '').toLowerCase();
+    const urlPath = parsed.pathname.toLowerCase();
+    let ext = '';
+    const extMatch = urlPath.match(MEME_EXT_RE);
+    if (extMatch) ext = '.' + extMatch[1].toLowerCase();
+    else if (cType.includes('audio/mpeg')) ext = '.mp3';
+    else if (cType.includes('audio/wav')) ext = '.wav';
+    else if (cType.includes('audio/ogg')) ext = '.ogg';
+    else if (cType.includes('video/mp4')) ext = '.mp4';
+    else if (cType.includes('video/webm')) ext = '.webm';
+    else if (cType.includes('image/gif')) ext = '.gif';
+    else if (cType.includes('image/webp')) ext = '.webp';
+    else if (cType.includes('image/png')) ext = '.png';
+    else if (cType.includes('image/jpeg')) ext = '.jpg';
+
+    if (!ext) {
+      return res.status(400).json({ ok: false, error: 'URL did not return a direct audio/video/GIF/image meme file.' });
+    }
+
+    const ab = await resp.arrayBuffer();
+    const buf = Buffer.from(ab);
+    if (!buf.length || buf.length > 25 * 1024 * 1024) {
+      return res.status(400).json({ ok: false, error: 'Downloaded file empty or > 25MB' });
+    }
+
+    const cleanTitle = String(title || path.basename(parsed.pathname, ext) || 'meme').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'meme';
+    const finalName = `${Date.now().toString().slice(-5)}_${cleanTitle}${ext}`;
+    fs.writeFileSync(path.join(MEMES_DIR, finalName), buf);
+    return res.json({
+      ok: true,
+      item: {
+        name: finalName,
+        title: cleanTitle.replace(/[_-]+/g, ' '),
+        kind: classifyMemeKind(finalName),
+        url: '/memes/' + encodeURIComponent(finalName)
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'Import failed' });
+  }
+});
+
+app.delete('/api/memes/:name', (req, res) => {
+  const safeName = path.basename(String(req.params.name || ''));
+  if (!safeName) return res.status(400).json({ ok: false });
+  const full = path.join(MEMES_DIR, safeName);
+  if (fs.existsSync(full)) {
+    try { fs.unlinkSync(full); } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/memes/fetch-online', async (req, res) => {
+  try {
+    const { query, provider, apiKey, feedUrl } = req.body || {};
+    const q = String(query || '').trim();
+    const fetchFn = await getFetchInstance();
+    const results = [];
+
+    // 1. Custom JSON Feed URL (User-managed or community curated meme feed)
+    if (provider === 'custom' && feedUrl) {
+      const r = await fetchFn(feedUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+      if (!r.ok) return res.status(r.status).json({ ok: false, error: `Feed HTTP ${r.status}` });
+      const data = await r.json();
+      const arr = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+      arr.slice(0, 30).forEach(x => {
+        if (x && x.url) {
+          results.push({
+            title: x.title || 'Meme',
+            mediaUrl: x.url,
+            previewUrl: x.previewUrl || x.url,
+            kind: x.kind || classifyMemeKind(x.url),
+            source: 'Custom Feed'
+          });
+        }
+      });
+      return res.json({ ok: true, results });
+    }
+
+    // 2. GIPHY Official API (BYOK free key)
+    if (provider === 'giphy' && apiKey) {
+      const endpoint = q
+        ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(q)}&limit=16&rating=pg-13`
+        : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(apiKey)}&limit=16&rating=pg-13`;
+      const r = await fetchFn(endpoint);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(r.status).json({ ok: false, error: (d.meta && d.meta.msg) || 'GIPHY API error' });
+      (d.data || []).forEach(g => {
+        const gifUrl = g.images && g.images.fixed_height && g.images.fixed_height.url;
+        if (gifUrl) {
+          results.push({
+            title: g.title || 'GIPHY Reaction',
+            mediaUrl: gifUrl,
+            previewUrl: gifUrl,
+            kind: 'gif',
+            source: 'GIPHY'
+          });
+        }
+      });
+      return res.json({ ok: true, results });
+    }
+
+    // 3. Tenor Official API v2 (BYOK free Google Cloud key)
+    if (provider === 'tenor' && apiKey) {
+      const endpoint = q
+        ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}&limit=16`
+        : `https://tenor.googleapis.com/v2/featured?key=${encodeURIComponent(apiKey)}&limit=16`;
+      const r = await fetchFn(endpoint);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return res.status(r.status).json({ ok: false, error: (d.error && d.error.message) || 'Tenor API error' });
+      (d.results || []).forEach(t => {
+        const gifUrl = t.media_formats && ((t.media_formats.gif && t.media_formats.gif.url) || (t.media_formats.tinygif && t.media_formats.tinygif.url));
+        if (gifUrl) {
+          results.push({
+            title: t.content_description || 'Tenor Reaction',
+            mediaUrl: gifUrl,
+            previewUrl: gifUrl,
+            kind: 'gif',
+            source: 'Tenor'
+          });
+        }
+      });
+      return res.json({ ok: true, results });
+    }
+
+    // 4. Key-Free Open Public Feeds: Auto (Imgflip Trending Memes + Wikimedia Open Audio SFX)
+    if (provider === 'auto' || provider === 'imgflip' || !provider) {
+      const wantImgflip = (provider === 'imgflip' || provider === 'auto' || !provider);
+      const wantWiki = (provider === 'auto' || !provider);
+      if (wantWiki) {
+        try {
+          const searchTerm = (q && q !== 'reaction' ? q : 'applause bell horn laugh') + ' filetype:audio';
+          const wUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(searchTerm)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime&format=json`;
+          const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+          if (wr.ok) {
+            const wd = await wr.json();
+            const pages = (wd.query && wd.query.pages) ? Object.values(wd.query.pages) : [];
+            pages.forEach(p => {
+              const info = p.imageinfo && p.imageinfo[0];
+              if (info && info.url && /\.(ogg|mp3|wav)$/i.test(info.url)) {
+                results.push({
+                  title: String(p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, ''),
+                  mediaUrl: info.url,
+                  previewUrl: '',
+                  kind: 'audio',
+                  source: 'Wikimedia Commons Audio'
+                });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+      if (wantImgflip) {
+        try {
+          const ir = await fetchFn('https://api.imgflip.com/get_memes', { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+          if (ir.ok) {
+            const id = await ir.json();
+            const memes = (id.data && id.data.memes) || [];
+            const qLow = q && q !== 'reaction' ? q.toLowerCase() : '';
+            const picked = qLow ? memes.filter(m => String(m.name || '').toLowerCase().includes(qLow)) : memes;
+            (picked.length ? picked : memes).slice(0, 12).forEach(m => {
+              if (m && m.url) {
+                results.push({
+                  title: m.name || 'Trending Meme',
+                  mediaUrl: m.url,
+                  previewUrl: m.url,
+                  kind: 'gif',
+                  source: 'Imgflip Trending'
+                });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+      if (results.length) return res.json({ ok: true, results });
+    }
+
+    if (provider === 'wikimedia-audio') {
+      const searchTerm = (q || 'applause bell horn laugh') + ' filetype:audio';
+      const wUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(searchTerm)}&gsrlimit=12&prop=imageinfo&iiprop=url|mime&format=json`;
+      const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+      if (!wr.ok) return res.status(wr.status).json({ ok: false, error: `Wikimedia HTTP ${wr.status}` });
+      const wd = await wr.json();
+      const pages = (wd.query && wd.query.pages) ? Object.values(wd.query.pages) : [];
+      pages.forEach(p => {
+        const info = p.imageinfo && p.imageinfo[0];
+        if (info && info.url && /\.(ogg|mp3|wav)$/i.test(info.url)) {
+          results.push({
+            title: String(p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, ''),
+            mediaUrl: info.url,
+            previewUrl: '',
+            kind: 'audio',
+            source: 'Wikimedia Commons'
+          });
+        }
+      });
+      return res.json({ ok: true, results });
+    }
+
+    // Reddit public reactiongifs JSON (requires desktop UA; subject to Reddit rate limits)
+    const rUrl = q
+      ? `https://www.reddit.com/r/reactiongifs/search.json?q=${encodeURIComponent(q)}&restrict_sr=1&sort=top&limit=18`
+      : `https://www.reddit.com/r/reactiongifs/hot.json?limit=18`;
+    const rr = await fetchFn(rUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' } });
+    if (!rr.ok) {
+      return res.status(rr.status).json({
+        ok: false,
+        error: `Online feed returned HTTP ${rr.status}. आप फ्री GIPHY/Tenor API Key या Custom Feed URL भी इस्तेमाल कर सकते हैं।`
+      });
+    }
+    const rd = await rr.json();
+    const children = (rd.data && rd.data.children) || [];
+    children.forEach(ch => {
+      const post = ch && ch.data;
+      if (!post || post.over_18) return;
+      const directUrl = String(post.url_overridden_by_dest || post.url || '');
+      const redditVid = post.secure_media && post.secure_media.reddit_video && post.secure_media.reddit_video.fallback_url;
+      if (/\.(gif|webp)$/i.test(directUrl)) {
+        results.push({ title: post.title || 'Reaction GIF', mediaUrl: directUrl, previewUrl: directUrl, kind: 'gif', source: 'Reddit r/reactiongifs' });
+      } else if (/\.gifv$/i.test(directUrl)) {
+        const mp4 = directUrl.replace(/\.gifv$/i, '.mp4');
+        results.push({ title: post.title || 'Reaction Clip', mediaUrl: mp4, previewUrl: post.thumbnail || '', kind: 'video', source: 'Reddit' });
+      } else if (redditVid) {
+        results.push({ title: post.title || 'Reaction Clip', mediaUrl: redditVid, previewUrl: post.thumbnail || '', kind: 'video', source: 'Reddit' });
+      }
+    });
+    return res.json({ ok: true, results });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'Online fetch failed' });
+  }
 });
 
 app.get('/api/telemetry/client-info', async (req, res) => {

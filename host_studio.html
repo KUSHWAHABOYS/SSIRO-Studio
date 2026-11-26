@@ -176,7 +176,43 @@
       border: var(--ring-width) solid var(--ring-color);
       box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.28);
     }
-    .video-tile video { width: 100%; height: 100%; object-fit: cover; }
+    .video-tile video { width: 100%; height: 100%; object-fit: cover; transition: filter 0.2s ease, transform 0.2s ease; }
+    .video-tile video.host-cam-mirror { transform: scaleX(-1); }
+
+    /* Stage Animated Meme / GIF Pop-up Overlay */
+    #stageMemeOverlay {
+      position: absolute; top: 34px; right: 14px; z-index: 25;
+      max-width: 240px; max-height: 165px;
+      border-radius: 10px; overflow: hidden;
+      background: rgba(8, 10, 16, 0.85);
+      border: 2px solid rgba(250, 204, 21, 0.7);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+      animation: memePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #stageMemeOverlay img, #stageMemeOverlay video {
+      display: block; min-width: 112px; min-height: 84px; max-width: 236px; max-height: 142px; object-fit: contain; margin: 0 auto;
+    }
+    @keyframes memePopIn {
+      from { transform: scale(0.75) translateY(8px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Stage Live Debate Poll Card */
+    #stagePollOverlay {
+      position: absolute; left: 12px; top: 34px; z-index: 24;
+      width: 235px; max-width: 44%;
+      background: rgba(9, 13, 24, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.45); border-left: 4px solid #38bdf8;
+      border-radius: 8px; padding: 7px 9px; color: #f8fafc;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+    .bg-swatch-btn {
+      position: relative; height: 28px; border-radius: 5px; overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,0.12); transition: all 0.14s;
+      display: flex; align-items: flex-end; justify-content: flex-start; padding: 2px 3px;
+    }
+    .bg-swatch-btn.active { border-color: #38bdf8; box-shadow: 0 0 0 1.5px #38bdf8; }
 
     /* Tile Role Badge (Top-Left) */
     .tile-role-badge {
@@ -503,6 +539,12 @@
             <!-- Zero-Stretch Highlight Dock (Comments / Banners / Citations) -->
             <div id="stageHighlightDock" class="dock-full"></div>
 
+            <!-- Animated GIF / Video Meme Stage Pop-Up -->
+            <div id="stageMemeOverlay" class="hidden"></div>
+
+            <!-- Live Debate Poll Overlay -->
+            <div id="stagePollOverlay" class="hidden"></div>
+
             <!-- Bottom UPI / Branding Bar -->
             <div id="stageBottomStrip" class="flex-shrink-0 bg-black/95 border-t border-white/10 px-3 py-0.5 text-[8.5px] font-bold text-zinc-300 flex items-center justify-between z-20">
               <span id="txtBrandLeft"><i class="fa-brands fa-youtube text-red-500 mr-1"></i>TheHistoFy</span>
@@ -703,21 +745,104 @@
               </div>
             </div>
 
-            <!-- Background Music (BGM) Player -->
+            <!-- Background Music (BGM) Player + Auto Audio Ducking -->
             <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>Background Music (BGM)</span>
-                <label class="text-[9.5px] font-bold text-emerald-300 cursor-pointer hover:underline">
-                  + Audio (MP3)
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>BGM + Auto Ducking</span>
+                <span id="bgmDuckBadge" class="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/40">🔊 Normal</span>
+              </div>
+              <div class="flex gap-1">
+                <select id="selBgmTrack" onchange="selectBgmTrack(this.value)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px] outline-none">
+                  <option value="custom">🎵 Custom Audio (MP3/WAV)</option>
+                  <option value="lofi">🎹 Royalty-Free: Chill Lo-Fi</option>
+                  <option value="news">📰 Royalty-Free: News Pulse</option>
+                  <option value="epic">🏛️ Royalty-Free: Heritage Bed</option>
+                  <option value="calm">🌌 Royalty-Free: Calm Ambient</option>
+                </select>
+                <label class="px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] font-bold text-emerald-300 cursor-pointer hover:border-emerald-400 shrink-0">
+                  + MP3
                   <input type="file" accept="audio/*" class="hidden" onchange="uploadBgmAudio(event)" />
                 </label>
               </div>
-              <div id="bgmFileName" class="text-[9.5px] text-zinc-400 truncate">कोई बैकग्राउंड म्यूज़िक नहीं</div>
-              <div class="flex items-center gap-2">
+              <div id="bgmFileName" class="text-[9.5px] text-zinc-400 truncate">रेडी: बिल्ट-इन ट्रैक चुनें या MP3 अपलोड करें</div>
+              <div class="flex items-center gap-1.5">
                 <button id="btnBgmPlay" onclick="toggleBgmPlayback()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold">▶ Play</button>
-                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.25" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Volume" />
+                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.30" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Master Volume" />
+              </div>
+              <div class="pt-1 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1">
+                <label class="flex items-center gap-1 text-[9.5px] font-bold cursor-pointer">
+                  <input id="chkAutoDuck" type="checkbox" checked onchange="toggleAutoDuck(this.checked)" class="accent-emerald-500" />
+                  <span>बोलने पर धीमा (Auto-Duck)</span>
+                </label>
+                <select id="selDuckRatio" onchange="setDuckRatio(this.value)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[8.5px]" title="बोलते समय म्यूज़िक कितना धीमा हो">
+                  <option value="0.12">गहरा 12%</option>
+                  <option value="0.22" selected>संतुलित 22%</option>
+                  <option value="0.40">हल्का 40%</option>
+                </select>
+                <button onclick="triggerDuckTest()" class="px-1.5 py-0.5 rounded bg-amber-900/50 hover:bg-amber-800/70 text-amber-200 border border-amber-700/40 text-[8.5px] font-bold" title="1.5 सेकंड डकिंग टेस्ट करें">🎙️ Test</button>
               </div>
               <audio id="hostBgmAudioEl" loop class="hidden"></audio>
+            </div>
+
+            <!-- Viral Meme Sound, Video & GIF Library + Online Sync -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-extrabold text-amber-400"><i class="fa-solid fa-face-laugh-squint mr-1"></i>मीम्स, GIF और साउंड वॉल्ट</span>
+                <span id="memeVaultCount" class="text-[8.5px] px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-zinc-400 font-bold">0</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <label class="py-1 px-1 rounded bg-blue-600/90 hover:bg-blue-500 text-white text-[9px] font-bold text-center cursor-pointer">
+                  + Upload
+                  <input type="file" accept="audio/*,video/*,image/gif,image/webp" class="hidden" onchange="uploadMemeFile(event)" />
+                </label>
+                <button onclick="toggleElement('memeUrlImportBox')" class="py-1 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[9px] font-bold">+ Direct URL</button>
+                <button onclick="toggleElement('memeOnlinePanel')" class="py-1 px-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[9px] font-bold">🌐 Online Sync</button>
+              </div>
+
+              <!-- Direct URL Importer -->
+              <div id="memeUrlImportBox" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1">
+                <input id="inpMemeUrlTitle" type="text" placeholder="मीम का नाम (जैसे: Mind Blown)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+                <div class="flex gap-1">
+                  <input id="inpMemeUrl" type="url" placeholder="https://.../meme.mp3 / .mp4 / .gif" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+                  <button onclick="importMemeUrl()" class="px-2 py-1 rounded bg-amber-600 text-white text-[9px] font-bold shrink-0">Save PC</button>
+                </div>
+              </div>
+
+              <!-- Online Trending Fetch & Auto-Update -->
+              <div id="memeOnlinePanel" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-emerald-700/40 space-y-1.5">
+                <div class="flex gap-1">
+                  <select id="selOnlineMemeSource" onchange="saveOnlineMemeSettings()" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]">
+                    <option value="auto">Auto Trending (Memes + Audio Free)</option>
+                    <option value="imgflip">Imgflip Trending Memes (Free)</option>
+                    <option value="wikimedia-audio">Wikimedia Audio SFX (Free)</option>
+                    <option value="giphy">GIPHY API (API Key)</option>
+                    <option value="tenor">Tenor API (API Key)</option>
+                    <option value="reddit">Reddit Reaction GIFs</option>
+                    <option value="custom">Custom JSON Feed URL</option>
+                  </select>
+                  <button onclick="fetchOnlineMemes()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold shrink-0">⬇ Fetch</button>
+                </div>
+                <input id="inpOnlineMemeQuery" type="text" value="reaction" oninput="saveOnlineMemeSettings()" placeholder="खोजें (जैसे: clap, funny, shock)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+                <input id="inpOnlineMemeKey" type="text" oninput="saveOnlineMemeSettings()" placeholder="Optional: GIPHY/Tenor API Key या Custom JSON URL" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9px]" />
+                <label class="flex items-center gap-1.5 text-[9px] text-zinc-300 cursor-pointer">
+                  <input id="chkAutoSyncMemes" type="checkbox" onchange="saveOnlineMemeSettings()" class="accent-emerald-500" />
+                  <span>स्टूडियो खुलते ही ऑनलाइन मीम्स Auto-Check करें</span>
+                </label>
+                <div id="onlineMemeStatus" class="text-[8.5px] text-zinc-400">स्रोत चुनकर Fetch दबाएँ — पसंद आएँ तो PC में Save करें</div>
+                <div id="onlineMemeResultsList" class="space-y-1 max-h-32 overflow-y-auto"></div>
+              </div>
+
+              <!-- Vault Filter + Saved List -->
+              <div class="flex items-center justify-between gap-1 pt-0.5">
+                <div class="flex gap-1 text-[8.5px] font-bold">
+                  <button onclick="setMemeFilter('all')" id="mf_all" class="px-1.5 py-0.5 rounded bg-blue-600 text-white">All</button>
+                  <button onclick="setMemeFilter('audio')" id="mf_audio" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">Audio</button>
+                  <button onclick="setMemeFilter('video')" id="mf_video" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">Video</button>
+                  <button onclick="setMemeFilter('gif')" id="mf_gif" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">GIF</button>
+                </div>
+                <button onclick="stopStageMemeOverlay()" class="px-1.5 py-0.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[8.5px] font-bold">⏹ Stop Meme</button>
+              </div>
+              <div id="memesVaultList" class="space-y-1 max-h-36 overflow-y-auto"></div>
             </div>
           </div>
 
@@ -818,9 +943,15 @@
               </div>
             </div>
 
-            <!-- Stage Background & Overlay Frame -->
-            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <span class="font-extrabold">Stage Graphics &amp; Frame</span>
+            <!-- Stage Background, 24 HD Presets, Filters & Overlay Frame -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold">Stage Graphics &amp; Frame</span>
+                <div class="flex gap-1">
+                  <button onclick="clearStageBg()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[8.5px] text-zinc-400 hover:text-white">Reset BG</button>
+                  <button onclick="clearStageOverlay()" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[8.5px] text-zinc-400 hover:text-white">Clear Frame</button>
+                </div>
+              </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <label class="py-1.5 px-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[9.5px] text-center cursor-pointer hover:border-blue-500">
                   + Stage BG
@@ -830,6 +961,32 @@
                   + PNG Frame
                   <input type="file" accept="image/png" class="hidden" onchange="uploadStageOverlay(event)" />
                 </label>
+              </div>
+              <!-- 24 Built-in HD Studio Backgrounds -->
+              <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1">
+                <div class="flex items-center justify-between text-[9.5px]">
+                  <span class="font-extrabold text-sky-400">🎨 24 HD स्टूडियो बैकग्राउंड्स</span>
+                  <span id="txtActiveBgName" class="text-[8.5px] text-zinc-400 truncate max-w-[115px]">Default</span>
+                </div>
+                <div id="bgPresetsGrid" class="grid grid-cols-4 gap-1 max-h-36 overflow-y-auto pr-0.5"></div>
+              </div>
+              <!-- Host Camera Mirror & Pro Video Filters -->
+              <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[9.5px] font-extrabold text-amber-300">📷 कैमरा मिरर व कलर फ़िल्टर</span>
+                  <label class="flex items-center gap-1 text-[9px] font-bold cursor-pointer">
+                    <input id="chkCamMirror" type="checkbox" onchange="toggleCamMirror(this.checked)" class="accent-blue-500" />
+                    <span>Mirror</span>
+                  </label>
+                </div>
+                <select id="selCamFilter" onchange="setCamFilter(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px] outline-none">
+                  <option value="none">Natural Camera (कोई फ़िल्टर नहीं)</option>
+                  <option value="contrast(1.1) saturate(1.18) brightness(1.04)">Crisp Broadcast News (साफ़ और चमकदार)</option>
+                  <option value="sepia(0.18) contrast(1.12) saturate(1.25)">Heritage Documentary Warm (गर्म सिनेमा लुक)</option>
+                  <option value="contrast(1.18) brightness(0.98) saturate(1.32)">Studio Punch Vibrant</option>
+                  <option value="grayscale(1) contrast(1.22) brightness(1.02)">B&amp;W History Noir (ब्लैक एंड व्हाइट)</option>
+                  <option value="hue-rotate(185deg) contrast(1.14) saturate(1.2)">Cool Podcast Blue Grade</option>
+                </select>
               </div>
             </div>
 
@@ -848,14 +1005,28 @@
               </div>
             </div>
 
-            <!-- 1-Click Show Presets -->
-            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <span class="font-extrabold text-emerald-400">Show Presets (Brand Kits)</span>
-              <div class="flex gap-1">
-                <input id="inpPresetName" type="text" placeholder="Preset name (e.g. Debate Night)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                <button onclick="saveShowPreset()" class="px-2 py-1 rounded bg-emerald-600 text-white text-[9.5px] font-bold">Save</button>
+            <!-- 20+ Pro Broadcast Show Presets & Brand Kits -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-emerald-400">⚡ 20 Pro Show Presets (1-Click Looks)</span>
+                <span id="txtActivePresetBadge" class="text-[8.5px] text-zinc-400">Ready</span>
               </div>
-              <div id="showPresetsList" class="space-y-1"></div>
+              <div class="flex gap-1">
+                <select id="selBuiltinPreset" onchange="if(this.value) applyBuiltinPreset(this.value)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px] outline-none">
+                  <option value="">-- 20 स्टूडियो प्रीसेट चुनें --</option>
+                </select>
+                <button onclick="applyRandomPreset()" class="px-2 py-1 rounded bg-purple-700/80 hover:bg-purple-600 text-white text-[9px] font-bold shrink-0" title="रैंडम प्रीसेट लगाएँ">🎲</button>
+              </div>
+              <div id="builtinPresetsQuickGrid" class="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto pr-0.5"></div>
+
+              <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1.5">
+                <span class="text-[9.5px] font-bold text-zinc-300">कस्टम प्रीसेट सेव करें (Custom Save)</span>
+                <div class="flex gap-1">
+                  <input id="inpPresetName" type="text" placeholder="Preset name (e.g. Debate Night)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                  <button onclick="saveShowPreset()" class="px-2 py-1 rounded bg-emerald-600 text-white text-[9.5px] font-bold">Save</button>
+                </div>
+                <div id="showPresetsList" class="space-y-1"></div>
+              </div>
             </div>
           </div>
 
@@ -883,15 +1054,52 @@
               <button onclick="applyScene('panel')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold">👥 Full Panel Grid</button>
             </div>
 
-            <!-- SFX Soundboard -->
-            <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <span class="text-[10.5px] font-extrabold text-emerald-400">SFX Soundboard (Web Audio)</span>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button onclick="playSfx('ding')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10.5px] font-bold">🔔 Fact Ding</button>
-                <button onclick="playSfx('applause')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-400 text-[10.5px] font-bold">👏 Applause</button>
-                <button onclick="playSfx('buzzer')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-500 text-[10.5px] font-bold">🚨 Time Up</button>
-                <button onclick="playSfx('chime')" class="py-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[10.5px] font-bold">✨ Intro Chime</button>
+            <!-- 20+ Pro SFX & Viral Soundboard (Zero-Copyright Web Audio) -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-extrabold text-emerald-400">🎛️ 20-Pad SFX &amp; Meme Soundboard</span>
+                <span class="text-[8.5px] text-zinc-400">Offline 0ms</span>
               </div>
+              <div class="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto pr-0.5">
+                <button onclick="playSfx('ding')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[9.5px] font-bold">🔔 Fact Ding</button>
+                <button onclick="playSfx('applause')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-400 text-[9.5px] font-bold">👏 Applause</button>
+                <button onclick="playSfx('buzzer')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-500 text-[9.5px] font-bold">🚨 Time Up</button>
+                <button onclick="playSfx('chime')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[9.5px] font-bold">✨ Intro Chime</button>
+                <button onclick="playSfx('rimshot')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[9.5px] font-bold">🥁 Joke Rimshot</button>
+                <button onclick="playSfx('sad_trombone')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-orange-400 text-[9.5px] font-bold">🎺 Wah-Wah Fail</button>
+                <button onclick="playSfx('boom')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[9.5px] font-bold">💥 Dramatic Boom</button>
+                <button onclick="playSfx('airhorn')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-400 text-[9.5px] font-bold">📣 Hype Airhorn</button>
+                <button onclick="playSfx('suspense')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-purple-400 text-[9.5px] font-bold">🕵️ Suspense</button>
+                <button onclick="playSfx('coin')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-300 text-[9.5px] font-bold">🪙 SuperCoin Ding</button>
+                <button onclick="playSfx('scratch')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-pink-400 text-[9.5px] font-bold">💿 Record Scratch</button>
+                <button onclick="playSfx('laser')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-cyan-400 text-[9.5px] font-bold">🔫 Laser Zap</button>
+                <button onclick="playSfx('fanfare')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-300 text-[9.5px] font-bold">🏆 Victory Fanfare</button>
+                <button onclick="playSfx('wrong')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[9.5px] font-bold">❌ Wrong X</button>
+                <button onclick="playSfx('beep')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-zinc-300 text-[9.5px] font-bold">🤬 Censor Beep</button>
+                <button onclick="playSfx('pop')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-300 text-[9.5px] font-bold">🫧 Bubble Pop</button>
+                <button onclick="playSfx('whoosh')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-indigo-400 text-[9.5px] font-bold">💨 Swoosh</button>
+                <button onclick="playSfx('levelup')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-lime-400 text-[9.5px] font-bold">🆙 Level Up</button>
+                <button onclick="playSfx('cheer')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-teal-400 text-[9.5px] font-bold">🙌 Crowd Cheer</button>
+                <button onclick="playSfx('camera')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-white text-[9.5px] font-bold">📸 Camera Snap</button>
+              </div>
+            </div>
+
+            <!-- Live On-Stage Debate Poll Widget -->
+            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10.5px] font-extrabold text-sky-400">📊 लाइव डिबेट पोल (On-Stage Poll)</span>
+                <button onclick="resetLivePoll()" class="text-[8.5px] text-zinc-400 hover:text-white">Reset</button>
+              </div>
+              <input id="inpPollQuestion" type="text" value="क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?" oninput="updatePollFields()" placeholder="पोल का सवाल लिखें" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[9.5px]" />
+              <div class="grid grid-cols-2 gap-1">
+                <input id="inpPollOptA" type="text" value="हाँ, बिल्कुल" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
+                <input id="inpPollOptB" type="text" value="और शोध ज़रूरी" oninput="updatePollFields()" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]" />
+              </div>
+              <div class="grid grid-cols-2 gap-1">
+                <button onclick="voteLivePoll('A')" class="py-1 rounded bg-sky-700/80 hover:bg-sky-600 text-white text-[9.5px] font-bold">+1 Vote A (<span id="pollCntA">12</span>)</button>
+                <button onclick="voteLivePoll('B')" class="py-1 rounded bg-rose-700/80 hover:bg-rose-600 text-white text-[9.5px] font-bold">+1 Vote B (<span id="pollCntB">5</span>)</button>
+              </div>
+              <button id="btnTogglePollStage" onclick="toggleStagePoll()" class="w-full py-1.5 rounded bg-[var(--bg-base)] border border-sky-500/50 text-sky-300 text-[9.5px] font-extrabold hover:bg-sky-600 hover:text-white transition">📊 Stage पर Poll दिखाएँ</button>
             </div>
           </div>
 
@@ -1238,7 +1446,23 @@
       hostMediaVideoPlaying: false,
       introCountdown: { active: false, remaining: 0, timer: null },
       bgmPlaying: false,
-      bgmVolume: 0.25,
+      bgmVolume: 0.30,
+      bgmTrack: 'custom',
+      autoDuckEnabled: true,
+      duckRatio: 0.22,
+      lastVoiceAt: 0,
+      manualDuckUntil: 0,
+      isDuckedNow: false,
+      synthBgmHandle: null,
+      hostCamMirror: false,
+      hostCamFilter: 'none',
+      selectedBgId: '',
+      activePresetId: '',
+      activeStageMeme: null,
+      memesVault: [],
+      memeFilter: 'all',
+      onlineMemeResults: [],
+      livePoll: { visible: false, question: 'क्या राखीगढ़ी सबसे बड़ा हड़प्पा स्थल है?', optA: 'हाँ, बिल्कुल', optB: 'और शोध ज़रूरी', votesA: 12, votesB: 5 },
       whisperMode: false,
       selectedMicId: '',
       selectedCamId: '',
@@ -1566,6 +1790,8 @@
             v.srcObject = app.hostStream;
             v.play().catch(() => {});
           }
+          v.classList.toggle('host-cam-mirror', !!app.hostCamMirror);
+          v.style.filter = (app.hostCamFilter && app.hostCamFilter !== 'none') ? app.hostCamFilter : '';
         });
       }
       if (app.hostScreenStream) {
@@ -2333,13 +2559,147 @@
       }, 1000);
     }
 
+    function getEffectiveBgmVolume(ducked) {
+      const base = Number(app.bgmVolume || 0.3);
+      const ratio = Math.max(0.05, Math.min(0.8, Number(app.duckRatio || 0.22)));
+      return ducked ? Math.max(0.015, base * ratio) : base;
+    }
+
+    function applyEffectiveBgmGain(ducked) {
+      const targetVol = getEffectiveBgmVolume(!!ducked);
+      const aud = document.getElementById('hostBgmAudioEl');
+      const ctx = audioMixer.ctx;
+      if (ctx && audioMixer.mediaNodes && audioMixer.mediaNodes.has('bgm')) {
+        const gNode = audioMixer.mediaNodes.get('bgm').gain;
+        try {
+          gNode.gain.setTargetAtTime(targetVol, ctx.currentTime, ducked ? 0.08 : 0.42);
+        } catch (e) {
+          gNode.gain.value = targetVol;
+        }
+        if (aud) aud.volume = 1.0;
+      } else if (aud) {
+        aud.volume = targetVol;
+      }
+      if (app.synthBgmHandle && app.synthBgmHandle.masterGain && ctx) {
+        try {
+          app.synthBgmHandle.masterGain.gain.setTargetAtTime(targetVol, ctx.currentTime, ducked ? 0.08 : 0.42);
+        } catch (e) {
+          app.synthBgmHandle.masterGain.gain.value = targetVol;
+        }
+      }
+      const badge = document.getElementById('bgmDuckBadge');
+      if (badge) {
+        if (ducked && app.bgmPlaying) {
+          badge.innerText = `🔉 Ducked (${Math.round(app.duckRatio * 100)}%)`;
+          badge.className = 'text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-600/50';
+        } else {
+          badge.innerText = app.autoDuckEnabled ? '🔊 Normal' : '🔊 Duck Off';
+          badge.className = 'text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/40';
+        }
+      }
+    }
+
+    function stopSynthBgm() {
+      if (!app.synthBgmHandle) return;
+      try {
+        if (app.synthBgmHandle.timer) clearInterval(app.synthBgmHandle.timer);
+        if (app.synthBgmHandle.masterGain) app.synthBgmHandle.masterGain.disconnect();
+      } catch (e) {}
+      app.synthBgmHandle = null;
+    }
+
+    function startSynthBgm(preset) {
+      stopSynthBgm();
+      const mx = ensureAudioMixer();
+      if (!mx || !mx.ctx) return;
+      const ctx = mx.ctx;
+      const bedGain = ctx.createGain();
+      bedGain.gain.value = getEffectiveBgmVolume(app.isDuckedNow);
+      bedGain.connect(mx.masterGain);
+      bedGain.connect(ctx.destination);
+
+      const chords = {
+        lofi: [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]],
+        news: [[146.83, 220, 293.66], [146.83, 220, 329.63], [130.81, 196, 261.63], [146.83, 220, 293.66]],
+        epic: [[110, 164.81, 220, 329.63], [87.31, 130.81, 174.61, 261.63], [98, 146.83, 196, 293.66], [110, 164.81, 220, 329.63]],
+        calm: [[196, 246.94, 293.66], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]]
+      };
+      const pattern = chords[preset] || chords.lofi;
+      let step = 0;
+
+      const playStep = () => {
+        if (!app.bgmPlaying || app.bgmTrack !== preset) return;
+        const now = ctx.currentTime;
+        const notes = pattern[step % pattern.length];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = preset === 'news' ? (idx === 0 ? 'sawtooth' : 'triangle') : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          const peak = preset === 'news' ? 0.06 : 0.085;
+          const dur = preset === 'news' ? 0.55 : 1.75;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak / notes.length, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(bedGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+        if (preset === 'news') {
+          const pulse = ctx.createOscillator();
+          const pg = ctx.createGain();
+          pulse.type = 'square';
+          pulse.frequency.setValueAtTime(step % 2 === 0 ? 880 : 660, now + 0.25);
+          pg.gain.setValueAtTime(0.015, now + 0.25);
+          pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+          pulse.connect(pg);
+          pg.connect(bedGain);
+          pulse.start(now + 0.25);
+          pulse.stop(now + 0.36);
+        }
+        step++;
+      };
+
+      const intervalMs = preset === 'news' ? 600 : 1600;
+      app.synthBgmHandle = {
+        masterGain: bedGain,
+        timer: setInterval(playStep, intervalMs)
+      };
+      playStep();
+    }
+
+    function selectBgmTrack(track) {
+      app.bgmTrack = track;
+      const aud = document.getElementById('hostBgmAudioEl');
+      const labels = {
+        custom: aud && aud.src ? document.getElementById('bgmFileName')?.innerText : 'कस्टम MP3 अपलोड करें या बिल्ट-इन चुनें',
+        lofi: '🎹 Royalty-Free: Chill Lo-Fi History Bed',
+        news: '📰 Royalty-Free: Breaking News Pulse Bed',
+        epic: '🏛️ Royalty-Free: Epic Heritage Cinematic',
+        calm: '🌌 Royalty-Free: Calm Deep-Focus Ambient'
+      };
+      const fn = document.getElementById('bgmFileName');
+      if (fn) fn.innerText = labels[track] || labels.custom;
+      if (app.bgmPlaying) {
+        app.bgmPlaying = false;
+        if (aud) aud.pause();
+        stopSynthBgm();
+        toggleBgmPlayback();
+      }
+      if (app._initialized) saveStudioPrefs();
+    }
+
     function uploadBgmAudio(ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
       const aud = document.getElementById('hostBgmAudioEl');
       if (!aud) return;
+      app.bgmTrack = 'custom';
+      const sel = document.getElementById('selBgmTrack');
+      if (sel) sel.value = 'custom';
+      stopSynthBgm();
       aud.src = URL.createObjectURL(f);
-      aud.volume = app.bgmVolume;
       document.getElementById('bgmFileName').innerText = '🎵 ' + f.name;
       app.bgmPlaying = false;
       toggleBgmPlayback();
@@ -2348,28 +2708,68 @@
     function toggleBgmPlayback() {
       const aud = document.getElementById('hostBgmAudioEl');
       const btn = document.getElementById('btnBgmPlay');
-      if (!aud || !aud.src) return;
       ensureAudioMixer();
-      if (typeof connectMediaElementToMixer === 'function') connectMediaElementToMixer(aud, 'bgm');
       if (!app.bgmPlaying) {
-        aud.volume = app.bgmVolume;
-        aud.play().catch(() => {});
-        app.bgmPlaying = true;
+        if (app.bgmTrack === 'custom') {
+          if (!aud || !aud.src) {
+            app.bgmTrack = 'lofi';
+            const sel = document.getElementById('selBgmTrack');
+            if (sel) sel.value = 'lofi';
+            const fn = document.getElementById('bgmFileName');
+            if (fn) fn.innerText = '🎹 Royalty-Free: Chill Lo-Fi History Bed';
+            app.bgmPlaying = true;
+            startSynthBgm('lofi');
+          } else {
+            if (typeof connectMediaElementToMixer === 'function') connectMediaElementToMixer(aud, 'bgm');
+            aud.play().catch(() => {});
+            app.bgmPlaying = true;
+          }
+        } else {
+          if (aud) aud.pause();
+          app.bgmPlaying = true;
+          startSynthBgm(app.bgmTrack);
+        }
+        applyEffectiveBgmGain(app.isDuckedNow);
         if (btn) btn.innerText = '⏸ Pause';
       } else {
-        aud.pause();
+        if (aud) aud.pause();
+        stopSynthBgm();
         app.bgmPlaying = false;
+        applyEffectiveBgmGain(false);
         if (btn) btn.innerText = '▶ Play';
       }
     }
 
     function setBgmVolume(val) {
       app.bgmVolume = Number(val);
-      const aud = document.getElementById('hostBgmAudioEl');
-      if (aud) aud.volume = app.bgmVolume;
-      if (audioMixer.mediaNodes && audioMixer.mediaNodes.has('bgm')) {
-        audioMixer.mediaNodes.get('bgm').gain.gain.value = app.bgmVolume;
+      applyEffectiveBgmGain(app.isDuckedNow);
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function toggleAutoDuck(checked) {
+      app.autoDuckEnabled = !!checked;
+      if (!checked) {
+        app.isDuckedNow = false;
+        applyEffectiveBgmGain(false);
       }
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function setDuckRatio(val) {
+      app.duckRatio = Number(val) || 0.22;
+      applyEffectiveBgmGain(app.isDuckedNow);
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function triggerDuckTest() {
+      if (!app.bgmPlaying) {
+        selectBgmTrack(app.bgmTrack === 'custom' && !document.getElementById('hostBgmAudioEl')?.src ? 'lofi' : app.bgmTrack);
+        toggleBgmPlayback();
+      }
+      app.manualDuckUntil = Date.now() + 1800;
+      app.lastVoiceAt = Date.now();
+      app.isDuckedNow = true;
+      applyEffectiveBgmGain(true);
     }
 
     function startVsTimer(side, sec) {
@@ -2555,6 +2955,7 @@
     function startLiveSpeakingDetector() {
       const buf = new Uint8Array(32);
       setInterval(() => {
+        let anyRealVoiceActive = (app.manualDuckUntil > Date.now());
         app.callers.forEach(c => {
           const tileEl = document.querySelector(`.video-tile[data-tile-id="${c.id}"]`);
           if (!c.mic) {
@@ -2569,13 +2970,44 @@
             for (let i = 0; i < buf.length; i++) sum += buf[i];
             const active = (sum / buf.length) > 10;
             c.liveSpeaking = active;
+            if (active && c.onStage) anyRealVoiceActive = true;
             if (tileEl) tileEl.classList.toggle('speaking', active);
           } else {
             c.liveSpeaking = true;
             if (tileEl) tileEl.classList.add('speaking');
           }
         });
+
+        const now = Date.now();
+        if (anyRealVoiceActive) app.lastVoiceAt = now;
+        const shouldDuck = !!(app.autoDuckEnabled && app.bgmPlaying && (now - app.lastVoiceAt < 750));
+        if (shouldDuck !== app.isDuckedNow) {
+          app.isDuckedNow = shouldDuck;
+          applyEffectiveBgmGain(shouldDuck);
+        }
       }, 130);
+    }
+
+    function playNoiseBurst(ctx, dest, duration, hpFreq, peakGain, delaySec) {
+      const sr = ctx.sampleRate;
+      const len = Math.max(1, Math.floor(sr * duration));
+      const buffer = ctx.createBuffer(1, len, sr);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = hpFreq;
+      const g = ctx.createGain();
+      const t0 = ctx.currentTime + (delaySec || 0);
+      g.gain.setValueAtTime(peakGain, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(dest);
+      src.start(t0);
+      src.stop(t0 + duration + 0.02);
     }
 
     function playSfx(type) {
@@ -2583,29 +3015,86 @@
         const mx = ensureAudioMixer();
         const ctx = mx ? mx.ctx : new (window.AudioContext || window.webkitAudioContext)();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        if (mx && mx.masterGain) gain.connect(mx.masterGain);
+        const outBus = ctx.createGain();
+        outBus.gain.value = 0.85;
+        outBus.connect(ctx.destination);
+        if (mx && mx.masterGain) outBus.connect(mx.masterGain);
+
+        const tone = (wave, f1, f2, dur, delay, vol) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const t0 = ctx.currentTime + (delay || 0);
+          osc.type = wave || 'sine';
+          osc.frequency.setValueAtTime(f1, t0);
+          if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+          g.gain.setValueAtTime(vol || 0.25, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(g);
+          g.connect(outBus);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        };
 
         if (type === 'ding') {
-          osc.frequency.setValueAtTime(920, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(1680, ctx.currentTime + 0.25);
-          gain.gain.setValueAtTime(0.25, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-          osc.start(); osc.stop(ctx.currentTime + 0.35);
+          tone('sine', 920, 1760, 0.32, 0, 0.28);
+          tone('triangle', 1760, 1760, 0.28, 0.08, 0.16);
         } else if (type === 'buzzer') {
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, ctx.currentTime);
-          gain.gain.setValueAtTime(0.28, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-          osc.start(); osc.stop(ctx.currentTime + 0.45);
+          tone('sawtooth', 150, 125, 0.48, 0, 0.28);
+          tone('square', 112, 95, 0.45, 0.02, 0.18);
+        } else if (type === 'chime') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, f, 0.35, i * 0.09, 0.22));
+        } else if (type === 'applause') {
+          for (let i = 0; i < 6; i++) playNoiseBurst(ctx, outBus, 0.16, 1400 + i * 160, 0.14, i * 0.11);
+        } else if (type === 'cheer') {
+          playNoiseBurst(ctx, outBus, 0.95, 1100, 0.22, 0);
+          [523.25, 659.25, 783.99].forEach((f, i) => tone('triangle', f, f * 1.05, 0.65, 0.05 + i * 0.04, 0.12));
+        } else if (type === 'rimshot') {
+          playNoiseBurst(ctx, outBus, 0.09, 2400, 0.28, 0);
+          playNoiseBurst(ctx, outBus, 0.09, 2400, 0.28, 0.16);
+          playNoiseBurst(ctx, outBus, 0.55, 5000, 0.24, 0.34);
+          tone('sine', 160, 90, 0.12, 0.16, 0.24);
+        } else if (type === 'sad_trombone') {
+          [[311.13, 0], [293.66, 0.32], [277.18, 0.64], [261.63, 0.96]].forEach(([f, d], idx) => {
+            tone('sawtooth', f, idx === 3 ? f * 0.78 : f * 0.98, idx === 3 ? 0.62 : 0.28, d, 0.2);
+          });
+        } else if (type === 'boom') {
+          tone('sine', 120, 32, 0.75, 0, 0.45);
+          playNoiseBurst(ctx, outBus, 0.28, 220, 0.22, 0);
+        } else if (type === 'airhorn') {
+          [440, 554.37, 659.25].forEach(f => tone('sawtooth', f, f * 1.01, 0.14, 0, 0.18));
+          [440, 554.37, 659.25].forEach(f => tone('sawtooth', f, f * 0.99, 0.38, 0.18, 0.22));
+        } else if (type === 'suspense') {
+          tone('sawtooth', 98, 103.83, 0.95, 0, 0.2);
+          tone('triangle', 146.83, 138.59, 0.95, 0.05, 0.16);
+        } else if (type === 'coin') {
+          tone('square', 987.77, 987.77, 0.08, 0, 0.2);
+          tone('square', 1318.51, 1318.51, 0.28, 0.08, 0.22);
+        } else if (type === 'scratch') {
+          tone('sawtooth', 520, 140, 0.12, 0, 0.24);
+          tone('sawtooth', 180, 620, 0.12, 0.13, 0.24);
+          playNoiseBurst(ctx, outBus, 0.18, 3200, 0.18, 0);
+        } else if (type === 'laser') {
+          tone('sawtooth', 1250, 160, 0.24, 0, 0.24);
+        } else if (type === 'fanfare') {
+          [[523.25, 0, 0.14], [523.25, 0.15, 0.14], [523.25, 0.3, 0.14], [659.25, 0.45, 0.42], [587.33, 0.62, 0.18], [659.25, 0.82, 0.5]].forEach(([f, d, l]) => {
+            tone('triangle', f, f, l, d, 0.25);
+          });
+        } else if (type === 'wrong') {
+          tone('sawtooth', 220, 150, 0.18, 0, 0.25);
+          tone('sawtooth', 165, 110, 0.34, 0.18, 0.26);
+        } else if (type === 'beep') {
+          tone('sine', 1000, 1000, 0.42, 0, 0.26);
+        } else if (type === 'pop') {
+          tone('sine', 340, 880, 0.09, 0, 0.28);
+        } else if (type === 'whoosh') {
+          playNoiseBurst(ctx, outBus, 0.32, 950, 0.24, 0);
+        } else if (type === 'levelup') {
+          [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => tone('square', f, f, 0.14, i * 0.07, 0.16));
+        } else if (type === 'camera') {
+          playNoiseBurst(ctx, outBus, 0.05, 4200, 0.28, 0);
+          playNoiseBurst(ctx, outBus, 0.07, 3600, 0.24, 0.07);
         } else {
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, ctx.currentTime);
-          osc.frequency.setValueAtTime(659, ctx.currentTime + 0.12);
-          gain.gain.setValueAtTime(0.22, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-          osc.start(); osc.stop(ctx.currentTime + 0.35);
+          tone('triangle', 523, 659, 0.35, 0, 0.22);
         }
       } catch (e) {}
     }
@@ -2710,7 +3199,18 @@
         : (c.cam && c.remoteStream ? getCanvasVideoForStream(c.id, c.remoteStream) : null);
 
       if (liveVid) {
-        drawMediaCover(ctx, liveVid, x, y, w, h);
+        ctx.save();
+        if (c.isHost && app.hostCamFilter && app.hostCamFilter !== 'none') {
+          ctx.filter = app.hostCamFilter;
+        }
+        if (c.isHost && app.hostCamMirror) {
+          ctx.translate(x + w, y);
+          ctx.scale(-1, 1);
+          drawMediaCover(ctx, liveVid, 0, 0, w, h);
+        } else {
+          drawMediaCover(ctx, liveVid, x, y, w, h);
+        }
+        ctx.restore();
       } else {
         const avGrad = ctx.createLinearGradient(x, y, x + w, y + h);
         avGrad.addColorStop(0, c.isHost ? '#2563eb' : '#059669');
@@ -3200,8 +3700,11 @@
         }
       }
 
-      // 5. Render Active Overlay (Comment / Banner / Citation Card)
+      // 5. Render Active Overlay (Comment / Banner / Citation Card) + Stage Meme/GIF + Live Poll
       drawOverlayOnCanvas(ctx, W, dockBottomY, dockBottomY - topY);
+      if (typeof drawStageMemeAndPollOnCanvas === 'function') {
+        drawStageMemeAndPollOnCanvas(ctx, W, H, topY, dockBottomY);
+      }
 
       // 6. Custom PNG Overlay Frame
       if (canvasAssets.overlayImg && canvasAssets.overlayImg.complete && canvasAssets.overlayImg.naturalWidth > 0) {
@@ -3838,6 +4341,630 @@
       if (!skipSave) saveStudioPrefs();
     }
 
+    function syncHostVideoAppearance() {
+      document.querySelectorAll('video[data-host-cam="1"]').forEach(v => {
+        v.classList.toggle('host-cam-mirror', !!app.hostCamMirror);
+        v.style.filter = (app.hostCamFilter && app.hostCamFilter !== 'none') ? app.hostCamFilter : '';
+      });
+      const chk = document.getElementById('chkCamMirror');
+      if (chk) chk.checked = !!app.hostCamMirror;
+      const sel = document.getElementById('selCamFilter');
+      if (sel) sel.value = app.hostCamFilter || 'none';
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+    }
+
+    function toggleCamMirror(checked) {
+      app.hostCamMirror = !!checked;
+      syncHostVideoAppearance();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function setCamFilter(val) {
+      app.hostCamFilter = val || 'none';
+      syncHostVideoAppearance();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function svgDataUri(svg) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+    }
+
+    const STUDIO_BG_PRESETS = [
+      { id: 'bg_studio_navy', name: 'Deep Navy Glow', colors: ['#1e3a8a', '#070b14'], kind: 'radial' },
+      { id: 'bg_heritage_gold', name: 'Heritage Gold', colors: ['#78350f', '#140c05'], kind: 'pillars' },
+      { id: 'bg_breaking_red', name: 'Breaking Red', colors: ['#991b1b', '#0a0507'], kind: 'horizon' },
+      { id: 'bg_archaeology', name: 'Indus Earth', colors: ['#7c2d12', '#120a07'], kind: 'grid' },
+      { id: 'bg_emerald_velvet', name: 'Emerald Podcast', colors: ['#065f46', '#040d0a'], kind: 'bokeh' },
+      { id: 'bg_cyber_matrix', name: 'Cyber Teal Grid', colors: ['#0e7490', '#030811'], kind: 'grid' },
+      { id: 'bg_royal_indigo', name: 'Royal Indigo', colors: ['#4338ca', '#080716'], kind: 'radial' },
+      { id: 'bg_sunset_debate', name: 'Sunset Clash', colors: ['#c2410c', '#18091a'], kind: 'horizon' },
+      { id: 'bg_slate_minimal', name: 'Slate Broadcast', colors: ['#334155', '#0b0f17'], kind: 'pillars' },
+      { id: 'bg_vedic_sandstone', name: 'Vedic Sandstone', colors: ['#92400e', '#1a1108'], kind: 'radial' },
+      { id: 'bg_midnight_teal', name: 'Midnight Teal', colors: ['#115e59', '#050b10'], kind: 'bokeh' },
+      { id: 'bg_burgundy_stage', name: 'Theater Curtain', colors: ['#881337', '#0e0408'], kind: 'pillars' },
+      { id: 'bg_cosmic_blue', name: 'Cosmic History', colors: ['#1d4ed8', '#040614'], kind: 'stars' },
+      { id: 'bg_news_cyan', name: 'Newsroom Cyan', colors: ['#0369a1', '#040a14'], kind: 'horizon' },
+      { id: 'bg_bronze_museum', name: 'Bronze Museum', colors: ['#854d0e', '#0f0b05'], kind: 'bokeh' },
+      { id: 'bg_neon_violet', name: 'Neon Talk Show', colors: ['#7e22ce', '#080412'], kind: 'grid' },
+      { id: 'bg_forest_doc', name: 'Docu Forest', colors: ['#166534', '#050c07'], kind: 'radial' },
+      { id: 'bg_saffron_pride', name: 'Saffron Glow', colors: ['#b45309', '#140904'], kind: 'horizon' },
+      { id: 'bg_steel_news', name: 'Steel Studio', colors: ['#1e293b', '#06090e'], kind: 'grid' },
+      { id: 'bg_crimson_clash', name: 'VS Crimson/Blue', colors: ['#991b1b', '#1e3a8a'], kind: 'split' },
+      { id: 'bg_obsidian_gold', name: 'Obsidian Gold', colors: ['#a16207', '#050507'], kind: 'stars' },
+      { id: 'bg_emerald_slate', name: 'Mint Studio', colors: ['#0f766e', '#090f18'], kind: 'pillars' },
+      { id: 'bg_chroma_green', name: 'Chroma Green', colors: ['#00b140', '#009933'], kind: 'flat' },
+      { id: 'bg_noir_charcoal', name: 'Carbon Noir', colors: ['#27272a', '#070709'], kind: 'bokeh' }
+    ];
+
+    function buildBgPresetUrl(bg) {
+      const [c1, c2] = bg.colors;
+      let deco = '';
+      if (bg.kind === 'grid') {
+        deco = `<g stroke="#ffffff" stroke-opacity="0.08" stroke-width="1">` +
+          Array.from({ length: 16 }, (_, i) => `<line x1="${i * 80}" y1="0" x2="${i * 80}" y2="720"/>`).join('') +
+          Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${i * 80}" x2="1280" y2="${i * 80}"/>`).join('') + `</g>`;
+      } else if (bg.kind === 'pillars') {
+        deco = `<rect x="40" y="0" width="90" height="720" fill="#fff" fill-opacity="0.035"/><rect x="1150" y="0" width="90" height="720" fill="#fff" fill-opacity="0.035"/><rect x="0" y="610" width="1280" height="6" fill="${c1}" fill-opacity="0.5"/>`;
+      } else if (bg.kind === 'bokeh') {
+        deco = `<circle cx="220" cy="180" r="140" fill="#fff" fill-opacity="0.06"/><circle cx="1060" cy="520" r="170" fill="#fff" fill-opacity="0.05"/><circle cx="720" cy="150" r="95" fill="${c1}" fill-opacity="0.18"/>`;
+      } else if (bg.kind === 'horizon') {
+        deco = `<rect x="0" y="420" width="1280" height="300" fill="#000" fill-opacity="0.32"/><line x1="0" y1="420" x2="1280" y2="420" stroke="#fff" stroke-opacity="0.22" stroke-width="2"/><polygon points="0,0 520,0 260,720 0,720" fill="#fff" fill-opacity="0.03"/>`;
+      } else if (bg.kind === 'stars') {
+        deco = `<circle cx="180" cy="110" r="3" fill="#fff" fill-opacity="0.45"/><circle cx="480" cy="90" r="2" fill="#fff" fill-opacity="0.4"/><circle cx="940" cy="140" r="3" fill="#fff" fill-opacity="0.5"/><circle cx="1110" cy="240" r="2.5" fill="#fff" fill-opacity="0.4"/><ellipse cx="640" cy="360" rx="540" ry="220" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="2"/>`;
+      } else if (bg.kind === 'split') {
+        return svgDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="sp" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${c1}"/><stop offset="50%" stop-color="#0a0c14"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="1280" height="720" fill="url(#sp)"/><line x1="640" y1="0" x2="640" y2="720" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="3"/></svg>`);
+      }
+      const fillSvg = bg.kind === 'flat'
+        ? `<rect width="1280" height="720" fill="${c1}"/>`
+        : `<defs><radialGradient id="rg" cx="70%" cy="18%" r="85%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient></defs><rect width="1280" height="720" fill="url(#rg)"/>`;
+      return svgDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">${fillSvg}${deco}</svg>`);
+    }
+
+    function selectStudioBg(id, skipSave) {
+      const bg = STUDIO_BG_PRESETS.find(x => x.id === id);
+      if (!bg) return;
+      app.selectedBgId = id;
+      const url = buildBgPresetUrl(bg);
+      const el = document.getElementById('stageCustomBg');
+      if (el) {
+        el.style.backgroundImage = `url("${url}")`;
+        el.style.display = 'block';
+      }
+      const lbl = document.getElementById('txtActiveBgName');
+      if (lbl) lbl.innerText = bg.name;
+      const img = new Image();
+      img.onload = () => { canvasAssets.bgImg = img; drawProgramCanvasFrame(); };
+      img.src = url;
+      renderBgPresetsGrid();
+      if (!skipSave && app._initialized) saveStudioPrefs();
+    }
+
+    function clearStageBg() {
+      app.selectedBgId = '';
+      const el = document.getElementById('stageCustomBg');
+      if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
+      canvasAssets.bgImg = null;
+      const lbl = document.getElementById('txtActiveBgName');
+      if (lbl) lbl.innerText = 'Default';
+      renderBgPresetsGrid();
+      drawProgramCanvasFrame();
+      if (app._initialized) saveStudioPrefs();
+    }
+
+    function clearStageOverlay() {
+      const el = document.getElementById('stageCustomOverlay');
+      if (el) { el.style.backgroundImage = ''; el.style.display = 'none'; }
+      canvasAssets.overlayImg = null;
+      drawProgramCanvasFrame();
+    }
+
+    function renderBgPresetsGrid() {
+      const grid = document.getElementById('bgPresetsGrid');
+      if (!grid) return;
+      grid.innerHTML = STUDIO_BG_PRESETS.map(bg => `
+        <button onclick="selectStudioBg('${bg.id}')" title="${bg.name}"
+          class="bg-swatch-btn ${app.selectedBgId === bg.id ? 'active' : ''}"
+          style="background: radial-gradient(circle at top right, ${bg.colors[0]}, ${bg.colors[1]});">
+          <span class="text-[7px] font-bold text-white/90 truncate drop-shadow">${bg.name.split(' ')[0]}</span>
+        </button>
+      `).join('');
+    }
+
+    const BUILT_IN_PRESETS = [
+      { id: 'p01', name: '1. TheHistoFy Heritage Gold', bgId: 'bg_heritage_gold', font: "'Cinzel', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c1206', hlAccent: '#d97706', hlText: '#fef3c7', ring: '#f59e0b', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p02', name: '2. ब्रेकिंग न्यूज़ (Breaking Red)', bgId: 'bg_breaking_red', font: "'Teko', sans-serif", weight: 900, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'slim', hlBg: '#1a0608', hlAccent: '#dc2626', hlText: '#ffffff', ring: '#ef4444', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p03', name: '3. मिडनाइट डिबेट (Midnight Neon)', bgId: 'bg_neon_violet', font: "'Montserrat', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'std', hlBg: '#0b0618', hlAccent: '#a855f7', hlText: '#f5f3ff', ring: '#c084fc', filter: 'none', light: false },
+      { id: 'p04', name: '4. राखीगढ़ी आर्कियोलॉजी', bgId: 'bg_archaeology', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'full', hlDensity: 'std', hlBg: '#180d07', hlAccent: '#ea580c', hlText: '#ffedd5', ring: '#fb923c', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p05', name: '5. प्राइम पॉडकास्ट (Emerald)', bgId: 'bg_emerald_velvet', font: "'Oswald', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#051912', hlAccent: '#10b981', hlText: '#ecfdf5', ring: '#34d399', filter: 'none', light: false },
+      { id: 'p06', name: '6. क्लीन स्टूडियो लाइट (Day)', bgId: 'bg_slate_minimal', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0f172a', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: true },
+      { id: 'p07', name: '7. डॉक्यूमेंट्री डेस्क (Deep Teal)', bgId: 'bg_midnight_teal', font: "'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'left', hlDensity: 'std', hlBg: '#06171a', hlAccent: '#14b8a6', hlText: '#f0fdfa', ring: '#2dd4bf', filter: 'none', light: false },
+      { id: 'p08', name: '8. VS क्लैश एरीना (Debate)', bgId: 'bg_crimson_clash', font: "'Teko', sans-serif", weight: 900, hlTheme: 'neon', hlAlign: 'center', hlDensity: 'slim', hlBg: '#120810', hlAccent: '#f59e0b', hlText: '#ffffff', ring: '#fbbf24', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p09', name: '9. क्लासिक देवनागरी हेरिटेज', bgId: 'bg_vedic_sandstone', font: "'Rozha One', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#1f1206', hlAccent: '#f59e0b', hlText: '#fef3c7', ring: '#fbbf24', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p10', name: '10. यात्रा हिंदी स्पेशल', bgId: 'bg_saffron_pride', font: "'Yatra One', cursive", weight: 700, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'std', hlBg: '#231004', hlAccent: '#f97316', hlText: '#fff7ed', ring: '#fb923c', filter: 'none', light: false },
+      { id: 'p11', name: '11. साइबर टेक और विज्ञान', bgId: 'bg_cyber_matrix', font: "'Montserrat', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'right', hlDensity: 'slim', hlBg: '#04141d', hlAccent: '#06b6d4', hlText: '#ecfeff', ring: '#22d3ee', filter: "hue-rotate(185deg) contrast(1.14) saturate(1.2)", light: false },
+      { id: 'p12', name: '12. न्यूज़ रूम डेस्क (Cyan)', bgId: 'bg_news_cyan', font: "'Oswald', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'slim', hlBg: '#061524', hlAccent: '#0ea5e9', hlText: '#f0f9ff', ring: '#38bdf8', filter: "contrast(1.1) saturate(1.18) brightness(1.04)", light: false },
+      { id: 'p13', name: '13. रॉयल ऑडिटोरियम (Indigo)', bgId: 'bg_royal_indigo', font: "'Cinzel', serif", weight: 700, hlTheme: 'glass', hlAlign: 'center', hlDensity: 'std', hlBg: '#0c0b24', hlAccent: '#6366f1', hlText: '#eef2ff', ring: '#818cf8', filter: 'none', light: false },
+      { id: 'p14', name: '14. थियेटर स्पेशल (Burgundy)', bgId: 'bg_burgundy_stage', font: "'Cinzel', serif", weight: 700, hlTheme: 'grad', hlAlign: 'full', hlDensity: 'std', hlBg: '#1c050d', hlAccent: '#f43f5e', hlText: '#fff1f2', ring: '#fb7185', filter: 'none', light: false },
+      { id: 'p15', name: '15. ब्लैक एंड व्हाइट न्वार', bgId: 'bg_noir_charcoal', font: "'Montserrat', sans-serif", weight: 900, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'slim', hlBg: '#111114', hlAccent: '#a1a1aa', hlText: '#ffffff', ring: '#e4e4e7', filter: "grayscale(1) contrast(1.22) brightness(1.02)", light: false },
+      { id: 'p16', name: '16. कॉस्मिक स्पेस और साइंस', bgId: 'bg_cosmic_blue', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'neon', hlAlign: 'full', hlDensity: 'std', hlBg: '#060a24', hlAccent: '#3b82f6', hlText: '#eff6ff', ring: '#60a5fa', filter: 'none', light: false },
+      { id: 'p17', name: '17. ब्रॉन्ज़ म्यूज़ियम एडिशन', bgId: 'bg_bronze_museum', font: "'Cinzel', serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#181205', hlAccent: '#eab308', hlText: '#fef9c3', ring: '#facc15', filter: "sepia(0.18) contrast(1.12) saturate(1.25)", light: false },
+      { id: 'p18', name: '18. नेचर व भूगोल लाइव', bgId: 'bg_forest_doc', font: "'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'glass', hlAlign: 'left', hlDensity: 'std', hlBg: '#061a0e', hlAccent: '#22c55e', hlText: '#f0fdf4', ring: '#4ade80', filter: 'none', light: false },
+      { id: 'p19', name: '19. सनसेट टॉक शो', bgId: 'bg_sunset_debate', font: "'Teko', sans-serif", weight: 700, hlTheme: 'grad', hlAlign: 'center', hlDensity: 'slim', hlBg: '#1b0816', hlAccent: '#ec4899', hlText: '#fdf2f8', ring: '#f472b6', filter: "contrast(1.18) brightness(0.98) saturate(1.32)", light: false },
+      { id: 'p20', name: '20. अल्ट्रा डीप स्टूडियो (Navy)', bgId: 'bg_studio_navy', font: "'Inter', 'Noto Sans Devanagari', sans-serif", weight: 700, hlTheme: 'ribbon', hlAlign: 'full', hlDensity: 'std', hlBg: '#0c111e', hlAccent: '#2563eb', hlText: '#ffffff', ring: '#10b981', filter: 'none', light: false }
+    ];
+
+    function applyBuiltinPreset(id, skipSave) {
+      const p = BUILT_IN_PRESETS.find(x => x.id === id);
+      if (!p) return;
+      app.activePresetId = id;
+      const isLightNow = document.documentElement.classList.contains('theme-light');
+      if (!!p.light !== isLightNow && typeof toggleTheme === 'function') {
+        toggleTheme();
+      }
+      if (p.bgId) selectStudioBg(p.bgId, true);
+      if (p.font && document.getElementById('selGlobalFont')) {
+        document.getElementById('selGlobalFont').value = p.font;
+        setGlobalFont(p.font);
+      }
+      if (p.weight) setFontWeight(p.weight);
+      if (p.hlTheme) setHlTheme(p.hlTheme);
+      if (p.hlAlign) setHlAlign(p.hlAlign);
+      if (p.hlDensity) setHlDensity(p.hlDensity);
+      setCssVar('--hl-bg', p.hlBg);
+      setCssVar('--hl-accent', p.hlAccent);
+      setCssVar('--hl-text', p.hlText);
+      setCssVar('--ring-color', p.ring);
+      setCamFilter(p.filter || 'none');
+      const sel = document.getElementById('selBuiltinPreset');
+      if (sel) sel.value = id;
+      const badge = document.getElementById('txtActivePresetBadge');
+      if (badge) badge.innerText = p.name.slice(0, 18);
+      renderBuiltinPresetsUi();
+      renderHighlightDock();
+      if (typeof drawProgramCanvasFrame === 'function') drawProgramCanvasFrame();
+      if (!skipSave && app._initialized) saveStudioPrefs();
+    }
+
+    function applyRandomPreset() {
+      const pick = BUILT_IN_PRESETS[Math.floor(Math.random() * BUILT_IN_PRESETS.length)];
+      if (pick) applyBuiltinPreset(pick.id);
+    }
+
+    function renderBuiltinPresetsUi() {
+      const sel = document.getElementById('selBuiltinPreset');
+      if (sel && sel.options.length <= 1) {
+        sel.innerHTML = '<option value="">-- 20 स्टूडियो प्रीसेट चुनें --</option>' +
+          BUILT_IN_PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      }
+      if (sel && app.activePresetId) sel.value = app.activePresetId;
+      const grid = document.getElementById('builtinPresetsQuickGrid');
+      if (grid) {
+        grid.innerHTML = BUILT_IN_PRESETS.map(p => `
+          <button onclick="applyBuiltinPreset('${p.id}')" title="${p.name}"
+            class="px-1.5 py-1 rounded text-left text-[8.5px] font-bold truncate border transition ${app.activePresetId === p.id ? 'bg-blue-600 text-white border-blue-400' : 'bg-[var(--bg-base)] border-[var(--border-subtle)] hover:border-emerald-400'}">
+            <span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" style="background:${p.hlAccent};"></span>${p.name}
+          </button>
+        `).join('');
+      }
+    }
+
+    function toggleElement(id) {
+      document.getElementById(id)?.classList.toggle('hidden');
+    }
+
+    // ==================== MEMES, VIRAL SOUNDS, GIF & ONLINE AUTO-UPDATER ====================
+    function escHtmlAttr(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function setMemeFilter(kind) {
+      app.memeFilter = kind;
+      ['all', 'audio', 'video', 'gif'].forEach(k => {
+        const b = document.getElementById('mf_' + k);
+        if (b) b.className = k === kind ? 'px-1.5 py-0.5 rounded bg-blue-600 text-white' : 'px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]';
+      });
+      renderMemesVault();
+    }
+
+    async function loadMemesVault() {
+      try {
+        const r = await fetch('/api/memes');
+        const data = await r.json();
+        if (data && data.ok) {
+          app.memesVault = data.items || [];
+          renderMemesVault();
+        }
+      } catch (e) {}
+    }
+
+    function renderMemesVault() {
+      const box = document.getElementById('memesVaultList');
+      const cnt = document.getElementById('memeVaultCount');
+      if (cnt) cnt.innerText = String(app.memesVault.length);
+      if (!box) return;
+      const filtered = app.memeFilter === 'all'
+        ? app.memesVault
+        : app.memesVault.filter(m => m.kind === app.memeFilter);
+      if (!filtered.length) {
+        box.innerHTML = '<div class="text-[9px] text-zinc-500 py-1">कोई सेव किया हुआ मीम नहीं — Upload, Direct URL या 🌐 Online Fetch इस्तेमाल करें</div>';
+        return;
+      }
+      box.innerHTML = filtered.map((m, idx) => {
+        const icon = m.kind === 'audio' ? '🔊' : (m.kind === 'video' ? '🎬' : '🖼️');
+        const safeName = encodeURIComponent(m.name);
+        return `
+          <div class="flex items-center justify-between gap-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9px]">
+            <button onclick="triggerVaultMeme('${safeName}')" class="flex-1 min-w-0 text-left truncate font-bold hover:text-amber-300" title="${escHtmlAttr(m.title)}">
+              ${icon} ${escHtmlAttr(m.title)}
+            </button>
+            <button onclick="deleteDiskMeme('${safeName}')" class="px-1 text-zinc-500 hover:text-red-400 shrink-0" title="डिलीट करें">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function uploadMemeFile(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      if (f.size > 28 * 1024 * 1024) {
+        const st = document.getElementById('onlineMemeStatus');
+        if (st) st.innerText = 'फ़ाइल 28MB से कम होनी चाहिए';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const r = await fetch('/api/memes/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, dataUrl: reader.result })
+          });
+          const d = await r.json();
+          if (d && d.ok) {
+            await loadMemesVault();
+          }
+        } catch (e) {}
+      };
+      reader.readAsDataURL(f);
+      ev.target.value = '';
+    }
+
+    async function importMemeUrl(directUrl, directTitle) {
+      const uEl = document.getElementById('inpMemeUrl');
+      const tEl = document.getElementById('inpMemeUrlTitle');
+      const url = directUrl || (uEl?.value.trim() || '');
+      const title = directTitle || (tEl?.value.trim() || '');
+      if (!url) return;
+      const st = document.getElementById('onlineMemeStatus');
+      if (st) st.innerText = 'डाउनलोड होकर PC में सेव हो रहा है...';
+      try {
+        const r = await fetch('/api/memes/import-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, title })
+        });
+        const d = await r.json();
+        if (d && d.ok) {
+          if (!directUrl && uEl) uEl.value = '';
+          if (!directUrl && tEl) tEl.value = '';
+          if (st) st.innerText = `✅ सेव हो गया: ${d.item.title}`;
+          await loadMemesVault();
+        } else if (st) {
+          st.innerText = '⚠️ ' + (d.error || 'Import failed');
+        }
+      } catch (e) {
+        if (st) st.innerText = '⚠️ नेटवर्क त्रुटि';
+      }
+    }
+
+    async function deleteDiskMeme(encodedName) {
+      try {
+        const name = decodeURIComponent(encodedName);
+        if (app.activeStageMeme && app.activeStageMeme.name === name) stopStageMemeOverlay();
+        await fetch('/api/memes/' + encodeURIComponent(name), { method: 'DELETE' });
+        await loadMemesVault();
+      } catch (e) {}
+    }
+
+    function saveOnlineMemeSettings() {
+      try {
+        localStorage.setItem('histofy_online_meme_cfg', JSON.stringify({
+          provider: document.getElementById('selOnlineMemeSource')?.value || 'auto',
+          query: document.getElementById('inpOnlineMemeQuery')?.value || 'reaction',
+          apiKey: document.getElementById('inpOnlineMemeKey')?.value || '',
+          autoSync: !!document.getElementById('chkAutoSyncMemes')?.checked
+        }));
+      } catch (e) {}
+    }
+
+    function loadOnlineMemeSettings() {
+      try {
+        const raw = localStorage.getItem('histofy_online_meme_cfg');
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c.provider && document.getElementById('selOnlineMemeSource')) document.getElementById('selOnlineMemeSource').value = c.provider;
+        if (c.query && document.getElementById('inpOnlineMemeQuery')) document.getElementById('inpOnlineMemeQuery').value = c.query;
+        if (c.apiKey && document.getElementById('inpOnlineMemeKey')) document.getElementById('inpOnlineMemeKey').value = c.apiKey;
+        if (document.getElementById('chkAutoSyncMemes')) document.getElementById('chkAutoSyncMemes').checked = !!c.autoSync;
+        if (c.autoSync) {
+          setTimeout(() => fetchOnlineMemes(true), 1500);
+        }
+      } catch (e) {}
+    }
+
+    async function fetchOnlineMemes(isSilent) {
+      const provider = document.getElementById('selOnlineMemeSource')?.value || 'auto';
+      const query = document.getElementById('inpOnlineMemeQuery')?.value.trim() || 'reaction';
+      const rawExtra = document.getElementById('inpOnlineMemeKey')?.value.trim() || '';
+      const st = document.getElementById('onlineMemeStatus');
+      const box = document.getElementById('onlineMemeResultsList');
+      if (st && !isSilent) st.innerText = '🌐 ऑनलाइन ट्रेंडिंग मीम्स खोजे जा रहे हैं...';
+      try {
+        const payload = {
+          provider,
+          query,
+          apiKey: provider === 'custom' ? '' : rawExtra,
+          feedUrl: provider === 'custom' ? rawExtra : ''
+        };
+        const r = await fetch('/api/memes/fetch-online', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (!data || !data.ok) {
+          if (st) st.innerText = '⚠️ ' + (data && data.error ? data.error : 'ऑनलाइन डेटा नहीं मिला');
+          return;
+        }
+        app.onlineMemeResults = data.results || [];
+        if (st) st.innerText = `✅ ${app.onlineMemeResults.length} ऑनलाइन आइटम मिले (${provider})`;
+        if (box) {
+          box.innerHTML = app.onlineMemeResults.length
+            ? app.onlineMemeResults.map((item, idx) => `
+              <div class="flex items-center justify-between gap-1 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[8.5px]">
+                <span class="flex-1 min-w-0 truncate font-semibold" title="${escHtmlAttr(item.title)}">${item.kind === 'audio' ? '🔊' : (item.kind === 'video' ? '🎬' : '🖼️')} ${escHtmlAttr(item.title)}</span>
+                <button onclick="previewOnlineMemeIdx(${idx})" class="px-1.5 py-0.5 rounded bg-blue-700 hover:bg-blue-600 text-white font-bold shrink-0">▶</button>
+                <button onclick="saveOnlineMemeIdx(${idx})" class="px-1.5 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold shrink-0">Save</button>
+              </div>
+            `).join('')
+            : '<div class="text-[8.5px] text-zinc-500">कोई नतीजा नहीं मिला</div>';
+        }
+      } catch (e) {
+        if (st && !isSilent) st.innerText = '⚠️ इंटरनेट या सोर्स उपलब्ध नहीं है (ऑफ़लाइन लाइब्रेरी उपलब्ध है)';
+      }
+    }
+
+    function previewOnlineMemeIdx(idx) {
+      const item = app.onlineMemeResults[idx];
+      if (item) triggerMemeItem({ name: 'online_' + idx, title: item.title, kind: item.kind, url: item.mediaUrl, isExternal: true });
+    }
+
+    function saveOnlineMemeIdx(idx) {
+      const item = app.onlineMemeResults[idx];
+      if (item) importMemeUrl(item.mediaUrl, item.title);
+    }
+
+    function triggerVaultMeme(encodedName) {
+      const name = decodeURIComponent(encodedName);
+      const item = app.memesVault.find(m => m.name === name);
+      if (item) triggerMemeItem(item);
+    }
+
+    function triggerMemeItem(item) {
+      if (!item || !item.url) return;
+      ensureAudioMixer();
+      if (item.kind === 'audio') {
+        let aud = document.getElementById('hostMemeAudioEl');
+        if (!aud) {
+          aud = document.createElement('audio');
+          aud.id = 'hostMemeAudioEl';
+          aud.className = 'hidden';
+          document.body.appendChild(aud);
+        }
+        aud.src = item.url;
+        if (!item.isExternal && typeof connectMediaElementToMixer === 'function') {
+          connectMediaElementToMixer(aud, 'memeAudio');
+        }
+        aud.currentTime = 0;
+        aud.volume = 0.9;
+        aud.play().catch(() => {});
+        return;
+      }
+
+      stopStageMemeOverlay();
+      const box = document.getElementById('stageMemeOverlay');
+      if (!box) return;
+      box.classList.remove('hidden');
+
+      if (item.kind === 'video') {
+        box.innerHTML = `
+          <div class="relative">
+            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[9px] font-bold">✕</button>
+            <video id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" autoplay playsinline></video>
+            <div class="px-2 py-0.5 text-[8.5px] font-bold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
+          </div>
+        `;
+        const vid = document.getElementById('stageMemeMediaEl');
+        if (vid) {
+          if (!item.isExternal && typeof connectMediaElementToMixer === 'function') {
+            connectMediaElementToMixer(vid, 'memeVideo');
+          }
+          vid.onended = () => stopStageMemeOverlay();
+          app.activeStageMeme = { ...item, mediaEl: vid };
+        }
+      } else {
+        box.innerHTML = `
+          <div class="relative">
+            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[9px] font-bold">✕</button>
+            <img id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" alt="${escHtmlAttr(item.title)}" />
+            <div class="px-2 py-0.5 text-[8.5px] font-bold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
+          </div>
+        `;
+        const img = document.getElementById('stageMemeMediaEl');
+        app.activeStageMeme = { ...item, mediaEl: img };
+        app.memeAutoTimer = setTimeout(() => stopStageMemeOverlay(), 12000);
+      }
+      drawProgramCanvasFrame();
+    }
+
+    function stopStageMemeOverlay() {
+      if (app.memeAutoTimer) { clearTimeout(app.memeAutoTimer); app.memeAutoTimer = null; }
+      const box = document.getElementById('stageMemeOverlay');
+      if (box) {
+        const vid = box.querySelector('video');
+        if (vid) { try { vid.pause(); vid.src = ''; } catch (e) {} }
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
+      app.activeStageMeme = null;
+      drawProgramCanvasFrame();
+    }
+
+    // ==================== LIVE DEBATE POLL WIDGET & CANVAS ====================
+    function updatePollFields() {
+      app.livePoll.question = document.getElementById('inpPollQuestion')?.value || 'Live Poll';
+      app.livePoll.optA = document.getElementById('inpPollOptA')?.value || 'Option A';
+      app.livePoll.optB = document.getElementById('inpPollOptB')?.value || 'Option B';
+      renderStagePoll();
+      drawProgramCanvasFrame();
+    }
+
+    function voteLivePoll(side) {
+      if (side === 'A') app.livePoll.votesA++;
+      else app.livePoll.votesB++;
+      renderStagePoll();
+      drawProgramCanvasFrame();
+    }
+
+    function resetLivePoll() {
+      app.livePoll.votesA = 0;
+      app.livePoll.votesB = 0;
+      renderStagePoll();
+      drawProgramCanvasFrame();
+    }
+
+    function toggleStagePoll() {
+      app.livePoll.visible = !app.livePoll.visible;
+      renderStagePoll();
+      drawProgramCanvasFrame();
+    }
+
+    function renderStagePoll() {
+      const ca = document.getElementById('pollCntA');
+      const cb = document.getElementById('pollCntB');
+      if (ca) ca.innerText = String(app.livePoll.votesA);
+      if (cb) cb.innerText = String(app.livePoll.votesB);
+      const btn = document.getElementById('btnTogglePollStage');
+      if (btn) {
+        btn.innerText = app.livePoll.visible ? '🙈 Stage से Poll हटाएँ' : '📊 Stage पर Poll दिखाएँ';
+        btn.className = app.livePoll.visible
+          ? 'w-full py-1.5 rounded bg-sky-600 text-white text-[9.5px] font-extrabold'
+          : 'w-full py-1.5 rounded bg-[var(--bg-base)] border border-sky-500/50 text-sky-300 text-[9.5px] font-extrabold hover:bg-sky-600 hover:text-white transition';
+      }
+      const overlay = document.getElementById('stagePollOverlay');
+      if (!overlay) return;
+      if (!app.livePoll.visible) {
+        overlay.classList.add('hidden');
+        return;
+      }
+      const tot = Math.max(1, app.livePoll.votesA + app.livePoll.votesB);
+      const pctA = Math.round((app.livePoll.votesA / tot) * 100);
+      const pctB = 100 - pctA;
+      overlay.classList.remove('hidden');
+      overlay.innerHTML = `
+        <div class="text-[8px] font-extrabold text-sky-400 uppercase tracking-wider mb-0.5">LIVE DEBATE POLL • ${app.livePoll.votesA + app.livePoll.votesB} Votes</div>
+        <div class="text-[9.5px] font-extrabold leading-snug mb-1.5">${escHtmlAttr(app.livePoll.question)}</div>
+        <div class="space-y-1">
+          <div>
+            <div class="flex justify-between text-[8px] font-bold"><span>${escHtmlAttr(app.livePoll.optA)}</span><span>${pctA}%</span></div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-sky-500" style="width:${pctA}%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[8px] font-bold"><span>${escHtmlAttr(app.livePoll.optB)}</span><span>${pctB}%</span></div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500" style="width:${pctB}%"></div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawStageMemeAndPollOnCanvas(ctx, W, H, topY, dockBottomY) {
+      if (app.livePoll && app.livePoll.visible) {
+        const px = 18;
+        const py = 46;
+        const pw = 310;
+        const ph = 112;
+        ctx.save();
+        drawRoundedRectPath(ctx, px, py, pw, ph, 10);
+        ctx.fillStyle = 'rgba(9, 13, 24, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px, py, 5, ph);
+
+        const total = Math.max(1, app.livePoll.votesA + app.livePoll.votesB);
+        const pctA = Math.round((app.livePoll.votesA / total) * 100);
+        const pctB = 100 - pctA;
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`LIVE POLL • ${app.livePoll.votesA + app.livePoll.votesB} VOTES`, px + 14, py + 10);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 13px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.fillText(app.livePoll.question || '', px + 14, py + 26, pw - 26);
+
+        ctx.font = '700 11px Inter, "Noto Sans Devanagari", sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(`${app.livePoll.optA} (${pctA}%)`, px + 14, py + 50, pw - 28);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 14, py + 66, pw - 28, 7);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(px + 14, py + 66, Math.round(((pw - 28) * pctA) / 100), 7);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(`${app.livePoll.optB} (${pctB}%)`, px + 14, py + 80, pw - 28);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 14, py + 96, pw - 28, 7);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(px + 14, py + 96, Math.round(((pw - 28) * pctB) / 100), 7);
+        ctx.restore();
+      }
+
+      if (app.activeStageMeme && app.activeStageMeme.mediaEl) {
+        const media = app.activeStageMeme.mediaEl;
+        const ready = media.tagName === 'VIDEO'
+          ? (media.readyState >= 2 && media.videoWidth > 0)
+          : (media.complete && media.naturalWidth > 0);
+        if (ready) {
+          const mw = 250;
+          const mh = 175;
+          const mx = W - mw - 20;
+          const my = 46;
+          ctx.save();
+          drawRoundedRectPath(ctx, mx, my, mw, mh, 12);
+          ctx.fillStyle = 'rgba(8, 10, 16, 0.88)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.clip();
+          drawMediaContain(ctx, media, mx + 6, my + 6, mw - 12, mh - 30);
+          ctx.fillStyle = 'rgba(0,0,0,0.82)';
+          ctx.fillRect(mx, my + mh - 24, mw, 24);
+          ctx.fillStyle = '#fcd34d';
+          ctx.font = '700 11px Inter, "Noto Sans Devanagari", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(app.activeStageMeme.title || 'MEME', mx + mw / 2, my + mh - 12, mw - 16);
+          ctx.restore();
+        }
+      }
+    }
+
     function saveStudioPrefs() {
       try {
         const prefs = {
@@ -3858,7 +4985,15 @@
           hlTheme: app.hlTheme,
           hlDensity: app.hlDensity,
           smartPushUp: app.smartPushUp,
-          isLightTheme: document.documentElement.classList.contains('theme-light')
+          isLightTheme: document.documentElement.classList.contains('theme-light'),
+          bgmVolume: app.bgmVolume,
+          bgmTrack: app.bgmTrack,
+          autoDuckEnabled: app.autoDuckEnabled,
+          duckRatio: app.duckRatio,
+          hostCamMirror: app.hostCamMirror,
+          hostCamFilter: app.hostCamFilter,
+          selectedBgId: app.selectedBgId,
+          activePresetId: app.activePresetId
         };
         localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
       } catch (e) {}
@@ -3895,6 +5030,36 @@
         }
         if (p.isLightTheme && !document.documentElement.classList.contains('theme-light')) {
           toggleTheme();
+        }
+        if (typeof p.bgmVolume === 'number') {
+          app.bgmVolume = p.bgmVolume;
+          const r = document.getElementById('rngBgmVol');
+          if (r) r.value = String(p.bgmVolume);
+        }
+        if (p.bgmTrack) {
+          app.bgmTrack = p.bgmTrack;
+          const st = document.getElementById('selBgmTrack');
+          if (st) st.value = p.bgmTrack;
+        }
+        if (typeof p.autoDuckEnabled === 'boolean') {
+          app.autoDuckEnabled = p.autoDuckEnabled;
+          const ad = document.getElementById('chkAutoDuck');
+          if (ad) ad.checked = p.autoDuckEnabled;
+        }
+        if (typeof p.duckRatio === 'number') {
+          app.duckRatio = p.duckRatio;
+          const dr = document.getElementById('selDuckRatio');
+          if (dr) dr.value = String(p.duckRatio);
+        }
+        if (typeof p.hostCamMirror === 'boolean') app.hostCamMirror = p.hostCamMirror;
+        if (p.hostCamFilter) app.hostCamFilter = p.hostCamFilter;
+        syncHostVideoAppearance();
+        if (p.selectedBgId) selectStudioBg(p.selectedBgId, true);
+        if (p.activePresetId) {
+          app.activePresetId = p.activePresetId;
+          const badge = document.getElementById('txtActivePresetBadge');
+          const found = BUILT_IN_PRESETS.find(x => x.id === p.activePresetId);
+          if (badge && found) badge.innerText = found.name.slice(0, 18);
         }
         updateHostBranding(true);
       } catch (e) {}
@@ -3938,7 +5103,7 @@
       if (!box) return;
       const list = getSavedShowPresets();
       if (!list.length) {
-        box.innerHTML = '<div class="text-[9.5px] text-zinc-500">कोई सेव किया हुआ शो प्रीसेट नहीं है</div>';
+        box.innerHTML = '<div class="text-[9.5px] text-zinc-500">कोई सेव किया हुआ कस्टम प्रीसेट नहीं है</div>';
         return;
       }
       box.innerHTML = list.map(p => `
@@ -4009,6 +5174,10 @@
     function uploadStageBg(ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
+      app.selectedBgId = '';
+      renderBgPresetsGrid();
+      const lbl = document.getElementById('txtActiveBgName');
+      if (lbl) lbl.innerText = f.name.slice(0, 18);
       const objUrl = URL.createObjectURL(f);
       const el = document.getElementById('stageCustomBg');
       el.style.backgroundImage = `url('${objUrl}')`;
@@ -4556,7 +5725,12 @@
       renderBanners();
       renderSlidesList();
       renderGuestsInspector();
+      renderBgPresetsGrid();
+      renderBuiltinPresetsUi();
       renderShowPresets();
+      renderStagePoll();
+      loadMemesVault();
+      loadOnlineMemeSettings();
       renderRecordingsList();
       loadDiskRecordings();
       setupKeyboardShortcuts();
