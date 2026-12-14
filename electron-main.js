@@ -49,7 +49,7 @@ function createStudioWindow() {
     height: 840,
     minWidth: 960,
     minHeight: 620,
-    title: 'TheHistoFy Studio Pro',
+    title: 'SSIRO Studio',
     backgroundColor: '#090b11',
     autoHideMenuBar: true,
     webPreferences: {
@@ -71,7 +71,7 @@ function createLicensePromptWindow() {
     width: 480,
     height: 360,
     resizable: false,
-    title: 'TheHistoFy Studio Pro — License Activation',
+    title: 'SSIRO Studio — License Activation',
     backgroundColor: '#090b11',
     autoHideMenuBar: true,
     webPreferences: {
@@ -89,7 +89,7 @@ function createLicensePromptWindow() {
     button{width:100%;padding:10px;border-radius:8px;border:0;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}
     .err{color:#f87171;font-size:12px;margin-top:8px;min-height:16px}
   </style></head><body><div class="card">
-    <h2>TheHistoFy Studio Pro — Activate License</h2>
+    <h2>SSIRO Studio — Activate License</h2>
     <p>Enter your studio license key:</p>
     <input id="k" placeholder="HISTOFY-XXXX-XXXX-XXXX" />
     <button onclick="activate()">Activate</button>

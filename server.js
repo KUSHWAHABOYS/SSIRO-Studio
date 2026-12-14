@@ -108,13 +108,13 @@ const activeFfmpegProcesses = new Map();
 const activeYoutubeChatPollers = new Map();
 const activeRecordingStreams = new Map();
 
-// Recordings go to a folder YOU choose (default: D:\TheHistoFy-Studio\Recordings if a D: drive exists,
-// else Videos\TheHistoFy-Studio) so the C: drive never fills up. Nothing else big is stored.
+// Recordings go to a folder YOU choose (default: D:\SSIRO-Studio\Recordings if a D: drive exists,
+// else Videos\SSIRO-Studio) so the C: drive never fills up. Nothing else big is stored.
 const STORAGE_CFG = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'assets', 'storage.json');
 function defaultRecordingsDir() {
   if (process.env.HISTOFY_RECORDINGS_DIR) return process.env.HISTOFY_RECORDINGS_DIR;
-  if (process.platform === 'win32' && fs.existsSync('D:\\')) return 'D:\\TheHistoFy-Studio\\Recordings';
-  return path.join(os.homedir(), 'Videos', 'TheHistoFy-Studio');
+  if (process.platform === 'win32' && fs.existsSync('D:\\')) return 'D:\\SSIRO-Studio\\Recordings';
+  return path.join(os.homedir(), 'Videos', 'SSIRO-Studio');
 }
 function loadRecordingsDir() {
   try {
@@ -734,7 +734,7 @@ app.get('/api/storage', requireHostAuth, (req, res) => {
 });
 app.post('/api/storage', requireHostAuth, (req, res) => {
   const dir = String((req.body && req.body.recordingsDir) || '').trim();
-  if (!dir || dir.length > 300 || !path.isAbsolute(dir)) return res.status(400).json({ ok: false, error: 'Enter a full folder path, e.g. D:\\TheHistoFy-Studio\\Recordings' });
+  if (!dir || dir.length > 300 || !path.isAbsolute(dir)) return res.status(400).json({ ok: false, error: 'Enter a full folder path, e.g. D:\\SSIRO-Studio\\Recordings' });
   try {
     fs.mkdirSync(dir, { recursive: true });
     const probe = path.join(dir, '.write_test');
@@ -900,7 +900,7 @@ app.post('/api/memes/import-url', requireHostAuth, async (req, res) => {
     const timer = setTimeout(() => controller.abort(), 12000);
     const resp = await fetchFn(parsed.toString(), {
       signal: controller.signal,
-      headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' }
+      headers: { 'User-Agent': 'SSIRO-Studio/1.0' }
     });
     clearTimeout(timer);
     if (!resp.ok) return res.status(resp.status).json({ ok: false, error: `Remote server returned HTTP ${resp.status}` });
@@ -968,7 +968,7 @@ app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
     if (provider === 'custom' && feedUrl) {
       const chk = isBlockedRemoteUrl(feedUrl);
       if (chk.blocked) return res.status(400).json({ ok: false, error: chk.reason });
-      const r = await fetchFn(chk.parsed.toString(), { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+      const r = await fetchFn(chk.parsed.toString(), { headers: { 'User-Agent': 'SSIRO-Studio/1.0' } });
       if (!r.ok) return res.status(r.status).json({ ok: false, error: `Feed HTTP ${r.status}` });
       const data = await r.json();
       const arr = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
@@ -1040,7 +1040,7 @@ app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
         try {
           const searchTerm = (q && q !== 'reaction' ? q : 'applause bell horn laugh') + ' filetype:audio';
           const wUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(searchTerm)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime&format=json`;
-          const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+          const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'SSIRO-Studio/1.0' } });
           if (wr.ok) {
             const wd = await wr.json();
             const pages = (wd.query && wd.query.pages) ? Object.values(wd.query.pages) : [];
@@ -1061,7 +1061,7 @@ app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
       }
       if (wantImgflip) {
         try {
-          const ir = await fetchFn('https://api.imgflip.com/get_memes', { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+          const ir = await fetchFn('https://api.imgflip.com/get_memes', { headers: { 'User-Agent': 'SSIRO-Studio/1.0' } });
           if (ir.ok) {
             const id = await ir.json();
             const memes = (id.data && id.data.memes) || [];
@@ -1087,7 +1087,7 @@ app.post('/api/memes/fetch-online', requireHostAuth, async (req, res) => {
     if (provider === 'wikimedia-audio') {
       const searchTerm = (q || 'applause bell horn laugh') + ' filetype:audio';
       const wUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(searchTerm)}&gsrlimit=12&prop=imageinfo&iiprop=url|mime&format=json`;
-      const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'TheHistoFy-Studio-Pro/1.0' } });
+      const wr = await fetchFn(wUrl, { headers: { 'User-Agent': 'SSIRO-Studio/1.0' } });
       if (!wr.ok) return res.status(wr.status).json({ ok: false, error: `Wikimedia HTTP ${wr.status}` });
       const wd = await wr.json();
       const pages = (wd.query && wd.query.pages) ? Object.values(wd.query.pages) : [];
@@ -1167,7 +1167,7 @@ app.get('/api/telemetry/reverse-geo', async (req, res) => {
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`,
       {
         signal: controller.signal,
-        headers: { 'User-Agent': 'TheHistoFyStudioPro/1.0' }
+        headers: { 'User-Agent': 'SSIRO-Studio/1.0' }
       }
     );
     clearTimeout(timer);
@@ -1574,7 +1574,7 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
           headers: authHeaders,
           body: JSON.stringify({
             snippet: {
-              title: String(title || 'TheHistoFy Studio Pro Live').slice(0, 100),
+              title: String(title || 'SSIRO Studio Live').slice(0, 100),
               scheduledStartTime: startTime
             },
             status: {
@@ -1610,7 +1610,7 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
           method: 'POST',
           headers: authHeaders,
           body: JSON.stringify({
-            snippet: { title: `TheHistoFy Stream (${ch.title})` },
+            snippet: { title: `SSIRO Stream (${ch.title})` },
             cdn: { frameRate: '30fps', ingestionType: 'rtmp', resolution: '1080p' }
           })
         });
@@ -1811,7 +1811,7 @@ function findCloudflared() {
 }
 function downloadFile(url, dest, redirects = 6) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'TheHistoFy-Studio' } }, res => {
+    const req = https.get(url, { headers: { 'User-Agent': 'SSIRO-Studio' } }, res => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
         res.resume();
         return resolve(downloadFile(new URL(res.headers.location, url).toString(), dest, redirects - 1));
@@ -1919,7 +1919,7 @@ app.get('/vote/:roomId', (req, res) => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TheHistoFy Live Audience Poll</title>
+  <title>SSIRO Live Audience Poll</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/socket.io/socket.io.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -2639,7 +2639,7 @@ io.on('connection', socket => {
 function startServer(port = PORT) {
   return new Promise(resolve => {
     server.listen(port, () => {
-      console.log(`\n🚀 TheHistoFy Studio Pro Signaling & Multi-RTMP Engine running at http://localhost:${port}`);
+      console.log(`\n🚀 SSIRO Studio Signaling & Multi-RTMP Engine running at http://localhost:${port}`);
       console.log(`   Host Cockpit : http://localhost:${port}/host`);
       console.log(`   Guest Link   : http://localhost:${port}/join/room-histofy-01\n`);
       startTunnel(port);

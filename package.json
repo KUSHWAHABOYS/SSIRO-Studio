@@ -1,7 +1,7 @@
 {
-  "name": "thehistofy-studio-pro",
+  "name": "ssiro-studio",
   "version": "1.1.0",
-  "description": "TheHistoFy Studio Pro — Local-First Broadcast Studio & Multi-RTMP Engine",
+  "description": "SSIRO Studio — free local-first live streaming studio with multi-RTMP engine (by Sanatan Samiksha Indology Research Organization)",
   "main": "electron-main.js",
   "scripts": {
     "start": "node server.js",
@@ -21,8 +21,8 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.thehistofy.studiopro",
-    "productName": "TheHistoFy Studio Pro",
+    "appId": "com.ssiro.studio",
+    "productName": "SSIRO Studio",
     "directories": {
       "output": "dist"
     },
@@ -41,12 +41,12 @@
         "nsis",
         "portable"
       ],
-      "artifactName": "TheHistoFy-Studio-Pro-${version}.${ext}"
+      "artifactName": "SSIRO-Studio-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "TheHistoFy-Studio-Pro-Setup-${version}.${ext}"
+      "artifactName": "SSIRO-Studio-Setup-${version}.${ext}"
     },
     "publish": [
       {

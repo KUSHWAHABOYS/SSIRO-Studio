@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title TheHistoFy Studio Pro - Launcher
+title SSIRO Studio - Launcher
 cd /d "%~dp0"
 
 echo ============================================================
-echo   TheHistoFy Studio Pro - 1-Click Local Broadcast Studio
+echo   SSIRO Studio - 1-Click Local Broadcast Studio
 echo ============================================================
 echo.
 
@@ -35,7 +35,7 @@ if errorlevel 1 (
 )
 if exist "cloudflared.exe" (echo [2/3] Cloudflare tunnel ready - link will appear in the Invite box automatically.) else (echo [2/3] No tunnel: only same Wi-Fi guests can join.)
 
-echo [3/3] Starting TheHistoFy Studio Server on http://localhost:3000 ...
+echo [3/3] Starting SSIRO Studio Server on http://localhost:3000 ...
 start "" cmd /c "timeout /t 3 /nobreak >nul & start http://localhost:3000/host"
 node server.js
 pause

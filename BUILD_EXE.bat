@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title TheHistoFy Studio Pro - Build Installer
+title SSIRO Studio - Build Installer
 cd /d "%~dp0"
 where node >nul 2>&1
 if errorlevel 1 (

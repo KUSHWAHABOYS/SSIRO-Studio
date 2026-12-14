@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TheHistoFy Studio Pro — Master Broadcast Cockpit</title>
+  <title>SSIRO Studio — Master Broadcast Cockpit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -720,7 +720,7 @@
 
             <!-- Bottom UPI / Branding Bar -->
             <div id="stageBottomStrip" class="flex-shrink-0 bg-black/95 border-t border-white/10 px-3 py-0.5 text-[8.5px] font-bold text-zinc-300 flex items-center justify-between z-20">
-              <span id="txtBrandLeft"><i class="fa-brands fa-youtube text-red-500 mr-1"></i>TheHistoFy</span>
+              <span id="txtBrandLeft"><i class="fa-brands fa-youtube text-red-500 mr-1"></i>SSIRO</span>
               <span id="txtBrandCenter" class="text-sky-400">www.thehistofy.com</span>
               <span id="txtBrandRight" class="text-amber-300">Support: histofy@upi</span>
             </div>
@@ -907,7 +907,7 @@
               <div id="bannersListContainer" class="space-y-1 max-h-28 overflow-y-auto"></div>
               <div class="pt-1 border-t border-[var(--border-subtle)]">
                 <label class="text-[9px] text-zinc-400 block mb-0.5">Ticker Text</label>
-                <input id="tickerTextInp" type="text" oninput="updateTickerText(this.value)" value="TheHistoFy Studio Pro Live • Send your questions in Live Chat" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+                <input id="tickerTextInp" type="text" oninput="updateTickerText(this.value)" value="SSIRO Studio Live • Send your questions in Live Chat" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               </div>
             </div>
 
@@ -1242,7 +1242,7 @@
               </div>
               <input id="inpStageLogoTxt" type="text" value="THEHISTOFY LIVE" oninput="updateHostBranding()" placeholder="Top-Left Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               <div class="grid grid-cols-3 gap-1">
-                <input id="inpBrandLeft" type="text" value="TheHistoFy" oninput="updateHostBranding()" placeholder="Left" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandLeft" type="text" value="SSIRO" oninput="updateHostBranding()" placeholder="Left" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
                 <input id="inpBrandCenter" type="text" value="www.thehistofy.com" oninput="updateHostBranding()" placeholder="Website" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
                 <input id="inpBrandRight" type="text" value="Support: histofy@upi" oninput="updateHostBranding()" placeholder="Support" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
               </div>
@@ -1470,7 +1470,7 @@
           <div class="text-[10px] text-zinc-500">No YouTube channels connected yet. Click "+ Connect Channel" to link 1, 2, or 3+ channels.</div>
         </div>
         <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
-          <input id="inpYtLiveTitle" type="text" value="TheHistoFy Studio Pro Live" placeholder="Stream Title" class="col-span-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px] outline-none" />
+          <input id="inpYtLiveTitle" type="text" value="SSIRO Studio Live" placeholder="Stream Title" class="col-span-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10.5px] outline-none" />
           <select id="selYtPrivacy" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[10px] outline-none">
             <option value="unlisted">Unlisted</option>
             <option value="public">Public</option>
@@ -1681,7 +1681,7 @@
         </div>
         <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
           <label class="text-[10px] font-bold text-sky-300 block">Recordings folder (keeps C: drive free)</label>
-          <input id="inpRecDir" type="text" placeholder="D:\\TheHistoFy-Studio\\Recordings" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
+          <input id="inpRecDir" type="text" placeholder="D:\\SSIRO-Studio\\Recordings" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
           <div class="flex items-center gap-2 flex-wrap">
             <button onclick="saveRecordingsDir()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">Save</button>
             <button onclick="openRecordingsDir()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">Open folder</button>
@@ -2459,7 +2459,7 @@
             <p class="text-[10.5px] sm:text-xs text-emerald-400 mt-1 font-medium">${s.sub || (s.points ? s.points.join(' • ') : '')}</p>
           </div>
           <div class="flex items-center justify-between text-[8.5px] text-zinc-400">
-            <span>TheHistoFy Presentation Deck</span>
+            <span>SSIRO Presentation Deck</span>
             <span>${app.slideIdx + 1} / ${app.slides.length}</span>
           </div>
         </div>
@@ -4260,7 +4260,7 @@
     }
 
     function applyScene(s) {
-      if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE Stream Starting Soon • TheHistoFy Studio' }; renderHighlightDock(); }
+      if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE Stream Starting Soon • SSIRO Studio' }; renderHighlightDock(); }
       else if (s === 'debate') { clearOverlay(); setLayout('vs'); }
       else if (s === 'deck') { clearOverlay(); setLayout('ppt'); }
       else if (s === 'panel') { clearOverlay(); setLayout('grid'); }
@@ -5002,7 +5002,7 @@
 
         ctx.fillStyle = '#94a3b8';
         ctx.font = getCanvasFontStr('--stage-font', 500, 13);
-        ctx.fillText('TheHistoFy Presentation Deck', fx + 28, fy + fh - 32);
+        ctx.fillText('SSIRO Presentation Deck', fx + 28, fy + fh - 32);
         ctx.textAlign = 'right';
         ctx.fillText(`${app.slideIdx + 1} / ${app.slides.length}`, fx + fw - 28, fy + fh - 32);
       }
@@ -5506,7 +5506,7 @@
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#e4e4e7';
         ctx.textAlign = 'left';
-        ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'TheHistoFy', 18, stripY + bottomBrandH / 2);
+        ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'SSIRO', 18, stripY + bottomBrandH / 2);
         ctx.fillStyle = '#38bdf8';
         ctx.textAlign = 'center';
         ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thehistofy.com', W / 2, stripY + bottomBrandH / 2);
@@ -5521,7 +5521,7 @@
         ctx.fillStyle = '#b91c1c';
         ctx.fillRect(0, tkY, W, tickerH);
 
-        const rawTicker = document.getElementById('tickerTextInp')?.value || 'TheHistoFy Studio Pro';
+        const rawTicker = document.getElementById('tickerTextInp')?.value || 'SSIRO Studio';
         ctx.font = getCanvasFontStr('--ticker-font', 600, 16);
         const loopChunk = rawTicker + '   •   ';
         const chunkW = Math.max(200, ctx.measureText(loopChunk).width);
@@ -5920,7 +5920,7 @@
         if (oauthChannels.length) {
           if (healthEl) healthEl.innerText = 'Preparing YouTube 1-Click Broadcasts...';
           try {
-            const title = document.getElementById('inpYtLiveTitle')?.value.trim() || 'TheHistoFy Studio Pro Live';
+            const title = document.getElementById('inpYtLiveTitle')?.value.trim() || 'SSIRO Studio Live';
             const privacyStatus = document.getElementById('selYtPrivacy')?.value || 'unlisted';
             const pr = await fetch('/api/oauth/youtube/prepare-live', {
               method: 'POST',
@@ -6364,7 +6364,7 @@
       const name = document.getElementById('inpHostName')?.value.trim() || 'Rajesh Kushwaha';
       const role = document.getElementById('inpHostRole')?.value.trim() || 'Host & Founder';
       const logo = document.getElementById('inpStageLogoTxt')?.value.trim() || 'THEHISTOFY LIVE';
-      const bLeft = document.getElementById('inpBrandLeft')?.value.trim() || 'TheHistoFy';
+      const bLeft = document.getElementById('inpBrandLeft')?.value.trim() || 'SSIRO';
       const bCenter = document.getElementById('inpBrandCenter')?.value.trim() || 'www.thehistofy.com';
       const bRight = document.getElementById('inpBrandRight')?.value.trim() || 'Support: histofy@upi';
 

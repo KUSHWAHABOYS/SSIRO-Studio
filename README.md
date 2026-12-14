@@ -1,4 +1,6 @@
-# TheHistoFy Studio Pro
+# SSIRO Studio
+
+*Sanatan Samiksha Indology Research Organization (SSIRO) का मुफ़्त, लोकल-फ़र्स्ट लाइव स्टूडियो।*
 
 **₹0/महीना • 100% लोकल-फर्स्ट लाइव ब्रॉडकास्टिंग स्टूडियो (StreamYard का लोकल विकल्प)**
 
@@ -70,21 +72,11 @@ cloudflared tunnel --url http://localhost:3000
 
 ---
 
-## GitHub पर प्रोजेक्ट अपलोड (Push) कैसे करें?
-
-यह प्रोजेक्ट पहले से Git वर्ज़न कंट्रोल में सुरक्षित है। अपने GitHub अकाउंट पर नई खाली रिपॉज़िटरी बनाने के बाद टर्मिनल में ये कमांड चलाएँ:
-
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/TheHistoFy-Studio-Pro.git
-git branch -M main
-git push -u origin main
-```
-
 ---
 
 ## दूसरों के लिए: EXE डाउनलोड कैसे करें (Co-host / दोस्त)
 
-1. इस पेज पर दाईं तरफ़ **Releases** पर क्लिक करें → सबसे ऊपर वाले वर्ज़न में **`TheHistoFy-Studio-Pro-Setup-x.x.x.exe`** डाउनलोड करें।
+1. इस पेज पर दाईं तरफ़ **Releases** पर क्लिक करें → सबसे ऊपर वाले वर्ज़न में **`SSIRO-Studio-Setup-x.x.x.exe`** डाउनलोड करें।
 2. उसे चलाकर इंस्टॉल करें। पहली बार खुलने पर यह अपने-आप मुफ़्त tunnel डाउनलोड करता है और आपके PC के हिसाब से वीडियो क्वालिटी चुनता है।
 3. **हर इंसान का डेटा सिर्फ़ उसके अपने PC पर रहता है** (Stream Key, YouTube कनेक्शन, रिकॉर्डिंग, PIN)। यह कोड में या GitHub पर नहीं जाता, और किसी दूसरे के साथ साझा नहीं होता।
 4. इंस्टॉल के बाद नए वर्ज़न आने पर ऐप अपने-आप अपडेट हो जाता है।
