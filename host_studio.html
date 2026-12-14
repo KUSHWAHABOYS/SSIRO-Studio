@@ -646,9 +646,35 @@
     .rail-btn:has(> .lbl) > i { font-size: 16px; }
 
     .sy-brand-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-    @media (min-width: 901px) { .sy-header { height: 66px; } .sy-brand-logo { width: 60px; height: 60px; border-radius: 12px; } }
+    @media (min-width: 901px) { .sy-header { height: 50px; } .sy-brand-logo { width: 42px; height: 42px; border-radius: 10px; } }
     #logoPreview { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.78); backdrop-filter: blur(6px); }
     #logoPreview img { width: min(78vmin, 520px); height: min(78vmin, 520px); border-radius: 28px; object-fit: cover; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+
+    /* ===== Media tab: premium cards ===== */
+    .pm-card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .pm-head { display: flex; align-items: center; gap: 8px; }
+    .pm-chip { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+    .pm-title { font-size: 12.5px; font-weight: 600; color: var(--text-main); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pm-badge { font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--bg-base); color: #a1a1aa; border: 1px solid var(--border-subtle); }
+    .pm-act { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; flex-shrink: 0; color: #e4e4e7; background: var(--bg-base); border: 1px solid var(--border-subtle); transition: all .15s; }
+    .pm-act:hover { border-color: #60a5fa; color: #fff; background: rgba(59,130,246,.18); }
+    .pm-act-ok { background: rgba(16,185,129,.2); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+    .pm-act-danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .pm-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px 7px; border-radius: 11px; background: var(--bg-base); border: 1px solid var(--border-subtle); color: #e4e4e7; font-size: 10.5px; font-weight: 500; line-height: 1; transition: all .15s; min-height: 52px; }
+    .pm-tile i { font-size: 16px; }
+    .pm-tile:hover { border-color: #60a5fa; background: rgba(59,130,246,.12); transform: translateY(-1px); }
+    .pm-tile-primary { background: linear-gradient(180deg, #2563eb, #1d4ed8); border-color: #3b82f6; color: #fff; }
+    .pm-tile-primary:hover { background: linear-gradient(180deg, #3b82f6, #2563eb); }
+    .pm-tile-danger { color: #fca5a5; }
+    .pm-tile-accent { background: rgba(168,85,247,.16); border-color: rgba(168,85,247,.45); color: #e9d5ff; }
+    .pm-status { font-size: 11px; color: #a1a1aa; }
+    .pm-input { background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 6px 9px; font-size: 11.5px; color: var(--text-main); outline: none; }
+    .pm-input:focus { border-color: #60a5fa; }
+    .pm-sub { background: rgba(0,0,0,.18); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 8px; }
+    .pm-play { padding: 6px 12px; border-radius: 9px; background: rgba(16,185,129,.18); border: 1px solid rgba(16,185,129,.5); color: #6ee7b7; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .pm-row-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+    .pm-fchip { width: 30px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: var(--bg-base); border: 1px solid var(--border-subtle); color: #a1a1aa; }
+    .pm-fchip-on { background: #2563eb; border-color: #3b82f6; color: #fff; }
   </style>
 </head>
 <body>
@@ -964,144 +990,150 @@
           </div>
 
           <!-- TAB 3: MEDIA & PRESENTATION DECK -->
-          <div id="panel_media" class="tab-panel hidden flex flex-col h-full gap-2 overflow-y-auto pr-0.5">
-            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-              <span class="text-xs font-extrabold">Presentation Slides &amp; PDF</span>
-              <label class="text-[10px] font-bold text-blue-400 cursor-pointer hover:underline">
-                + Upload Slide / PDF
-                <input type="file" accept="image/*,.pdf" multiple class="hidden" onchange="uploadDeckSlides(event)" />
-              </label>
-            </div>
-            <div id="pdfLoadStatus" class="hidden text-[10px] text-sky-400 font-semibold"></div>
-            <div id="slidesThumbList" class="space-y-1.5"></div>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="prevSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold" title="Prev" aria-label="Prev"><i class="fa-solid fa-chevron-left"></i><span class="lbl">Prev</span></button>
-              <button onclick="nextSlide()" class="flex-1 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-bold" title="Next" aria-label="Next"><span class="lbl">Next</span><i class="fa-solid fa-chevron-right"></i></button>
-            </div>
-            <button onclick="setLayout('ppt')" class="w-full py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold" title="Present on Stage (PPT)" aria-label="Present on Stage (PPT)"><i class="fa-solid fa-display"></i><span class="lbl">Present on Stage (PPT)</span></button>
+          <div id="panel_media" class="tab-panel hidden flex flex-col h-full gap-2.5 overflow-y-auto pr-0.5">
 
-            <!-- Host Video Clip & Intro Countdown Player -->
-            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5 mt-1">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-extrabold text-purple-400"><i class="fa-solid fa-film mr-1"></i>Video Clip &amp; Intro Countdown</span>
-                <label class="text-[10px] font-bold text-purple-300 cursor-pointer hover:underline">
-                  + Video (MP4)
+            <!-- SLIDES -->
+            <section class="pm-card">
+              <header class="pm-head">
+                <span class="pm-chip bg-blue-500/15 text-blue-300"><i class="fa-solid fa-display"></i></span>
+                <span class="pm-title">Slides</span>
+                <label class="pm-act" title="Upload slides or PDF"><i class="fa-solid fa-arrow-up-from-bracket"></i>
+                  <input type="file" accept="image/*,.pdf" multiple class="hidden" onchange="uploadDeckSlides(event)" />
+                </label>
+              </header>
+              <div id="pdfLoadStatus" class="hidden text-[11px] text-sky-400 font-medium"></div>
+              <div id="slidesThumbList" class="space-y-1.5"></div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="prevSlide()" class="pm-tile" title="Previous slide"><i class="fa-solid fa-chevron-left"></i><span>Prev</span></button>
+                <button onclick="setLayout('ppt')" class="pm-tile pm-tile-primary" title="Show slides on stage"><i class="fa-solid fa-tv"></i><span>Present</span></button>
+                <button onclick="nextSlide()" class="pm-tile" title="Next slide"><i class="fa-solid fa-chevron-right"></i><span>Next</span></button>
+              </div>
+            </section>
+
+            <!-- VIDEO + INTRO -->
+            <section class="pm-card">
+              <header class="pm-head">
+                <span class="pm-chip bg-purple-500/15 text-purple-300"><i class="fa-solid fa-film"></i></span>
+                <span class="pm-title">Video &amp; Intro</span>
+                <label class="pm-act" title="Choose a video file"><i class="fa-solid fa-arrow-up-from-bracket"></i>
                   <input type="file" accept="video/*" class="hidden" onchange="uploadHostMediaVideo(event)" />
                 </label>
+              </header>
+              <div id="hostMediaVidStatus" class="pm-status truncate">No video chosen</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="toggleHostMediaVideoPlay()" class="pm-tile" title="Play / pause video"><i class="fa-solid fa-play"></i><span>Play</span></button>
+                <button onclick="stopHostMediaVideo()" class="pm-tile pm-tile-danger" title="Stop video"><i class="fa-solid fa-stop"></i><span>Stop</span></button>
+                <button onclick="startIntroCountdown(30)" class="pm-tile pm-tile-accent" title="Start a 30-second countdown on stage"><i class="fa-solid fa-hourglass-start"></i><span>Intro 30s</span></button>
               </div>
-              <div id="hostMediaVidStatus" class="text-[10px] text-zinc-400 truncate">No clip loaded</div>
-              <div class="grid grid-cols-3 gap-1">
-                <button onclick="toggleHostMediaVideoPlay()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold" title="/ ⏸ Clip" aria-label="/ ⏸ Clip"><span class="emo">▶</span><span class="lbl">/ ⏸ Clip</span></button>
-                <button onclick="stopHostMediaVideo()" class="py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold text-red-400" title="Stop" aria-label="Stop"><i class="fa-solid fa-stop"></i><span class="lbl">■ Stop</span></button>
-                <button onclick="startIntroCountdown(30)" class="py-1 rounded bg-purple-600/30 border border-purple-500/40 text-purple-200 text-[10px] font-bold" title="30s Intro" aria-label="30s Intro"><span class="emo">⏳</span><span class="lbl">30s Intro</span></button>
-              </div>
-            </div>
+            </section>
 
-            <!-- Background Music (BGM) Player + Auto Audio Ducking -->
-            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-extrabold text-emerald-400"><i class="fa-solid fa-music mr-1"></i>BGM + Ducking</span>
-                <span id="bgmDuckBadge" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/40">Normal</span>
-              </div>
-              <div class="flex gap-1">
-                <select id="selBgmTrack" onchange="selectBgmTrack(this.value)" class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[10px] outline-none">
-                  <option value="custom">Custom MP3/WAV</option>
-                  <option value="lofi">Chill Lo-Fi</option>
-                  <option value="news">News Pulse</option>
-                  <option value="epic">Heritage Bed</option>
-                  <option value="calm">Calm Ambient</option>
-                </select>
-                <label class="px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold text-emerald-300 cursor-pointer hover:border-emerald-400 shrink-0 whitespace-nowrap">
-                  + MP3
+            <!-- MUSIC -->
+            <section class="pm-card">
+              <header class="pm-head">
+                <span class="pm-chip bg-emerald-500/15 text-emerald-300"><i class="fa-solid fa-music"></i></span>
+                <span class="pm-title">Music</span>
+                <span id="bgmDuckBadge" class="pm-badge">Normal</span>
+                <label class="pm-act" title="Add your own MP3 / WAV"><i class="fa-solid fa-arrow-up-from-bracket"></i>
                   <input type="file" accept="audio/*" class="hidden" onchange="uploadBgmAudio(event)" />
                 </label>
-              </div>
-              <div id="bgmFileName" class="text-[10px] text-zinc-400 truncate">Ready: Select preset or upload MP3</div>
-              <div class="flex items-center gap-1.5">
-                <button id="btnBgmPlay" onclick="toggleBgmPlayback()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold">▶ Play</button>
-                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.30" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="BGM Volume" />
-              </div>
-              <div class="pt-1 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-1">
-                <label class="flex items-center gap-1 text-[10px] font-bold cursor-pointer whitespace-nowrap">
-                  <input id="chkAutoDuck" type="checkbox" checked onchange="toggleAutoDuck(this.checked)" class="accent-emerald-500" />
-                  <span>Auto-Duck</span>
-                </label>
-                <select id="selDuckRatio" onchange="setDuckRatio(this.value)" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[10px]" title="Music attenuation on speech">
-                  <option value="0.12">Deep 12%</option>
-                  <option value="0.22" selected>Mid 22%</option>
-                  <option value="0.40">Soft 40%</option>
+              </header>
+              <div class="flex gap-1.5 items-center">
+                <button id="btnBgmPlay" onclick="toggleBgmPlayback()" class="pm-play">▶ Play</button>
+                <select id="selBgmTrack" onchange="selectBgmTrack(this.value)" class="pm-input flex-1 min-w-0">
+                  <option value="custom">My file</option>
+                  <option value="lofi">Chill Lo-Fi</option>
+                  <option value="news">News Pulse</option>
+                  <option value="epic">Heritage</option>
+                  <option value="calm">Calm</option>
                 </select>
-                <button onclick="triggerDuckTest()" class="px-1.5 py-0.5 rounded bg-amber-900/50 hover:bg-amber-800/70 text-amber-200 border border-amber-700/40 text-[10px] font-bold" title="Test 1.5s ducking"><i class="fa-solid fa-play"></i><span class="lbl">Test</span></button>
+              </div>
+              <div id="bgmFileName" class="pm-status truncate">Pick a track or add your MP3</div>
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-volume-low text-zinc-400 text-xs"></i>
+                <input id="rngBgmVol" type="range" min="0" max="1" step="0.05" value="0.30" oninput="setBgmVolume(this.value)" class="flex-1 accent-emerald-500" title="Music volume" />
+                <i class="fa-solid fa-volume-high text-zinc-400 text-xs"></i>
+              </div>
+              <div class="pm-row-split">
+                <label class="flex items-center gap-1.5 text-[11px] font-medium cursor-pointer whitespace-nowrap" title="Lower music automatically while someone speaks">
+                  <input id="chkAutoDuck" type="checkbox" checked onchange="toggleAutoDuck(this.checked)" class="accent-emerald-500" />
+                  <i class="fa-solid fa-ear-listen text-emerald-300"></i><span>Auto-lower</span>
+                </label>
+                <select id="selDuckRatio" onchange="setDuckRatio(this.value)" class="pm-input" title="How much the music is lowered">
+                  <option value="0.12">Deep</option>
+                  <option value="0.22" selected>Medium</option>
+                  <option value="0.40">Soft</option>
+                </select>
+                <button onclick="triggerDuckTest()" class="pm-act" title="Test auto-lower"><i class="fa-solid fa-play"></i></button>
               </div>
               <audio id="hostBgmAudioEl" loop class="hidden"></audio>
-            </div>
+            </section>
 
-            <!-- Viral Meme Sound, Video & GIF Library + Online Sync -->
-            <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-extrabold text-amber-400"><i class="fa-solid fa-face-laugh-squint mr-1"></i>Memes &amp; SFX Vault</span>
-                <span id="memeVaultCount" class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-zinc-400 font-bold">0</span>
-              </div>
-              <div class="grid grid-cols-3 gap-1">
-                <label class="py-1 px-1 rounded bg-blue-600/90 hover:bg-blue-500 text-white text-[10px] font-bold text-center cursor-pointer whitespace-nowrap">
-                  + Upload
+            <!-- MEMES & EFFECTS -->
+            <section class="pm-card">
+              <header class="pm-head">
+                <span class="pm-chip bg-amber-500/15 text-amber-300"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <span class="pm-title">Memes &amp; Effects</span>
+                <span id="memeVaultCount" class="pm-badge">0</span>
+              </header>
+              <div class="grid grid-cols-3 gap-1.5">
+                <label class="pm-tile cursor-pointer" title="Add a sound, video or GIF from this PC"><i class="fa-solid fa-arrow-up-from-bracket"></i><span>Upload</span>
                   <input type="file" accept="audio/*,video/*,image/gif,image/webp" class="hidden" onchange="uploadMemeFile(event)" />
                 </label>
-                <button onclick="toggleElement('memeUrlImportBox')" class="py-1 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10px] font-bold" title="URL" aria-label="URL"><i class="fa-solid fa-link"></i><span class="lbl">+ URL</span></button>
-                <button onclick="toggleElement('memeOnlinePanel')" class="py-1 px-1 rounded bg-emerald-700/80 hover:bg-emerald-600 text-white text-[10px] font-bold" title="Online" aria-label="Online"><i class="fa-solid fa-globe"></i><span class="lbl">Online</span></button>
+                <button onclick="toggleElement('memeUrlImportBox')" class="pm-tile" title="Add from a web link"><i class="fa-solid fa-link"></i><span>Link</span></button>
+                <button onclick="toggleElement('memeOnlinePanel')" class="pm-tile" title="Find free memes online"><i class="fa-solid fa-globe"></i><span>Online</span></button>
               </div>
 
               <!-- Direct URL Importer -->
-              <div id="memeUrlImportBox" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1">
-                <input id="inpMemeUrlTitle" type="text" placeholder="Title (e.g. Mind Blown)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                <div class="flex gap-1">
-                  <input id="inpMemeUrl" type="url" placeholder="https://.../meme.mp3 / .mp4 / .gif" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                  <button onclick="importMemeUrl()" class="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-bold shrink-0" title="Save" aria-label="Save"><i class="fa-solid fa-check"></i><span class="lbl">Save</span></button>
+              <div id="memeUrlImportBox" class="hidden pm-sub space-y-1.5">
+                <input id="inpMemeUrlTitle" type="text" placeholder="Name" class="pm-input w-full" />
+                <div class="flex gap-1.5">
+                  <input id="inpMemeUrl" type="url" placeholder="https://… .mp3 / .mp4 / .gif" class="pm-input flex-1 min-w-0" />
+                  <button onclick="importMemeUrl()" class="pm-act pm-act-ok" title="Save"><i class="fa-solid fa-check"></i></button>
                 </div>
               </div>
 
               <!-- Online Trending Fetch & Auto-Update -->
-              <div id="memeOnlinePanel" class="hidden p-1.5 rounded bg-[var(--bg-base)] border border-emerald-700/40 space-y-1.5">
-                <div class="flex gap-1">
-                  <select id="selOnlineMemeSource" onchange="saveOnlineMemeSettings()" class="flex-1 min-w-0 bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[10px]">
-                    <option value="auto">Auto Trending (Free)</option>
-                    <option value="imgflip">Imgflip Memes (Free)</option>
-                    <option value="wikimedia-audio">Wikimedia SFX (Free)</option>
-                    <option value="giphy">GIPHY API (Key)</option>
-                    <option value="tenor">Tenor API (Key)</option>
+              <div id="memeOnlinePanel" class="hidden pm-sub space-y-1.5">
+                <div class="flex gap-1.5">
+                  <select id="selOnlineMemeSource" onchange="saveOnlineMemeSettings()" class="pm-input flex-1 min-w-0">
+                    <option value="auto">Trending (free)</option>
+                    <option value="imgflip">Imgflip (free)</option>
+                    <option value="wikimedia-audio">Wikimedia sounds (free)</option>
+                    <option value="giphy">GIPHY (key)</option>
+                    <option value="tenor">Tenor (key)</option>
                     <option value="reddit">Reddit GIFs</option>
                     <option value="custom">Custom JSON URL</option>
                   </select>
-                  <button onclick="fetchOnlineMemes()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0" title="Fetch" aria-label="Fetch"><i class="fa-solid fa-cloud-arrow-down"></i><span class="lbl">Fetch</span></button>
+                  <button onclick="fetchOnlineMemes()" class="pm-act pm-act-ok" title="Fetch"><i class="fa-solid fa-cloud-arrow-down"></i></button>
                 </div>
-                <input id="inpOnlineMemeQuery" type="text" value="reaction" oninput="saveOnlineMemeSettings()" placeholder="Search (clap, funny, shock)" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                <input id="inpOnlineMemeKey" type="text" oninput="saveOnlineMemeSettings()" placeholder="Optional: GIPHY/Tenor API Key or JSON URL" class="w-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
-                <label class="flex items-center gap-1.5 text-[10px] text-zinc-300 cursor-pointer">
+                <input id="inpOnlineMemeQuery" type="text" value="reaction" oninput="saveOnlineMemeSettings()" placeholder="Search: clap, funny, shock" class="pm-input w-full" />
+                <input id="inpOnlineMemeKey" type="text" oninput="saveOnlineMemeSettings()" placeholder="API key or JSON link (optional)" class="pm-input w-full" />
+                <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
                   <input id="chkAutoSyncMemes" type="checkbox" onchange="saveOnlineMemeSettings()" class="accent-emerald-500" />
-                  <span>Auto-sync on startup</span>
+                  <span>Auto-update at start</span>
                 </label>
-                <div id="onlineMemeStatus" class="text-[10px] text-zinc-400">Select source &amp; click Fetch</div>
+                <div id="onlineMemeStatus" class="pm-status">Choose a source, then fetch</div>
                 <div id="onlineMemeResultsList" class="space-y-1 max-h-32 overflow-y-auto"></div>
               </div>
 
               <!-- Active Audio Meme Playback Bar -->
-              <div id="activeAudioMemeBar" class="hidden flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-amber-950/70 border border-amber-600/50 text-[10px] text-amber-200">
-                <span id="txtActiveAudioMeme" class="truncate font-semibold">Playing audio...</span>
-                <button onclick="stopAllStudioAudio()" class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold shrink-0" title="Stop" aria-label="Stop"><i class="fa-solid fa-stop"></i><span class="lbl">Stop</span></button>
+              <div id="activeAudioMemeBar" class="hidden flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-amber-950/70 border border-amber-600/50 text-[11px] text-amber-200">
+                <span id="txtActiveAudioMeme" class="truncate font-medium">Playing…</span>
+                <button onclick="stopAllStudioAudio()" class="pm-act pm-act-danger" title="Stop sound"><i class="fa-solid fa-stop"></i></button>
               </div>
 
-              <!-- Vault Filter + Saved List -->
-              <div class="flex items-center justify-between gap-1 pt-0.5">
-                <div class="flex gap-1 text-[10px] font-bold">
-                  <button onclick="setMemeFilter('all')" id="mf_all" class="px-1.5 py-0.5 rounded bg-blue-600 text-white" title="All" aria-label="All"><i class="fa-solid fa-border-all"></i><span class="lbl">All</span></button>
-                  <button onclick="setMemeFilter('audio')" id="mf_audio" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]" title="Audio" aria-label="Audio"><i class="fa-solid fa-volume-high"></i><span class="lbl">Audio</span></button>
-                  <button onclick="setMemeFilter('video')" id="mf_video" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]" title="Video" aria-label="Video"><i class="fa-solid fa-film"></i><span class="lbl">Video</span></button>
-                  <button onclick="setMemeFilter('gif')" id="mf_gif" class="px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]" title="GIF/Pic" aria-label="GIF/Pic"><i class="fa-solid fa-image"></i><span class="lbl">GIF/Pic</span></button>
+              <!-- Filter + stop + saved list -->
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex gap-1">
+                  <button onclick="setMemeFilter('all')" id="mf_all" class="pm-fchip pm-fchip-on" title="Everything"><i class="fa-solid fa-border-all"></i></button>
+                  <button onclick="setMemeFilter('audio')" id="mf_audio" class="pm-fchip" title="Sounds"><i class="fa-solid fa-volume-high"></i></button>
+                  <button onclick="setMemeFilter('video')" id="mf_video" class="pm-fchip" title="Videos"><i class="fa-solid fa-film"></i></button>
+                  <button onclick="setMemeFilter('gif')" id="mf_gif" class="pm-fchip" title="GIFs and pictures"><i class="fa-solid fa-image"></i></button>
                 </div>
-                <button onclick="stopStageMemeOverlay()" class="px-1.5 py-0.5 rounded bg-red-900/60 hover:bg-red-700 text-red-200 text-[10px] font-bold" title="Stop Meme" aria-label="Stop Meme"><span class="emo">⏹</span><span class="lbl">Stop Meme</span></button>
+                <button onclick="stopStageMemeOverlay()" class="pm-act pm-act-danger" title="Remove meme from stage"><i class="fa-solid fa-eye-slash"></i></button>
               </div>
-              <div id="memesVaultList" class="space-y-1 max-h-36 overflow-y-auto"></div>
-            </div>
+              <div id="memesVaultList" class="space-y-1 max-h-40 overflow-y-auto"></div>
+            </section>
           </div>
 
           <!-- TAB 4: STYLE, FONTS & MICRO RESIZERS -->
@@ -2217,35 +2249,47 @@
 
     /* ===== PPT PRO LAYOUT =====
        One calculation used by BOTH the on-screen stage and the canvas that is streamed.
-       - Slide keeps its real shape (16:9) and its height always equals the speaker column's height,
-         so nothing is left empty between them.
-       - 1 speaker  : tall 9:16 tile (easy to cut as a YouTube Short)
-         2 speakers : two stacked squares      3 : three stacked 6:5 tiles
-         4 : 2x2 grid   5-6 : 2x3 grid   7-8 : 2x4 grid
-       - Whole block is centred, equal margins on every side, speakers on the left or right. */
+       - The slide is the hero: it takes the full usable height (16:9 kept), speakers share a narrow column
+         whose height is exactly the slide's height - no empty gaps above/below.
+       - 1 speaker  : tall 1:2 tile (easy to cut as a YouTube Short)
+         2-6        : tiles stacked in one column (shape follows the space left)
+         7-8        : two columns
+       - Whole block is centred with small equal margins; speakers on the left or right. */
     function computePptProLayout(zw, zh, n, slideRatio, side) {
       const r = slideRatio > 0.3 ? slideRatio : 16 / 9;
       const base = Math.min(zw, zh);
-      const M = Math.round(base * 0.03);
-      const G = Math.max(6, Math.round(base * 0.022));
+      const M = Math.round(base * 0.02);
+      const G = Math.max(6, Math.round(base * 0.018));
       const availW = zw - 2 * M, availH = zh - 2 * M;
       if (n <= 0) {
-        let sw = Math.min(availW, availH * r), sh = sw / r;
+        const sw = Math.min(availW, availH * r), sh = sw / r;
         return { slide: { x: (zw - sw) / 2, y: (zh - sh) / 2, w: sw, h: sh }, tiles: [] };
       }
-      let cols = 1, ratio;
-      if (n === 1) ratio = 9 / 16;
-      else if (n === 2) ratio = 1;
-      else if (n === 3) ratio = 1.2;
-      else { cols = 2; ratio = 0.8; }
+      const cols = n >= 7 ? 2 : 1;
       const rows = Math.ceil(n / cols);
-      const k = (cols * ratio) / rows;
-      const c = (cols - 1) * G - k * (rows - 1) * G;
-      let Hs = (availW - G - c) / (r + k);
-      Hs = Math.min(Hs, availH);
+      // slide height that makes (slide + gap + column of tiles with this shape) exactly as wide as the free width
+      const solveHs = (ratio) => {
+        const k = (cols * ratio) / rows;
+        const c = (cols - 1) * G - k * (rows - 1) * G;
+        return Math.min(availH, (availW - G - c) / (r + k));
+      };
+      let Hs, tileRatio;
+      if (n === 1) {
+        tileRatio = 0.5;
+        Hs = solveHs(tileRatio);
+      } else {
+        const minR = n === 2 ? 0.55 : (n === 3 ? 0.75 : (cols === 1 ? 0.9 : 0.8));
+        const maxR = 1.8;
+        Hs = availH;
+        const tileH0 = (Hs - (rows - 1) * G) / rows;
+        const tileW0 = (availW - G - Hs * r - (cols - 1) * G) / cols;
+        tileRatio = tileW0 / tileH0;
+        if (tileRatio < minR) { tileRatio = minR; Hs = solveHs(minR); }
+        else if (tileRatio > maxR) { tileRatio = maxR; }
+      }
       const Ws = Hs * r;
       const tileH = (Hs - (rows - 1) * G) / rows;
-      const tileW = tileH * ratio;
+      const tileW = tileH * tileRatio;
       const Wc = cols * tileW + (cols - 1) * G;
       const blockW = Ws + G + Wc;
       const x0 = (zw - blockW) / 2;
@@ -6632,7 +6676,7 @@
       app.memeFilter = kind;
       ['all', 'audio', 'video', 'gif'].forEach(k => {
         const b = document.getElementById('mf_' + k);
-        if (b) b.className = k === kind ? 'px-1.5 py-0.5 rounded bg-blue-600 text-white' : 'px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]';
+        if (b) b.className = k === kind ? 'pm-fchip pm-fchip-on' : 'pm-fchip';
       });
       renderMemesVault();
     }
