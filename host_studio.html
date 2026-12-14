@@ -7882,6 +7882,24 @@
       if (typeof syncMixerGains === 'function') syncMixerGains();
     }
 
+    // Same quality for everyone on stage; off-stage guests drop to 180p to save data.
+    const lastGuestTier = new Map();
+    function pushGuestQualityTiers() {
+      try {
+        const real = app.callers.filter(c => !c.isHost && !c.isDemo);
+        const onCount = real.filter(c => c.onStage).length;
+        const stageTier = onCount <= 1 ? 'solo' : (onCount <= 3 ? 'duo' : 'grid');
+        real.forEach(c => {
+          const tier = c.onStage ? stageTier : 'standby';
+          if (lastGuestTier.get(c.id) !== tier) {
+            lastGuestTier.set(c.id, tier);
+            sendHostSignal({ type: 'host:quality', targetId: c.id, tier });
+          }
+        });
+      } catch (e) {}
+    }
+    setInterval(pushGuestQualityTiers, 2000);
+
     async function capHostSender(sender, maxBitrate, maxFramerate) {
       try {
         if (!sender) return;

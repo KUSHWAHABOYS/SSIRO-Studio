@@ -786,6 +786,8 @@
           if (vc) vc.innerText = msg.isLive ? 'LIVE' : 'STUDIO';
         }
         if (state.step === 3) renderStudioStage();
+      } else if (msg.type === 'host:quality' && msg.targetId === state.guestId) {
+        if (QUALITY_TIERS[msg.tier]) { state.qualityTier = msg.tier; capGuestSenders(); }
       } else if (msg.type === 'host:stage' && msg.targetId === state.guestId) {
         state.isOnStage = Boolean(msg.onStage);
         if (state.step === 2 && state.isOnStage) {
@@ -865,19 +867,30 @@
       }
     }
 
-    async function capSender(sender, maxBitrate, maxFramerate) {
+    // Quality tiers are chosen by the Host from the live layout, so everyone on stage gets the SAME quality.
+    // The camera is captured once at 540p; tiers only scale the sent picture down.
+    const QUALITY_TIERS = {
+      solo:    { scale: 1,   bitrate: 900000, fps: 24 },  // 1 guest on stage  -> 540p
+      duo:     { scale: 1.5, bitrate: 600000, fps: 24 },  // 2-3 on stage      -> 360p
+      grid:    { scale: 2,   bitrate: 420000, fps: 24 },  // 4+ on stage       -> 270p
+      standby: { scale: 3,   bitrate: 150000, fps: 15 }   // waiting off stage -> 180p (saves data)
+    };
+    state.qualityTier = 'duo';
+    async function capSender(sender, maxBitrate, maxFramerate, scaleDown) {
       try {
         if (!sender) return;
         const p = sender.getParameters();
         if (!p.encodings || !p.encodings.length) p.encodings = [{}];
         p.encodings[0].maxBitrate = maxBitrate;
         if (maxFramerate) p.encodings[0].maxFramerate = maxFramerate;
+        if (scaleDown) p.encodings[0].scaleResolutionDownBy = scaleDown;
+        p.degradationPreference = 'maintain-resolution'; // on weak networks drop frames, not sharpness
         await sender.setParameters(p);
       } catch (e) {}
     }
     function capGuestSenders() {
-      // Mobile-friendly: host PC receives up to 6 guests, so keep each guest light.
-      capSender(state.camSender, 600000, 24);
+      const t = QUALITY_TIERS[state.qualityTier] || QUALITY_TIERS.duo;
+      capSender(state.camSender, t.bitrate, t.fps, t.scale);
       capSender(state.audioSender, 48000);
       capSender(state.screenSender, 1200000, 15);
     }
@@ -1375,7 +1388,7 @@
         );
         const videoC = wantVideo
           ? Object.assign(
-              { facingMode: state.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } },
+              { facingMode: state.facingMode, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } },
               state.selectedCamId ? { deviceId: { exact: state.selectedCamId } } : {}
             )
           : false;
