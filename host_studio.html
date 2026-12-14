@@ -7,8 +7,9 @@
   <link rel="icon" type="image/png" href="/branding/favicon.png" />
   <link rel="apple-touch-icon" href="/branding/apple-touch-icon.png" />
   <meta name="theme-color" content="#c8102e" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/vendor/tailwind.css" />
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="/vendor/fa/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Hind:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet" />
@@ -933,6 +934,21 @@
                   <option value="10">10 Seconds</option>
                   <option value="20">20 Seconds</option>
                 </select>
+              </label>
+              <label class="flex flex-col gap-1 col-span-2">
+                <span class="text-[10px] font-semibold tracking-wide text-amber-200/80"><i class="fa-solid fa-volume-high mr-1"></i>Read aloud</span>
+                <div class="flex gap-1.5">
+                  <select id="selTtsProvider" onchange="updateTtsSettingsUi()" class="flex-1 min-w-0 bg-[#0c0f18] border border-amber-500/35 focus:border-amber-400 rounded-lg px-2 py-1 text-[11px] font-semibold text-zinc-100 outline-none cursor-pointer">
+                    <option value="off">Off</option>
+                    <option value="browser">Free voice (Hindi + English)</option>
+                    <option value="openai">AI voice: OpenAI (key)</option>
+                    <option value="elevenlabs">AI voice: ElevenLabs (key)</option>
+                  </select>
+                  <button type="button" onclick="testSuperChatVoice()" class="w-8 h-7 rounded-lg bg-white/5 hover:bg-amber-500/20 border border-white/10 text-zinc-200 text-[11px]" title="Test voice"><i class="fa-solid fa-play"></i></button>
+                </div>
+                <div id="ttsCloudKeyWrap" class="hidden">
+                  <input id="inpTtsApiKey" type="password" autocomplete="off" placeholder="API key (stays on this PC only)" oninput="app.ttsApiKey=this.value.trim(); syncQuickVoiceBtnUI(); if (app._initialized) saveStudioPrefs();" class="w-full bg-[#0c0f18] border border-amber-500/35 rounded-lg px-2 py-1 text-[11px] text-zinc-100 outline-none" />
+                </div>
               </label>
             </div>
           </div>
@@ -2074,9 +2090,6 @@
         { id: 'c_g3', name: 'Marcus Vance', role: 'Linguistics', initials: 'MV', color: 'linear-gradient(135deg,#ea580c,#c2410c)', onStage: true, isHost: false, isDemo: true, mic: false, cam: false, ip: '185.220.101.4', isp: 'Tor Exit Node / Hosting', city: 'Zurich, Switzerland', gpsGate: true, vpnFlag: true, box: { x: 52, y: 54, w: 44, h: 42, z: 2 } }
       ],
       chat: [
-        { id: 'm1', tab: 'live', author: 'Vikram Joshi', text: 'Great excavation analysis on Rakhigarhi!', isSc: false },
-        { id: 'm2', tab: 'live', author: 'Pooja Verma', text: 'Audio quality and Super Chat look crystal clear!', isSc: true, amount: '₹500' },
-        { id: 'm3', tab: 'live', author: 'Ankit Sharma', text: 'Will you show Mauryan pillar inscriptions in the next slide?', isSc: false },
         { id: 'm4', tab: 'private', author: 'Studio System', text: 'Private backstage chat between host and guests (hidden from stream).', isSc: false }
       ],
       banners: [
@@ -3561,7 +3574,6 @@
     }
 
     async function speakSuperChatMessage(c) {
-      return;
       if (!c || app.ttsProvider === 'off') return;
       const rawLine = `${c.author || ''} ${c.text || ''}`;
       const isHindi = /[\u0900-\u097F]/.test(rawLine);
@@ -3995,10 +4007,10 @@
       if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
       return new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.src = '/vendor/pdfjs/pdf.min.js';
         s.onload = () => {
           if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
             resolve(window.pdfjsLib);
           } else reject(new Error('pdfjsLib unavailable'));
         };
@@ -5703,13 +5715,26 @@
                 const buf = await e.data.arrayBuffer();
                 app.socket.emit('rec:chunk', buf);
               }
-              if (!useDiskSocket && app.recChunks.length < 300) app.recChunks.push(e.data);
+              if (!useDiskSocket) {
+                if (app.recChunks.length < 1800) app.recChunks.push(e.data);
+                else if (!app._recLimitWarned) {
+                  app._recLimitWarned = true;
+                  const h = document.getElementById('txtStreamHealth');
+                  if (h) h.innerText = '⚠ Offline recording limit reached (30 min). Reconnect the studio server for unlimited disk recording.';
+                }
+              }
             }
           };
           app.mediaRecorder.onstop = () => {
-            if (useDiskSocket && app.socket && app.socket.connected) {
-              app.socket.emit('rec:stop', { roomId: app.roomId });
-              setTimeout(loadDiskRecordings, 450);
+            app._recLimitWarned = false;
+            if (useDiskSocket) {
+              if (app.socket && app.socket.connected) {
+                app.socket.emit('rec:stop', { roomId: app.roomId });
+                setTimeout(loadDiskRecordings, 450);
+              } else {
+                const h = document.getElementById('txtStreamHealth');
+                if (h) h.innerText = '⚠ Server connection was lost - the saved recording may be cut short.';
+              }
             } else {
               const blob = new Blob(app.recChunks, { type: 'video/webm' });
               const url = URL.createObjectURL(blob);
@@ -5725,7 +5750,11 @@
           app.mediaRecorder.start(1000);
           app.isRec = true;
           btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
-        } catch (e) {}
+        } catch (e) {
+          app.isRec = false;
+          const h = document.getElementById('txtStreamHealth');
+          if (h) h.innerText = '⚠ Could not start recording: ' + (e && e.message ? e.message : 'unknown error');
+        }
       } else {
         if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop();
         app.isRec = false;
@@ -5980,6 +6009,10 @@
           return;
         }
 
+        if (!app.socket || !app.socket.connected) {
+          if (healthEl) healthEl.innerText = '⚠ Studio server not connected. Wait a moment and try Go Live again.';
+          return;
+        }
         const targets = [...manualTargets];
         if (oauthChannels.length) {
           if (healthEl) healthEl.innerText = 'Preparing YouTube 1-Click Broadcasts...';
@@ -6038,18 +6071,8 @@
 
         try {
           if (app.socket && app.socket.connected) {
-            const q = getQualitySpecs();
-            app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: q.fps, res: q.res });
-            const stream = getProgramCompositeStream(q.fps);
-            const mimeType = getSupportedWebmMimeType();
-            app.liveMediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
-            app.liveMediaRecorder.ondataavailable = async e => {
-              if (e.data && e.data.size > 0 && app.isLive && app.socket && app.socket.connected) {
-                const buf = await e.data.arrayBuffer();
-                app.socket.emit('stream:chunk', buf);
-              }
-            };
-            app.liveMediaRecorder.start(400);
+            app.liveTargets = targets;
+            startLiveEncoderPipe(false);
           } else if (healthEl) {
             healthEl.innerText = 'LIVE (Server offline — local timer only)';
           }
@@ -6072,6 +6095,48 @@
         btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
         if (healthEl) healthEl.innerText = getQualitySpecs().label;
       }
+    }
+
+    // Starts FFmpeg on the server and a fresh WebM recorder that feeds it (a new FFmpeg needs a new WebM header).
+    function startLiveEncoderPipe(forceCpu) {
+      const q = getQualitySpecs();
+      if (app.liveMediaRecorder && app.liveMediaRecorder.state !== 'inactive') {
+        try { app.liveMediaRecorder.stop(); } catch (e) {}
+      }
+      app.liveMediaRecorder = null;
+      app.socket.emit('stream:start', { roomId: app.roomId, targets: app.liveTargets || [], fps: q.fps, res: q.res, forceCpu: Boolean(forceCpu) });
+      const stream = getProgramCompositeStream(q.fps);
+      const mimeType = getSupportedWebmMimeType();
+      const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
+      rec.ondataavailable = async e => {
+        if (rec !== app.liveMediaRecorder) return;
+        if (e.data && e.data.size > 0 && app.isLive && app.socket && app.socket.connected) {
+          const buf = await e.data.arrayBuffer();
+          app.socket.emit('stream:chunk', buf);
+        }
+      };
+      app.liveMediaRecorder = rec;
+      rec.start(400);
+    }
+
+    // Brings the UI back to "not live" when the server-side stream died on its own.
+    function forceEndLiveUi(reason) {
+      if (!app.isLive) return;
+      app.isLive = false;
+      clearInterval(app.liveTimerHandle);
+      if (app.liveMediaRecorder && app.liveMediaRecorder.state !== 'inactive') {
+        try { app.liveMediaRecorder.stop(); } catch (e) {}
+      }
+      app.liveMediaRecorder = null;
+      sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: false });
+      const btn = document.getElementById('btnGoLive');
+      const cnt = document.getElementById('badgeActiveDestCount')?.innerText || '0';
+      if (btn) {
+        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
+        btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
+      }
+      const h = document.getElementById('txtStreamHealth');
+      if (h) h.innerText = '⚠ ' + reason;
     }
 
     function toggleSafeDraft() {
@@ -7471,7 +7536,7 @@
       saveStudioPrefs();
       const current = JSON.parse(localStorage.getItem('ssiro_studio_prefs_v1') || '{}');
       const list = getSavedShowPresets().filter(p => p.name !== name);
-      list.unshift({ name, data: current });
+      list.unshift({ name, data: stripSecretsFromPrefs(current) });
       try { localStorage.setItem('ssiro_show_presets', JSON.stringify(list)); } catch (e) {}
       if (inp) inp.value = '';
       renderShowPresets();
@@ -7727,18 +7792,24 @@
       } catch (e) {}
     }
 
+    function stripSecretsFromPrefs(o) {
+      const c = Object.assign({}, o || {});
+      delete c.ttsApiKey;
+      return c;
+    }
+
     function exportAllSettingsJson() {
       saveStudioPrefs();
       const backup = {
         exportedAt: new Date().toISOString(),
-        prefs: JSON.parse(localStorage.getItem('ssiro_studio_prefs_v1') || '{}'),
-        showPresets: getSavedShowPresets(),
+        prefs: stripSecretsFromPrefs(JSON.parse(localStorage.getItem('ssiro_studio_prefs_v1') || '{}')),
+        showPresets: getSavedShowPresets().map(x => ({ name: x.name, data: stripSecretsFromPrefs(x.data) })),
         notes: localStorage.getItem('ssiro_host_notes') || ''
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `thessiro_studio_backup_${Date.now()}.json`;
+      a.download = `ssiro_studio_backup_${Date.now()}.json`;
       a.click();
     }
 
@@ -7749,7 +7820,8 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(String(reader.result || '{}'));
-          if (data.prefs) localStorage.setItem('ssiro_studio_prefs_v1', JSON.stringify(data.prefs));
+          if (!data || typeof data !== 'object' || (!data.prefs && !data.showPresets)) throw new Error('bad backup');
+          if (data.prefs) localStorage.setItem('ssiro_studio_prefs_v1', JSON.stringify(Object.assign({}, stripSecretsFromPrefs(data.prefs), app.ttsApiKey ? { ttsApiKey: app.ttsApiKey } : {})));
           if (Array.isArray(data.showPresets)) localStorage.setItem('ssiro_show_presets', JSON.stringify(data.showPresets));
           if (typeof data.notes === 'string') {
             localStorage.setItem('ssiro_host_notes', data.notes);
@@ -7760,7 +7832,11 @@
           renderBanners();
           renderShowPresets();
           populateSettingsFontDropdowns();
-        } catch (e) {}
+          const h = document.getElementById('txtStreamHealth');
+          if (h) h.innerText = 'Settings restored';
+        } catch (e) {
+          alert('This is not a valid SSIRO Studio backup file.');
+        }
       };
       reader.readAsText(f);
       ev.target.value = '';
@@ -8389,32 +8465,26 @@
         });
         app.socket.on('stream:error', err => {
           const el = document.getElementById('txtStreamHealth');
-          if (err && err.fallbackCpuSuggested && app.isLive) {
+          if (err && err.fallbackCpuSuggested && app.isLive && app.liveTargets && app.liveTargets.length) {
             if (el) el.innerText = 'Switching to CPU x264 Encoder...';
-            const targets = [];
-            if (document.getElementById('chkDestYt')?.checked) {
-              const u = normalizeRtmpTarget('yt', document.getElementById('keyDestYt')?.value);
-              if (u) targets.push({ name: 'yt', url: u });
-            }
-            if (document.getElementById('chkDestFb')?.checked) {
-              const u = normalizeRtmpTarget('fb', document.getElementById('keyDestFb')?.value);
-              if (u) targets.push({ name: 'fb', url: u });
-            }
-            if (document.getElementById('chkDestX')?.checked) {
-              const u = normalizeRtmpTarget('x', document.getElementById('keyDestX')?.value);
-              if (u) targets.push({ name: 'x', url: u });
-            }
-            if (targets.length) {
-              const q = getQualitySpecs();
-              app.socket.emit('stream:start', { roomId: app.roomId, targets, fps: q.fps, res: q.res, forceCpu: true });
-              return;
-            }
+            app._cpuFallback = Date.now();
+            startLiveEncoderPipe(true);
+            return;
           }
-          if (el) el.innerText = 'FFmpeg Error: ' + (err && err.error ? err.error : 'Unknown');
+          const msg = 'FFmpeg Error: ' + (err && err.error ? err.error : 'Unknown');
+          if (app.isLive) forceEndLiveUi(msg); else if (el) el.innerText = msg;
         });
         app.socket.on('stream:stopped', () => {
           const el = document.getElementById('txtStreamHealth');
-          if (el && !app.isLive) el.innerText = getQualitySpecs().label;
+          if (app._cpuFallback && Date.now() - app._cpuFallback < 8000) return;
+          if (app.isLive) { forceEndLiveUi('Stream stopped unexpectedly. Check your stream key, then press Go Live again.'); return; }
+          if (el) el.innerText = getQualitySpecs().label;
+        });
+        app.socket.on('disconnect', () => {
+          if (app.isLive) {
+            const h = document.getElementById('txtStreamHealth');
+            if (h) h.innerText = '⚠ Studio server connection lost - reconnecting...';
+          }
         });
         app.socket.on('rec:saved', () => {
           loadDiskRecordings();
@@ -8425,6 +8495,10 @@
           if (st) { st.innerText = (e && e.error) || 'Recording error'; st.className = 'text-[11px] text-red-400'; }
           const h = document.getElementById('txtStreamHealth');
           if (h) h.innerText = '⚠ ' + ((e && e.error) || 'Recording error');
+          try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (er) {}
+          app.isRec = false;
+          const b = document.getElementById('btnRecHeader');
+          if (b) b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
         });
         app.socket.on('rec:autostop', () => {
           try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (er) {}
@@ -8434,6 +8508,10 @@
         });
       }
     }
+
+    window.addEventListener('beforeunload', ev => {
+      if (app.isLive || app.isRec) { ev.preventDefault(); ev.returnValue = ''; }
+    });
 
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {

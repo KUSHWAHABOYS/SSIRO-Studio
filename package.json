@@ -33,7 +33,8 @@
       "electron-main.js",
       "package.json",
       "branding/*.png",
-      "branding/icon.ico"
+      "branding/icon.ico",
+      "vendor/**/*"
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**"

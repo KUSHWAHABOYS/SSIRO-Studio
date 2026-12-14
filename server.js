@@ -86,6 +86,16 @@ app.get('/branding/:file', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.sendFile(path.join(__dirname, 'branding', f));
 });
+// Locally bundled UI libraries (Tailwind CSS, Font Awesome, fonts, pdf.js) so the studio works fully offline.
+const VENDOR_DIR = path.join(__dirname, 'vendor');
+app.get(/^\/vendor\/(.+)$/, (req, res) => {
+  const rel = decodeURIComponent(req.params[0] || '');
+  const full = path.resolve(VENDOR_DIR, rel);
+  if (!full.startsWith(VENDOR_DIR + path.sep) || !/\.(css|js|woff2|woff|ttf)$/i.test(full) || !fs.existsSync(full)) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=604800');
+  res.sendFile(full);
+});
+
 app.get('/favicon.ico', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.sendFile(path.join(__dirname, 'branding', 'favicon.png'));
@@ -2295,8 +2305,11 @@ io.on('connection', socket => {
       });
 
       ffmpeg.on('close', code => {
-        if (activeFfmpegProcesses.get(rid) === ffmpeg) {
+        const cur = activeFfmpegProcesses.get(rid);
+        if (cur === ffmpeg) {
           activeFfmpegProcesses.delete(rid);
+        } else if (cur) {
+          return; // an older process closed after a newer one took over
         }
         const earlyFail = (code && code !== 0 && (Date.now() - startedAt) < 4500 && useEncoder !== 'libx264');
         if (earlyFail) {
@@ -2317,6 +2330,7 @@ io.on('connection', socket => {
   });
 
   socket.on('stream:chunk', chunk => {
+    if (!socket.data || socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
     const rid = socket.data && socket.data.roomId;
     if (rid && activeFfmpegProcesses.has(rid)) {
       const proc = activeFfmpegProcesses.get(rid);
@@ -2380,6 +2394,7 @@ io.on('connection', socket => {
   });
 
   socket.on('rec:chunk', chunk => {
+    if (!socket.data || socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
     const rid = socket.data && socket.data.roomId;
     const rec = rid && activeRecordingStreams.get(rid);
     if (rec && rec.stream && rec.stream.writable && rec.stream.writableLength < 12 * 1024 * 1024) {
@@ -2391,6 +2406,7 @@ io.on('connection', socket => {
   });
 
   socket.on('rec:stop', ({ roomId } = {}) => {
+    if (!isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId);
     const rec = rid && activeRecordingStreams.get(rid);
     if (rec) {
@@ -2511,6 +2527,14 @@ io.on('connection', socket => {
 
   socket.on('studio:signal', async data => {
     if (!data || !data.roomId) return;
+    const sigType = String(data.type || '');
+    const senderIsHost = socket.data && socket.data.role === 'host' && isHostSocketAuthorized(socket);
+    // Only the real host may send host:* signals (state, gps flags, hello...). Guests cannot impersonate the host.
+    if ((sigType.startsWith('host:') || sigType === 'stage:sync' || sigType === 'webrtc:offer') && !senderIsHost) return;
+    // A guest may only update / leave as itself.
+    if ((sigType === 'guest:update' || sigType === 'guest:leave') && !senderIsHost) {
+      if (!socket.data || socket.data.role !== 'guest' || String(data.guestId || '') !== String(socket.data.guestId || '')) return;
+    }
     const room = getOrCreateRoom(data.roomId);
 
     if (data.type === 'host:gps-flags') {
