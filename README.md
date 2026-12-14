@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/logo.png" alt="SSIRO Studio" width="220"></p>
+
 # SSIRO Studio
 
 *Sanatan Samiksha Indology Research Organization (SSIRO) का मुफ़्त, लोकल-फ़र्स्ट लाइव स्टूडियो।*

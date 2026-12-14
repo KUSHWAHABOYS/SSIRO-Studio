@@ -78,6 +78,19 @@ app.get(['/index.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
+// Public branding files (logo/icons only - a fixed whitelist, never the folder).
+const BRANDING_FILES = new Set(['logo.png','logo-1024.png','icon.png','icon-192.png','favicon.png','apple-touch-icon.png','og.png']);
+app.get('/branding/:file', (req, res) => {
+  const f = String(req.params.file || '');
+  if (!BRANDING_FILES.has(f)) return res.status(404).end();
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'branding', f));
+});
+app.get('/favicon.ico', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(__dirname, 'branding', 'favicon.png'));
+});
+
 // Create HTTP server instance early so both app and Socket.io bind cleanly
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -1888,8 +1901,21 @@ app.get(['/host', '/host_studio.html'], (req, res) => {
 
 app.get('/join/:roomId', (req, res) => {
   const roomId = encodeURIComponent(req.params.roomId || 'room-ssiro-01');
-  const serverOrigin = encodeURIComponent(`${req.protocol}://${req.get('host')}`);
-  res.redirect(`/index.html?room=${roomId}&server=${serverOrigin}`);
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const target = `/index.html?room=${roomId}&server=${encodeURIComponent(origin)}`;
+  // Small page with Open Graph tags so WhatsApp/Telegram previews show the SSIRO Studio logo, then forwards the guest.
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSIRO Studio - Join Live</title>
+<link rel="icon" href="/branding/favicon.png"><meta name="theme-color" content="#c8102e">
+<meta property="og:type" content="website"><meta property="og:title" content="Join the live session - SSIRO Studio">
+<meta property="og:description" content="Tap to join the live studio. No install needed.">
+<meta property="og:image" content="${origin}/branding/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta http-equiv="refresh" content="0;url=${target}"></head>
+<body style="margin:0;background:#c8102e;display:flex;align-items:center;justify-content:center;height:100vh">
+<img src="/branding/logo.png" alt="SSIRO Studio" style="width:160px;border-radius:24px">
+<script>location.replace(${JSON.stringify(target)});</script></body></html>`);
 });
 
 app.get('/api/poll/:roomId', (req, res) => {

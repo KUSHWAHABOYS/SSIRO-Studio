@@ -50,6 +50,7 @@ function createStudioWindow() {
     minWidth: 960,
     minHeight: 620,
     title: 'SSIRO Studio',
+    icon: path.join(__dirname, 'branding', 'icon.png'),
     backgroundColor: '#090b11',
     autoHideMenuBar: true,
     webPreferences: {
@@ -72,6 +73,7 @@ function createLicensePromptWindow() {
     height: 360,
     resizable: false,
     title: 'SSIRO Studio — License Activation',
+    icon: path.join(__dirname, 'branding', 'icon.png'),
     backgroundColor: '#090b11',
     autoHideMenuBar: true,
     webPreferences: {

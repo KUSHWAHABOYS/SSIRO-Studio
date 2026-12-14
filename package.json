@@ -31,12 +31,15 @@
       "index.html",
       "server.js",
       "electron-main.js",
-      "package.json"
+      "package.json",
+      "branding/*.png",
+      "branding/icon.ico"
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**"
     ],
     "win": {
+      "icon": "branding/icon.ico",
       "target": [
         "nsis",
         "portable"
@@ -46,6 +49,12 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "installerIcon": "branding/icon.ico",
+      "uninstallerIcon": "branding/icon.ico",
+      "installerHeaderIcon": "branding/icon.ico",
+      "installerSidebar": "branding/installer-sidebar.bmp",
+      "uninstallerSidebar": "branding/installer-sidebar.bmp",
+      "shortcutName": "SSIRO Studio",
       "artifactName": "SSIRO-Studio-Setup-${version}.${ext}"
     },
     "publish": [
