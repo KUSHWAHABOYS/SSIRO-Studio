@@ -59,6 +59,37 @@
       --text-muted: #475569;
       --text-dim: #64748b;
     }
+    /* ===== Light theme: readable contrast for every control (stage stays dark on purpose) ===== */
+    html.theme-light [class*="bg-red-950"]:not(#broadcastStage *), html.theme-light [class*="bg-red-900"]:not(#broadcastStage *) { background: #fee2e2 !important; border-color: color-mix(in srgb, #b91c1c 35%, transparent) !important; }
+    html.theme-light .text-red-200:not(#broadcastStage *), html.theme-light .text-red-300:not(#broadcastStage *), html.theme-light .text-red-400:not(#broadcastStage *), html.theme-light .hover\:text-red-300:hover, html.theme-light .hover\:text-red-400:hover { color: #b91c1c !important; }
+    html.theme-light [class*="bg-rose-950"]:not(#broadcastStage *), html.theme-light [class*="bg-rose-900"]:not(#broadcastStage *) { background: #ffe4e6 !important; border-color: color-mix(in srgb, #be123c 35%, transparent) !important; }
+    html.theme-light .text-rose-200:not(#broadcastStage *), html.theme-light .text-rose-300:not(#broadcastStage *), html.theme-light .text-rose-400:not(#broadcastStage *), html.theme-light .hover\:text-rose-300:hover, html.theme-light .hover\:text-rose-400:hover { color: #be123c !important; }
+    html.theme-light [class*="bg-amber-950"]:not(#broadcastStage *), html.theme-light [class*="bg-amber-900"]:not(#broadcastStage *) { background: #fef3c7 !important; border-color: color-mix(in srgb, #b45309 35%, transparent) !important; }
+    html.theme-light .text-amber-200:not(#broadcastStage *), html.theme-light .text-amber-300:not(#broadcastStage *), html.theme-light .text-amber-400:not(#broadcastStage *), html.theme-light .hover\:text-amber-300:hover, html.theme-light .hover\:text-amber-400:hover { color: #b45309 !important; }
+    html.theme-light [class*="bg-yellow-950"]:not(#broadcastStage *), html.theme-light [class*="bg-yellow-900"]:not(#broadcastStage *) { background: #fef9c3 !important; border-color: color-mix(in srgb, #a16207 35%, transparent) !important; }
+    html.theme-light .text-yellow-200:not(#broadcastStage *), html.theme-light .text-yellow-300:not(#broadcastStage *), html.theme-light .text-yellow-400:not(#broadcastStage *), html.theme-light .hover\:text-yellow-300:hover, html.theme-light .hover\:text-yellow-400:hover { color: #a16207 !important; }
+    html.theme-light [class*="bg-emerald-950"]:not(#broadcastStage *), html.theme-light [class*="bg-emerald-900"]:not(#broadcastStage *) { background: #d1fae5 !important; border-color: color-mix(in srgb, #047857 35%, transparent) !important; }
+    html.theme-light .text-emerald-200:not(#broadcastStage *), html.theme-light .text-emerald-300:not(#broadcastStage *), html.theme-light .text-emerald-400:not(#broadcastStage *), html.theme-light .hover\:text-emerald-300:hover, html.theme-light .hover\:text-emerald-400:hover { color: #047857 !important; }
+    html.theme-light [class*="bg-sky-950"]:not(#broadcastStage *), html.theme-light [class*="bg-sky-900"]:not(#broadcastStage *) { background: #e0f2fe !important; border-color: color-mix(in srgb, #0369a1 35%, transparent) !important; }
+    html.theme-light .text-sky-200:not(#broadcastStage *), html.theme-light .text-sky-300:not(#broadcastStage *), html.theme-light .text-sky-400:not(#broadcastStage *), html.theme-light .hover\:text-sky-300:hover, html.theme-light .hover\:text-sky-400:hover { color: #0369a1 !important; }
+    html.theme-light [class*="bg-blue-950"]:not(#broadcastStage *), html.theme-light [class*="bg-blue-900"]:not(#broadcastStage *) { background: #dbeafe !important; border-color: color-mix(in srgb, #1d4ed8 35%, transparent) !important; }
+    html.theme-light .text-blue-200:not(#broadcastStage *), html.theme-light .text-blue-300:not(#broadcastStage *), html.theme-light .text-blue-400:not(#broadcastStage *), html.theme-light .hover\:text-blue-300:hover, html.theme-light .hover\:text-blue-400:hover { color: #1d4ed8 !important; }
+    html.theme-light [class*="bg-indigo-950"]:not(#broadcastStage *), html.theme-light [class*="bg-indigo-900"]:not(#broadcastStage *) { background: #e0e7ff !important; border-color: color-mix(in srgb, #4338ca 35%, transparent) !important; }
+    html.theme-light .text-indigo-200:not(#broadcastStage *), html.theme-light .text-indigo-300:not(#broadcastStage *), html.theme-light .text-indigo-400:not(#broadcastStage *), html.theme-light .hover\:text-indigo-300:hover, html.theme-light .hover\:text-indigo-400:hover { color: #4338ca !important; }
+    html.theme-light [class*="bg-purple-950"]:not(#broadcastStage *), html.theme-light [class*="bg-purple-900"]:not(#broadcastStage *) { background: #f3e8ff !important; border-color: color-mix(in srgb, #7e22ce 35%, transparent) !important; }
+    html.theme-light .text-purple-200:not(#broadcastStage *), html.theme-light .text-purple-300:not(#broadcastStage *), html.theme-light .text-purple-400:not(#broadcastStage *), html.theme-light .hover\:text-purple-300:hover, html.theme-light .hover\:text-purple-400:hover { color: #7e22ce !important; }
+    html.theme-light .text-zinc-100:not(#broadcastStage *), html.theme-light .text-zinc-200:not(#broadcastStage *), html.theme-light .text-zinc-300:not(#broadcastStage *) { color: #1e293b !important; }
+    html.theme-light .text-zinc-400:not(#broadcastStage *), html.theme-light .text-slate-400:not(#broadcastStage *), html.theme-light .text-zinc-500:not(#broadcastStage *) { color: #475569 !important; }
+    html.theme-light .text-white:not(button):not(button *):not([class*="bg-"]):not(#broadcastStage *):not(#broadcastStage):not(.scene-ico):not(.scene-ico *) { color: var(--text-main) !important; }
+    html.theme-light .hover\:text-white:hover:not(button[class*="bg-blue"]):not(button[class*="bg-red"]):not(button[class*="bg-emerald"]) { color: #0f172a !important; }
+    html.theme-light [class*="bg-black/"]:not(#broadcastStage *):not([class*="fixed"]), html.theme-light .bg-black:not(#broadcastStage *):not(video), html.theme-light .bg-slate-900\/90, html.theme-light .bg-\[\#0c0f18\], html.theme-light .bg-zinc-700, html.theme-light .bg-zinc-700\/80 { background: #e2e8f0 !important; }
+    html.theme-light .bg-\[\#070a11\]\/95 { background: rgba(255,255,255,.96) !important; }
+    html.theme-light .border-white\/10, html.theme-light .border-white\/15, html.theme-light .border-zinc-600, html.theme-light .border-zinc-700\/80 { border-color: #cbd5e1 !important; }
+    html.theme-light .hover\:bg-zinc-600:hover { background: #cbd5e1 !important; }
+    html.theme-light ::-webkit-scrollbar-thumb { background: #94a3b8; }
+    html.theme-light .scene-card { background: linear-gradient(135deg, color-mix(in srgb, var(--sc) 16%, #fff), #fff); box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+    html.theme-light input, html.theme-light select, html.theme-light textarea { color: var(--text-main); }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
@@ -642,6 +673,21 @@
     .font-mono:not(#broadcastStage *) { font-family: var(--chrome-font) !important; font-variant-numeric: tabular-nums; }
     /* Icon-only buttons: the text stays for screen readers + tooltips, but is not drawn */
     .lbl { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    /* Premium scene cards + visible SFX labels */
+    .scene-card { display:flex; align-items:center; gap:8px; text-align:left; padding:7px 8px; border-radius:10px; cursor:pointer;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--sc) 14%, var(--bg-base)), var(--bg-base));
+      border:1px solid color-mix(in srgb, var(--sc) 35%, var(--border-subtle)); color: var(--text-main); transition: transform .15s, box-shadow .15s, border-color .15s; min-width:0; }
+    .scene-card:hover { transform: translateY(-1px); border-color: var(--sc); box-shadow: 0 6px 16px color-mix(in srgb, var(--sc) 25%, transparent); }
+    .scene-card:active { transform: scale(.97); }
+    .scene-card.active { border-color: var(--sc); box-shadow: 0 0 0 1px var(--sc), 0 6px 18px color-mix(in srgb, var(--sc) 30%, transparent); }
+    .scene-ico { width:30px; height:30px; flex:none; display:grid; place-items:center; border-radius:9px; font-size:13px; color:#fff;
+      background: linear-gradient(135deg, var(--sc), color-mix(in srgb, var(--sc) 55%, #000)); box-shadow: 0 3px 8px color-mix(in srgb, var(--sc) 40%, transparent); }
+    .scene-txt { display:flex; flex-direction:column; min-width:0; line-height:1.2; }
+    .scene-txt b { font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .scene-txt small { font-size:9px; color: var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sfx-pad { display:flex !important; flex-direction:column; align-items:center; gap:2px; }
+    .sfx-pad .lbl { position: static !important; width:auto; height:auto; margin:0; clip:auto; overflow:visible; font-size:9px; font-weight:600; color: var(--text-muted); white-space:normal; text-align:center; line-height:1.1; }
     .emo { font-size: 16px; line-height: 1; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; }
     button:has(> .lbl) { min-width: 30px; min-height: 28px; justify-content: center; }
     button:has(> .lbl) > i { font-size: 13px; }
@@ -1373,11 +1419,28 @@
 
             <!-- 1-Click Scenes -->
             <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5">
-              <span class="text-[11px] font-extrabold text-sky-400">1-Click Broadcast Scenes</span>
-              <button onclick="applyScene('intro')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold" title="Intro / Starting Soon" aria-label="Intro / Starting Soon"><span class="emo">🎬</span><span class="lbl">Intro / Starting Soon</span></button>
-              <button onclick="applyScene('debate')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold" title="Main VS Debate (1:1)" aria-label="Main VS Debate (1:1)"><span class="emo">⚔️</span><span class="lbl">Main VS Debate (1:1)</span></button>
-              <button onclick="applyScene('deck')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold" title="Evidence &amp; PPT Mode" aria-label="Evidence &amp; PPT Mode"><span class="emo">📊</span><span class="lbl">Evidence &amp; PPT Mode</span></button>
-              <button onclick="applyScene('panel')" class="w-full text-left p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-blue-500 text-[11px] font-bold" title="Full Panel Grid" aria-label="Full Panel Grid"><span class="emo">👥</span><span class="lbl">Full Panel Grid</span></button>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-sky-400"><i class="fa-solid fa-clapperboard mr-1"></i>1-Click Broadcast Scenes</span>
+                <span class="text-[9px] text-zinc-400">Tap to switch</span>
+              </div>
+              <div class="grid grid-cols-1 gap-1.5">
+                <button onclick="applyScene('intro')" class="scene-card" data-scene="intro" style="--sc:#38bdf8" title="Intro / Starting Soon" aria-label="Intro / Starting Soon">
+                  <span class="scene-ico"><i class="fa-solid fa-hourglass-start"></i></span>
+                  <span class="scene-txt"><b>Intro</b><small>Starting soon banner</small></span>
+                </button>
+                <button onclick="applyScene('debate')" class="scene-card" data-scene="debate" style="--sc:#f87171" title="Main VS Debate" aria-label="Main VS Debate">
+                  <span class="scene-ico"><i class="fa-solid fa-people-arrows"></i></span>
+                  <span class="scene-txt"><b>VS Debate</b><small>Two speakers 1:1</small></span>
+                </button>
+                <button onclick="applyScene('deck')" class="scene-card" data-scene="deck" style="--sc:#fbbf24" title="Evidence &amp; PPT Mode" aria-label="Evidence &amp; PPT Mode">
+                  <span class="scene-ico"><i class="fa-solid fa-chalkboard-user"></i></span>
+                  <span class="scene-txt"><b>Evidence / PPT</b><small>Slide + speakers</small></span>
+                </button>
+                <button onclick="applyScene('panel')" class="scene-card" data-scene="panel" style="--sc:#a78bfa" title="Full Panel Grid" aria-label="Full Panel Grid">
+                  <span class="scene-ico"><i class="fa-solid fa-table-cells-large"></i></span>
+                  <span class="scene-txt"><b>Panel Grid</b><small>Everyone on screen</small></span>
+                </button>
+              </div>
             </div>
 
             <!-- 20+ Pro SFX & Viral Soundboard (Zero-Copyright Web Audio) -->
@@ -1387,26 +1450,26 @@
                 <span class="text-[10px] text-zinc-400">Offline 0ms</span>
               </div>
               <div class="grid grid-cols-2 gap-1 max-h-56 overflow-y-auto pr-0.5">
-                <button onclick="playSfx('ding')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10px] font-bold" title="Fact Ding" aria-label="Fact Ding"><span class="emo">🔔</span><span class="lbl">Fact Ding</span></button>
-                <button onclick="playSfx('applause')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-400 text-[10px] font-bold" title="Applause" aria-label="Applause"><span class="emo">👏</span><span class="lbl">Applause</span></button>
-                <button onclick="playSfx('buzzer')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-500 text-[10px] font-bold" title="Time Up" aria-label="Time Up"><span class="emo">🚨</span><span class="lbl">Time Up</span></button>
-                <button onclick="playSfx('chime')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[10px] font-bold" title="Intro Chime" aria-label="Intro Chime"><span class="emo">✨</span><span class="lbl">Intro Chime</span></button>
-                <button onclick="playSfx('rimshot')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10px] font-bold" title="Joke Rimshot" aria-label="Joke Rimshot"><span class="emo">🥁</span><span class="lbl">Joke Rimshot</span></button>
-                <button onclick="playSfx('sad_trombone')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-orange-400 text-[10px] font-bold" title="Wah-Wah Fail" aria-label="Wah-Wah Fail"><span class="emo">🎺</span><span class="lbl">Wah-Wah Fail</span></button>
-                <button onclick="playSfx('boom')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[10px] font-bold" title="Dramatic Boom" aria-label="Dramatic Boom"><span class="emo">💥</span><span class="lbl">Dramatic Boom</span></button>
-                <button onclick="playSfx('airhorn')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-400 text-[10px] font-bold" title="Hype Airhorn" aria-label="Hype Airhorn"><span class="emo">📣</span><span class="lbl">Hype Airhorn</span></button>
-                <button onclick="playSfx('suspense')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-purple-400 text-[10px] font-bold" title="Suspense" aria-label="Suspense"><span class="emo">🕵️</span><span class="lbl">Suspense</span></button>
-                <button onclick="playSfx('coin')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-300 text-[10px] font-bold" title="SuperCoin Ding" aria-label="SuperCoin Ding"><span class="emo">🪙</span><span class="lbl">SuperCoin Ding</span></button>
-                <button onclick="playSfx('scratch')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-pink-400 text-[10px] font-bold" title="Record Scratch" aria-label="Record Scratch"><span class="emo">💿</span><span class="lbl">Record Scratch</span></button>
-                <button onclick="playSfx('laser')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-cyan-400 text-[10px] font-bold" title="Laser Zap" aria-label="Laser Zap"><span class="emo">🔫</span><span class="lbl">Laser Zap</span></button>
-                <button onclick="playSfx('fanfare')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-300 text-[10px] font-bold" title="Victory Fanfare" aria-label="Victory Fanfare"><span class="emo">🏆</span><span class="lbl">Victory Fanfare</span></button>
-                <button onclick="playSfx('wrong')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[10px] font-bold" title="Wrong X" aria-label="Wrong X"><span class="emo">❌</span><span class="lbl">Wrong X</span></button>
-                <button onclick="playSfx('beep')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-zinc-300 text-[10px] font-bold" title="Censor Beep" aria-label="Censor Beep"><span class="emo">🤬</span><span class="lbl">Censor Beep</span></button>
-                <button onclick="playSfx('pop')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-300 text-[10px] font-bold" title="Bubble Pop" aria-label="Bubble Pop"><span class="emo">🫧</span><span class="lbl">Bubble Pop</span></button>
-                <button onclick="playSfx('whoosh')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-indigo-400 text-[10px] font-bold" title="Swoosh" aria-label="Swoosh"><span class="emo">💨</span><span class="lbl">Swoosh</span></button>
-                <button onclick="playSfx('levelup')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-lime-400 text-[10px] font-bold" title="Level Up" aria-label="Level Up"><span class="emo">🆙</span><span class="lbl">Level Up</span></button>
-                <button onclick="playSfx('cheer')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-teal-400 text-[10px] font-bold" title="Crowd Cheer" aria-label="Crowd Cheer"><span class="emo">🙌</span><span class="lbl">Crowd Cheer</span></button>
-                <button onclick="playSfx('camera')" class="py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-white text-[10px] font-bold" title="Camera Snap" aria-label="Camera Snap"><span class="emo">📸</span><span class="lbl">Camera Snap</span></button>
+                <button onclick="playSfx('ding')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10px] font-bold" title="Fact Ding" aria-label="Fact Ding"><span class="emo">🔔</span><span class="lbl">Fact Ding</span></button>
+                <button onclick="playSfx('applause')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-400 text-[10px] font-bold" title="Applause" aria-label="Applause"><span class="emo">👏</span><span class="lbl">Applause</span></button>
+                <button onclick="playSfx('buzzer')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-500 text-[10px] font-bold" title="Time Up" aria-label="Time Up"><span class="emo">🚨</span><span class="lbl">Time Up</span></button>
+                <button onclick="playSfx('chime')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-400 text-[10px] font-bold" title="Intro Chime" aria-label="Intro Chime"><span class="emo">✨</span><span class="lbl">Intro Chime</span></button>
+                <button onclick="playSfx('rimshot')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-amber-400 text-[10px] font-bold" title="Joke Rimshot" aria-label="Joke Rimshot"><span class="emo">🥁</span><span class="lbl">Joke Rimshot</span></button>
+                <button onclick="playSfx('sad_trombone')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-orange-400 text-[10px] font-bold" title="Wah-Wah Fail" aria-label="Wah-Wah Fail"><span class="emo">🎺</span><span class="lbl">Wah-Wah Fail</span></button>
+                <button onclick="playSfx('boom')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[10px] font-bold" title="Dramatic Boom" aria-label="Dramatic Boom"><span class="emo">💥</span><span class="lbl">Dramatic Boom</span></button>
+                <button onclick="playSfx('airhorn')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-400 text-[10px] font-bold" title="Hype Airhorn" aria-label="Hype Airhorn"><span class="emo">📣</span><span class="lbl">Hype Airhorn</span></button>
+                <button onclick="playSfx('suspense')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-purple-400 text-[10px] font-bold" title="Suspense" aria-label="Suspense"><span class="emo">🕵️</span><span class="lbl">Suspense</span></button>
+                <button onclick="playSfx('coin')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-yellow-300 text-[10px] font-bold" title="SuperCoin Ding" aria-label="SuperCoin Ding"><span class="emo">🪙</span><span class="lbl">SuperCoin Ding</span></button>
+                <button onclick="playSfx('scratch')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-pink-400 text-[10px] font-bold" title="Record Scratch" aria-label="Record Scratch"><span class="emo">💿</span><span class="lbl">Record Scratch</span></button>
+                <button onclick="playSfx('laser')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-cyan-400 text-[10px] font-bold" title="Laser Zap" aria-label="Laser Zap"><span class="emo">🔫</span><span class="lbl">Laser Zap</span></button>
+                <button onclick="playSfx('fanfare')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-emerald-300 text-[10px] font-bold" title="Victory Fanfare" aria-label="Victory Fanfare"><span class="emo">🏆</span><span class="lbl">Victory Fanfare</span></button>
+                <button onclick="playSfx('wrong')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-red-400 text-[10px] font-bold" title="Wrong X" aria-label="Wrong X"><span class="emo">❌</span><span class="lbl">Wrong X</span></button>
+                <button onclick="playSfx('beep')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-zinc-300 text-[10px] font-bold" title="Censor Beep" aria-label="Censor Beep"><span class="emo">🤬</span><span class="lbl">Censor Beep</span></button>
+                <button onclick="playSfx('pop')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-sky-300 text-[10px] font-bold" title="Bubble Pop" aria-label="Bubble Pop"><span class="emo">🫧</span><span class="lbl">Bubble Pop</span></button>
+                <button onclick="playSfx('whoosh')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-indigo-400 text-[10px] font-bold" title="Swoosh" aria-label="Swoosh"><span class="emo">💨</span><span class="lbl">Swoosh</span></button>
+                <button onclick="playSfx('levelup')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-lime-400 text-[10px] font-bold" title="Level Up" aria-label="Level Up"><span class="emo">🆙</span><span class="lbl">Level Up</span></button>
+                <button onclick="playSfx('cheer')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-teal-400 text-[10px] font-bold" title="Crowd Cheer" aria-label="Crowd Cheer"><span class="emo">🙌</span><span class="lbl">Crowd Cheer</span></button>
+                <button onclick="playSfx('camera')" class="sfx-pad py-1.5 px-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-white text-[10px] font-bold" title="Camera Snap" aria-label="Camera Snap"><span class="emo">📸</span><span class="lbl">Camera Snap</span></button>
               </div>
             </div>
 
@@ -4409,6 +4472,7 @@
     }
 
     function applyScene(s) {
+      document.querySelectorAll('.scene-card').forEach(b => b.classList.toggle('active', b.dataset.scene === s));
       if (s === 'intro') { setLayout('solo'); app.activeOverlay = { type: 'banner', text: 'LIVE Stream Starting Soon • SSIRO Studio' }; renderHighlightDock(); }
       else if (s === 'debate') { clearOverlay(); setLayout('vs'); }
       else if (s === 'deck') { clearOverlay(); setLayout('ppt'); }
