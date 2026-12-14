@@ -1286,11 +1286,29 @@ app.post('/api/security/host-pin', (req, res) => {
   res.json({ ok: true, hasPin: false });
 });
 
+const pinFailures = new Map(); // ip -> { n, until }
+function pinBlocked(ip) {
+  const f = pinFailures.get(ip);
+  return Boolean(f && f.until > Date.now());
+}
+function pinFail(ip) {
+  const f = pinFailures.get(ip) || { n: 0, until: 0 };
+  f.n += 1;
+  if (f.n >= 5) { f.until = Date.now() + 10 * 60 * 1000; f.n = 0; }
+  pinFailures.set(ip, f);
+}
+function safeEq(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 app.post('/api/security/verify-pin', (req, res) => {
   const existing = readHostPin();
   if (!existing) return res.json({ ok: true, valid: true });
+  const ip = extractClientIp(req);
+  if (pinBlocked(ip)) return res.status(429).json({ ok: false, valid: false, error: 'Too many wrong attempts. Try again in 10 minutes.' });
   const provided = String((req.body && req.body.pin) || '').trim();
-  const valid = provided === existing;
+  const valid = safeEq(provided, existing);
+  if (!valid) pinFail(ip); else pinFailures.delete(ip);
   if (valid) {
     const token = issueHostSessionToken();
     res.setHeader('Set-Cookie', `histofy_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
