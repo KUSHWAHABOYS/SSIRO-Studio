@@ -1561,6 +1561,19 @@
             <option value="private">Private</option>
           </select>
         </div>
+        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+          <div class="text-[11px] font-bold text-amber-300"><i class="fa-regular fa-calendar-plus mr-1"></i>Schedule a broadcast</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="inpSchedTitle" type="text" placeholder="Title" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
+            <input id="inpSchedWhen" type="datetime-local" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="scheduleBroadcast()" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold" title="Schedule" aria-label="Schedule"><i class="fa-solid fa-calendar-check"></i></button>
+            <button type="button" onclick="loadScheduledBroadcasts()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[11px]" title="Refresh list" aria-label="Refresh list"><i class="fa-solid fa-rotate"></i></button>
+            <span id="schedStatus" class="text-[10px] text-zinc-400 truncate"></span>
+          </div>
+          <div id="schedList" class="space-y-1"></div>
+        </div>
       </div>
 
       <!-- Manual RTMP Fallback / Additional Destinations -->
@@ -1763,6 +1776,22 @@
             <option value="720p30">HD 720p • 30 FPS</option>
             <option value="1080p60">Full HD 1080p • 60 FPS</option>
           </select>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer" title="Saves a separate video file for every guest while REC is on">
+          <input id="chkIsoRec" type="checkbox" checked onchange="saveHardwarePrefs()" class="accent-blue-500" />
+          <i class="fa-solid fa-users-viewfinder text-sky-400"></i> ISO: record each guest separately
+        </label>
+        <div>
+          <label class="text-[10px] font-bold text-zinc-400 block mb-1">Output shape</label>
+          <select id="selOutputShape" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none">
+            <option value="landscape">Landscape 16:9 (YouTube)</option>
+            <option value="vfit">Vertical 9:16 - full frame (blur sides)</option>
+            <option value="vcrop">Vertical 9:16 - crop (Shorts / Reels)</option>
+          </select>
+          <div id="wrapVertPan" class="hidden mt-1.5 flex items-center gap-2 text-[10px] text-zinc-400">
+            <i class="fa-solid fa-arrows-left-right"></i>
+            <input id="rngVertPan" type="range" min="0" max="100" value="50" oninput="saveHardwarePrefs()" class="flex-1 accent-blue-500" title="Move the crop window left / right" />
+          </div>
         </div>
         <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
           <label class="text-[10px] font-bold text-sky-300 block">Recordings folder (keeps C: drive free)</label>
@@ -2059,6 +2088,10 @@
       synthBgmHandle: null,
       hostCamMirror: false,
       hostCamFilter: 'none',
+      outShape: 'landscape',
+      isoRec: true,
+      isoRecs: {},
+      vertPan: 50,
       selectedBgId: '',
       activePresetId: '',
       activeStageMeme: null,
@@ -5664,6 +5697,7 @@
         ctx.textBaseline = 'middle';
         lines.forEach((l, i) => ctx.fillText(l, W / 2, baseY - boxH + 7 + lh / 2 + i * lh));
       }
+      if (app.outShape === 'vfit' || app.outShape === 'vcrop') drawVerticalOutput();
     }
 
     function wrapCaptionLines(ctx, text, maxW, font) {
@@ -5741,9 +5775,63 @@
       return 'video/webm';
     }
 
+    function isVerticalOutput() { return app.outShape === 'vfit' || app.outShape === 'vcrop'; }
+
+    function getOutputCanvas() {
+      if (!isVerticalOutput()) return document.getElementById('programCanvas');
+      const h = getQualitySpecs().res;       // 1080 -> 1080x1920, 720 -> 720x1280
+      const w = h, H = Math.round(h * 16 / 9 / 2) * 2;
+      if (!app._outCanvas) app._outCanvas = document.createElement('canvas');
+      if (app._outCanvas.width !== w || app._outCanvas.height !== H) { app._outCanvas.width = w; app._outCanvas.height = H; }
+      return app._outCanvas;
+    }
+
+    // Builds the 9:16 frame from the normal 16:9 program canvas (one cheap pass, GPU-friendly drawImage only).
+    function drawVerticalOutput() {
+      if (!isVerticalOutput()) return;
+      const src = document.getElementById('programCanvas');
+      const out = getOutputCanvas();
+      const ctx = out.getContext('2d');
+      const W = out.width, H = out.height;
+      if (app.outShape === 'vcrop') {
+        const cropW = src.height * 9 / 16;
+        const sx = (src.width - cropW) * (Math.max(0, Math.min(100, app.vertPan == null ? 50 : app.vertPan)) / 100);
+        ctx.drawImage(src, sx, 0, cropW, src.height, 0, 0, W, H);
+      } else {
+        if (!app._tinyCanvas) { app._tinyCanvas = document.createElement('canvas'); app._tinyCanvas.width = 54; app._tinyCanvas.height = 96; }
+        const tctx = app._tinyCanvas.getContext('2d');
+        tctx.drawImage(src, src.width * 0.34, 0, src.width * 0.32, src.height, 0, 0, 54, 96);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(app._tinyCanvas, 0, 0, W, H);
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillRect(0, 0, W, H);
+        const fh = W * 9 / 16;
+        ctx.drawImage(src, 0, (H - fh) / 2, W, fh);
+      }
+    }
+
+    function updateVertGuide() {
+      const stage = document.getElementById('broadcastStage');
+      if (!stage) return;
+      let g = document.getElementById('vertGuide');
+      if (app.outShape !== 'vcrop') { if (g) g.style.display = 'none'; return; }
+      if (!g) {
+        g = document.createElement('div');
+        g.id = 'vertGuide';
+        g.style.cssText = 'position:absolute;top:0;bottom:0;border:2px dashed rgba(250,204,21,.95);background:rgba(250,204,21,.05);pointer-events:none;z-index:60;box-shadow:0 0 0 9999px rgba(0,0,0,.45)';
+        stage.appendChild(g);
+      }
+      const sw = stage.clientWidth, sh = stage.clientHeight;
+      const cw = sh * 9 / 16;
+      g.style.display = 'block';
+      g.style.width = cw + 'px';
+      g.style.left = ((sw - cw) * ((app.vertPan == null ? 50 : app.vertPan) / 100)) + 'px';
+    }
+
     function getProgramCompositeStream(fps = 30) {
       drawProgramCanvasFrame();
-      const cvs = document.getElementById('programCanvas');
+      drawVerticalOutput();
+      const cvs = getOutputCanvas();
       const videoStream = cvs.captureStream(fps);
       const mx = ensureAudioMixer();
       const tracks = [...videoStream.getVideoTracks()];
@@ -5837,6 +5925,8 @@
           };
           app.mediaRecorder.start(1000);
           app.isRec = true;
+          app._isoBase = recFilename.replace(/\.webm$/i, '');
+          if (useDiskSocket && app.isoRec !== false) { isoSyncRecorders(); app._isoTimer = setInterval(isoSyncRecorders, 2500); }
           btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
           const pb = document.getElementById('btnRecPause');
           if (pb) { pb.classList.remove('hidden'); pb.innerHTML = '<i class="fa-solid fa-pause"></i>'; }
@@ -5848,9 +5938,66 @@
       } else {
         if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop();
         app.isRec = false;
+        isoStopAll();
         btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
         document.getElementById('btnRecPause')?.classList.add('hidden');
       }
+    }
+
+    // ---- ISO recording: one file per participant (host camera + each guest) ----
+    function isoStreamFor(c) {
+      const tracks = [];
+      if (c.isHost) {
+        if (app.hostStream) tracks.push(...app.hostStream.getVideoTracks());
+        if (app.hostAudioStream) tracks.push(...app.hostAudioStream.getAudioTracks());
+      } else {
+        if (c.remoteStream) tracks.push(...c.remoteStream.getVideoTracks());
+        const au = c.remoteAudioStream || c.remoteStream;
+        if (au) tracks.push(...au.getAudioTracks());
+      }
+      const live = tracks.filter(t => t.readyState === 'live');
+      return live.length ? { stream: new MediaStream(live), hasVideo: live.some(t => t.kind === 'video') } : null;
+    }
+
+    function isoStopOne(id) {
+      const r = app.isoRecs[id];
+      if (!r) return;
+      try { if (r.rec.state !== 'inactive') r.rec.stop(); } catch (e) {}
+      setTimeout(() => { try { app.socket && app.socket.emit('iso:stop', { id: r.key }); } catch (e) {} }, 700);
+      delete app.isoRecs[id];
+    }
+
+    function isoSyncRecorders() {
+      if (!app.isRec || app.isoRec === false) return;
+      if (!(app.socket && app.socket.connected)) return;
+      (app.callers || []).forEach(c => {
+        if (!c || !c.id || c.isDemo) return;
+        const info = isoStreamFor(c);
+        const cur = app.isoRecs[c.id];
+        if (cur && (!info || (info.hasVideo && !cur.hasVideo))) isoStopOne(c.id);   // camera appeared -> new part with video
+        if (!info || app.isoRecs[c.id]) return;
+        try {
+          app._isoPart = (app._isoPart || 0) + 1;
+          const key = String(c.id).replace(/[^a-zA-Z0-9_-]/g, '').slice(-24) + '_' + app._isoPart;
+          const nm = String(c.name || (c.isHost ? 'Host' : 'Guest')).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'Guest';
+          const file = `${app._isoBase}_ISO_${nm}_p${app._isoPart}.webm`;
+          app.socket.emit('iso:start', { id: key, filename: file });
+          const rec = new MediaRecorder(info.stream, { mimeType: getSupportedWebmMimeType(), videoBitsPerSecond: 2000000, audioBitsPerSecond: 128000 });
+          rec.ondataavailable = async e => {
+            if (e.data && e.data.size > 0 && app.socket && app.socket.connected) {
+              app.socket.emit('iso:chunk', key, await e.data.arrayBuffer());
+            }
+          };
+          rec.start(2000);
+          app.isoRecs[c.id] = { rec, key, hasVideo: info.hasVideo };
+        } catch (err) {}
+      });
+    }
+
+    function isoStopAll() {
+      Object.keys(app.isoRecs || {}).forEach(id => isoStopOne(id));
+      app.isoRecs = {};
+      if (app._isoTimer) { clearInterval(app._isoTimer); app._isoTimer = null; }
     }
 
     function toggleRecPause() {
@@ -5985,7 +6132,75 @@
         if (cidInp && d.googleClientId && !cidInp.value) cidInp.value = d.googleClientId;
         renderOauthChannels();
         syncDestCount();
+        if (app.oauthYoutubeChannels.length) loadScheduledBroadcasts();
       } catch (e) {}
+    }
+
+    function fmtCountdown(ms) {
+      if (ms <= 0) return 'now';
+      const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+      return d ? `${d}d ${h}h` : (h ? `${h}h ${m % 60}m` : `${m}m`);
+    }
+
+    async function scheduleBroadcast() {
+      const st = document.getElementById('schedStatus');
+      const title = document.getElementById('inpSchedTitle')?.value.trim() || document.getElementById('inpYtLiveTitle')?.value.trim() || 'SSIRO Studio Live';
+      const when = document.getElementById('inpSchedWhen')?.value;
+      if (!when) { if (st) st.innerText = 'Pick date & time'; return; }
+      if (st) st.innerText = '...';
+      try {
+        const r = await fetch('/api/oauth/youtube/schedule', {
+          method: 'POST',
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ title, startTime: new Date(when).toISOString(), privacyStatus: document.getElementById('selYtPrivacy')?.value === 'unlisted' ? 'public' : (document.getElementById('selYtPrivacy')?.value || 'public') })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) { if (st) st.innerText = '⚠ ' + (d.error || ((d.created || []).find(c => c.error) || {}).error || 'Failed'); return; }
+        if (st) st.innerText = '✓ Scheduled';
+        loadScheduledBroadcasts();
+      } catch (e) { if (st) st.innerText = '⚠ ' + e.message; }
+    }
+
+    async function loadScheduledBroadcasts() {
+      const box = document.getElementById('schedList');
+      if (!box) return;
+      try {
+        const r = await fetch('/api/oauth/youtube/scheduled', { headers: getHostAuthHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        app.scheduledItems = d.items || [];
+        box.innerHTML = app.scheduledItems.length ? app.scheduledItems.map((b, i) => `
+          <div class="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-base)] border ${app.useScheduledId === b.id ? 'border-emerald-500' : 'border-[var(--border-subtle)]'} text-[10px]">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white truncate">${escHtmlAttr(b.title || '')}</div>
+              <div class="text-zinc-400 truncate">${escHtmlAttr(new Date(b.start).toLocaleString())} • in ${fmtCountdown(new Date(b.start) - Date.now())}</div>
+            </div>
+            <button type="button" onclick="useScheduledBroadcast(${i})" class="px-1.5 py-0.5 rounded bg-emerald-700 text-white" title="Use for next Go Live" aria-label="Use"><i class="fa-solid fa-circle-play"></i></button>
+            <button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('${escHtmlAttr(b.url)}')" class="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)]" title="Copy link" aria-label="Copy link"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" onclick="deleteScheduledBroadcast(${i})" class="px-1.5 py-0.5 rounded text-zinc-400 hover:text-red-400" title="Delete" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
+          </div>`).join('') : '<div class="text-[10px] text-zinc-500">No upcoming broadcasts.</div>';
+      } catch (e) {}
+    }
+
+    function useScheduledBroadcast(i) {
+      const b = (app.scheduledItems || [])[i];
+      if (!b) return;
+      app.useScheduledId = app.useScheduledId === b.id ? '' : b.id;
+      const t = document.getElementById('inpYtLiveTitle');
+      if (t && app.useScheduledId) t.value = b.title || t.value;
+      const st = document.getElementById('schedStatus');
+      if (st) st.innerText = app.useScheduledId ? 'Next Go Live uses this broadcast' : '';
+      loadScheduledBroadcasts();
+    }
+
+    async function deleteScheduledBroadcast(i) {
+      const b = (app.scheduledItems || [])[i];
+      if (!b || !confirm('Delete this scheduled broadcast?')) return;
+      try {
+        await fetch(`/api/oauth/youtube/scheduled/${encodeURIComponent(b.channelId)}/${encodeURIComponent(b.id)}`, { method: 'DELETE', headers: getHostAuthHeaders() });
+        if (app.useScheduledId === b.id) app.useScheduledId = '';
+      } catch (e) {}
+      loadScheduledBroadcasts();
     }
 
     function renderOauthChannels() {
@@ -6132,6 +6347,7 @@
                 roomId: app.roomId,
                 title,
                 privacyStatus,
+                broadcastId: app.useScheduledId || '',
                 channelIds: oauthChannels.map(c => c.channelId)
               })
             });
@@ -6216,7 +6432,8 @@
         try { app.liveMediaRecorder.stop(); } catch (e) {}
       }
       app.liveMediaRecorder = null;
-      app.socket.emit('stream:start', { roomId: app.roomId, targets: app.liveTargets || [], fps: q.fps, res: q.res, forceCpu: Boolean(forceCpu) });
+      app._liveShape = app.outShape || 'landscape';
+      app.socket.emit('stream:start', { roomId: app.roomId, targets: app.liveTargets || [], fps: q.fps, res: q.res, forceCpu: Boolean(forceCpu), vertical: isVerticalOutput() });
       const stream = getProgramCompositeStream(q.fps);
       const mimeType = getSupportedWebmMimeType();
       const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
@@ -6603,6 +6820,15 @@
       app.selectedCamId = document.getElementById('selCamDevice')?.value || '';
       app.selectedSpeakerId = document.getElementById('selSpeakerDevice')?.value || '';
       app.qualityPreset = document.getElementById('selQualityPreset')?.value || '1080p30';
+      app.outShape = document.getElementById('selOutputShape')?.value || 'landscape';
+      app.isoRec = document.getElementById('chkIsoRec') ? document.getElementById('chkIsoRec').checked : true;
+      app.vertPan = Number(document.getElementById('rngVertPan')?.value || 50);
+      document.getElementById('wrapVertPan')?.classList.toggle('hidden', app.outShape !== 'vcrop');
+      updateVertGuide();
+      if (app.isLive && app._liveShape && app._liveShape !== app.outShape && (app._liveShape === 'landscape') !== (app.outShape === 'landscape')) {
+        const h0 = document.getElementById('txtStreamHealth');
+        if (h0) h0.innerText = 'Shape change applies on the next Go Live';
+      }
       app.turnConfig = {
         url: document.getElementById('inpTurnUrl')?.value.trim() || '',
         username: document.getElementById('inpTurnUser')?.value.trim() || '',
@@ -6614,6 +6840,9 @@
           selectedCamId: app.selectedCamId,
           selectedSpeakerId: app.selectedSpeakerId,
           qualityPreset: app.qualityPreset,
+          outShape: app.outShape,
+          isoRec: app.isoRec,
+          vertPan: app.vertPan,
           turnConfig: app.turnConfig
         }));
       } catch (e) {}
@@ -6657,6 +6886,14 @@
           const qEl = document.getElementById('selQualityPreset');
           if (qEl) qEl.value = p.qualityPreset;
         }
+        if (p.isoRec != null) { app.isoRec = Boolean(p.isoRec); const ci = document.getElementById('chkIsoRec'); if (ci) ci.checked = app.isoRec; }
+        if (p.outShape) {
+          app.outShape = p.outShape;
+          const oEl = document.getElementById('selOutputShape'); if (oEl) oEl.value = p.outShape;
+          document.getElementById('wrapVertPan')?.classList.toggle('hidden', p.outShape !== 'vcrop');
+        }
+        if (p.vertPan != null) { app.vertPan = Number(p.vertPan); const vp = document.getElementById('rngVertPan'); if (vp) vp.value = app.vertPan; }
+        setTimeout(updateVertGuide, 400);
         if (p.turnConfig) {
           app.turnConfig = p.turnConfig;
           if (document.getElementById('inpTurnUrl')) document.getElementById('inpTurnUrl').value = p.turnConfig.url || '';
@@ -8729,7 +8966,7 @@
           }
           if (app.isRec) {
             try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (e) {}
-            app.isRec = false;
+            app.isRec = false; try { isoStopAll(); } catch (e) {}
             const rb = document.getElementById('btnRecHeader');
             if (rb) rb.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
           }
@@ -8800,18 +9037,21 @@
           const h = document.getElementById('txtStreamHealth');
           if (h) h.innerText = '⚠ ' + ((e && e.error) || 'Recording error');
           try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (er) {}
-          app.isRec = false;
+          app.isRec = false; try { isoStopAll(); } catch (e) {}
           const b = document.getElementById('btnRecHeader');
           if (b) b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
         });
         app.socket.on('rec:autostop', () => {
           try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (er) {}
-          app.isRec = false;
+          app.isRec = false; try { isoStopAll(); } catch (e) {}
           const b = document.getElementById('btnRecHeader');
           if (b) b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
         });
       }
     }
+
+    window.addEventListener('resize', () => { try { updateVertGuide(); } catch (e) {} });
+    setInterval(() => { try { if (app.outShape === 'vcrop') updateVertGuide(); } catch (e) {} }, 1500);
 
     window.addEventListener('beforeunload', ev => {
       if (app.isLive || app.isRec) { ev.preventDefault(); ev.returnValue = ''; }
