@@ -2215,54 +2215,80 @@
       return 16 / 9;
     }
 
+    /* ===== PPT PRO LAYOUT =====
+       One calculation used by BOTH the on-screen stage and the canvas that is streamed.
+       - Slide keeps its real shape (16:9) and its height always equals the speaker column's height,
+         so nothing is left empty between them.
+       - 1 speaker  : tall 9:16 tile (easy to cut as a YouTube Short)
+         2 speakers : two stacked squares      3 : three stacked 6:5 tiles
+         4 : 2x2 grid   5-6 : 2x3 grid   7-8 : 2x4 grid
+       - Whole block is centred, equal margins on every side, speakers on the left or right. */
+    function computePptProLayout(zw, zh, n, slideRatio, side) {
+      const r = slideRatio > 0.3 ? slideRatio : 16 / 9;
+      const base = Math.min(zw, zh);
+      const M = Math.round(base * 0.03);
+      const G = Math.max(6, Math.round(base * 0.022));
+      const availW = zw - 2 * M, availH = zh - 2 * M;
+      if (n <= 0) {
+        let sw = Math.min(availW, availH * r), sh = sw / r;
+        return { slide: { x: (zw - sw) / 2, y: (zh - sh) / 2, w: sw, h: sh }, tiles: [] };
+      }
+      let cols = 1, ratio;
+      if (n === 1) ratio = 9 / 16;
+      else if (n === 2) ratio = 1;
+      else if (n === 3) ratio = 1.2;
+      else { cols = 2; ratio = 0.8; }
+      const rows = Math.ceil(n / cols);
+      const k = (cols * ratio) / rows;
+      const c = (cols - 1) * G - k * (rows - 1) * G;
+      let Hs = (availW - G - c) / (r + k);
+      Hs = Math.min(Hs, availH);
+      const Ws = Hs * r;
+      const tileH = (Hs - (rows - 1) * G) / rows;
+      const tileW = tileH * ratio;
+      const Wc = cols * tileW + (cols - 1) * G;
+      const blockW = Ws + G + Wc;
+      const x0 = (zw - blockW) / 2;
+      const y0 = (zh - Hs) / 2;
+      const slideX = side === 'right' ? x0 + Wc + G : x0;
+      const colX = side === 'right' ? x0 : x0 + Ws + G;
+      const tiles = [];
+      for (let i = 0; i < n; i++) {
+        const rr = Math.floor(i / cols), cc = i % cols;
+        const inRow = rr === rows - 1 ? (n - rr * cols) : cols;
+        const rowW = inRow * tileW + (inRow - 1) * G;
+        const rowX = colX + (Wc - rowW) / 2;
+        tiles.push({ x: rowX + cc * (tileW + G), y: y0 + rr * (tileH + G), w: tileW, h: tileH });
+      }
+      return { slide: { x: slideX, y: y0, w: Ws, h: Hs }, tiles };
+    }
+
     function recalcPptSideTiles() {
       const zone = document.getElementById('stageVideoZone');
       if (!zone) return;
-      const slot = zone.querySelector('.ppt-slide-slot');
-      const fit = zone.querySelector('.ppt-slide-fit');
-      if (slot && fit) {
-        const zr = zone.getBoundingClientRect();
-        const maxSlotW = Math.max(80, Math.floor((zr.width - 24) * ((app.pptSplit || 72) / 100)));
-        const sr = slot.getBoundingClientRect();
-        const sh = Math.max(30, Math.floor(sr.height));
-        const natRatio = getActiveSlideAspectRatio();
-        let fw = Math.floor(Math.min(maxSlotW, sh * natRatio));
-        let fh = Math.round(fw / natRatio);
-        if (fh > sh) {
-          fh = sh;
-          fw = Math.floor(fh * natRatio);
-        }
-        fw = Math.max(40, fw);
-        fh = Math.max(30, fh);
-        slot.style.flex = `0 0 ${fw}px`;
-        fit.style.width = fw + 'px';
-        fit.style.height = fh + 'px';
+      const pro = zone.querySelector('.ppt-pro');
+      if (!pro) return;
+      const cs = getComputedStyle(zone);
+      const zw = zone.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const zh = zone.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      if (zw < 60 || zh < 60) return;
+      const tiles = Array.from(pro.querySelectorAll('.ppt-side-tile'));
+      const L = computePptProLayout(zw, zh, tiles.length, getActiveSlideAspectRatio(), app.layout === 'ppt_r' ? 'right' : 'left');
+      const slot = pro.querySelector('.ppt-slide-slot');
+      if (slot) {
+        slot.style.left = Math.round(L.slide.x) + 'px';
+        slot.style.top = Math.round(L.slide.y) + 'px';
+        slot.style.width = Math.round(L.slide.w) + 'px';
+        slot.style.height = Math.round(L.slide.h) + 'px';
       }
-      const col = zone.querySelector('.ppt-side-col');
-      if (!col) return;
-      const cells = col.querySelectorAll('.ppt-side-cell');
-      if (!cells.length) return;
-      const ratio = getShapeRatio();
-      const shapeCss = app.shape === '1:1' ? '1 / 1' : (app.shape === '3:4' ? '3 / 4' : '16 / 9');
-      cells.forEach(cell => {
-        const box = cell.querySelector('.ppt-side-tile');
-        if (!box) return;
-        const r = cell.getBoundingClientRect();
-        const cw = Math.max(30, Math.floor(r.width - 2));
-        const ch = Math.max(20, Math.floor(r.height - 2));
-        let tw = Math.floor(Math.min(cw, ch * ratio));
-        let th = Math.round(tw / ratio);
-        if (th > ch) {
-          th = ch;
-          tw = Math.floor(th * ratio);
-        }
-        const w = Math.max(28, tw);
-        const h = Math.max(20, th);
-        box.style.flexShrink = '0';
-        box.style.width = w + 'px';
-        box.style.height = h + 'px';
-        box.style.aspectRatio = shapeCss;
-        const mini = w < 175 || h < 105;
+      tiles.forEach((box, i) => {
+        const t = L.tiles[i];
+        if (!t) return;
+        box.style.left = Math.round(t.x) + 'px';
+        box.style.top = Math.round(t.y) + 'px';
+        box.style.width = Math.round(t.w) + 'px';
+        box.style.height = Math.round(t.h) + 'px';
+        const mini = t.w < 150 || t.h < 95;
         box.classList.toggle('mini-tile', mini);
         box.querySelector('.video-tile')?.classList.toggle('mini-tile', mini);
       });
@@ -2398,22 +2424,10 @@
       if (app.layout === 'ppt' || app.layout === 'ppt_r') {
         const others = onStage.slice(0, 8);
         const s = app.slides[app.slideIdx] || app.slides[0];
-        const isDense = others.length >= 3;
-        const twoCol = others.length > 4;
-        const slideColHTML = `<div style="flex: 0 0 ${app.pptSplit}%;" class="ppt-slide-slot h-full min-w-0 flex items-center justify-center overflow-hidden"><div class="ppt-slide-fit overflow-hidden rounded-sm">${buildSlideFrameHTML(s)}</div></div>`;
-        const resizerHTML = `<div class="ppt-resizer-line" onpointerdown="startPptResize(event)"></div>`;
-        const callersColHTML = `
-          <div class="ppt-side-col flex-1 h-full min-w-0 ${twoCol ? 'grid grid-cols-2 auto-rows-fr' : 'flex flex-col justify-center'} gap-1 overflow-hidden ${isDense ? 'dense-col' : ''}">
-            ${others.map(c => `
-              <div class="ppt-side-cell ${twoCol ? 'min-h-0 w-full h-full' : 'flex-1 min-h-0 w-full'} flex items-center justify-center overflow-hidden">
-                <div class="ppt-side-tile overflow-hidden">${buildTileHTML(c)}</div>
-              </div>
-            `).join('')}
-          </div>
-        `;
         zone.innerHTML = `
-          <div class="w-full h-full flex items-center gap-0.5 overflow-hidden">
-            ${app.layout === 'ppt' ? slideColHTML + resizerHTML + callersColHTML : callersColHTML + resizerHTML + slideColHTML}
+          <div class="ppt-pro" style="position:relative; width:100%; height:100%; overflow:hidden;">
+            <div class="ppt-slide-slot" style="position:absolute; overflow:hidden; border-radius:8px;"><div class="ppt-slide-fit overflow-hidden" style="width:100%; height:100%;">${buildSlideFrameHTML(s)}</div></div>
+            ${others.map(c => `<div class="ppt-side-tile overflow-hidden" style="position:absolute; border-radius:10px;">${buildTileHTML(c)}</div>`).join('')}
           </div>
         `;
         attachHostVideo();
@@ -5425,29 +5439,12 @@
           drawCallerTileOnCanvas(ctx, onStage[1], sx + sq + 16, sy, sq, sq, 'B');
           drawVsEmblemOnCanvas(ctx, padX + zoneW / 2, sy + sq / 2, app.vsStyle, sy, sq);
         } else if (app.layout === 'ppt' || app.layout === 'ppt_r') {
-          const splitFrac = (app.pptSplit || 72) / 100;
-          const maxSlideW = Math.round((zoneW - 14) * splitFrac);
-          const fitted = fitSlideRectInBox(0, 0, maxSlideW, zoneH, getActiveSlideAspectRatio());
-          const slideW = Math.round(fitted.fw);
-          const colW = zoneW - 14 - slideW;
-          const slideX = app.layout === 'ppt' ? padX : (padX + colW + 14);
-          const colX = app.layout === 'ppt' ? (padX + slideW + 14) : padX;
-          drawSlideBoxOnCanvas(ctx, slideX, topY, slideW, zoneH);
-
           const others = onStage.slice(0, 8);
-          const gap = 8;
-          const cols = others.length > 4 ? 2 : 1;
-          const rows = Math.ceil(others.length / cols);
-          const cellW = (colW - gap * (cols - 1)) / cols;
-          const cellH = (zoneH - gap * (rows - 1)) / rows;
+          const L = computePptProLayout(zoneW, zoneH, others.length, getActiveSlideAspectRatio(), app.layout === 'ppt_r' ? 'right' : 'left');
+          drawSlideBoxOnCanvas(ctx, padX + L.slide.x, topY + L.slide.y, L.slide.w, L.slide.h);
           others.forEach((c, i) => {
-            const r = Math.floor(i / cols);
-            const col = i % cols;
-            let tw = Math.min(cellW, cellH * ratio);
-            let th = tw / ratio;
-            const tx = colX + col * (cellW + gap) + (cellW - tw) / 2;
-            const ty = topY + r * (cellH + gap) + (cellH - th) / 2;
-            drawCallerTileOnCanvas(ctx, c, tx, ty, tw, th);
+            const t = L.tiles[i];
+            if (t) drawCallerTileOnCanvas(ctx, c, padX + t.x, topY + t.y, t.w, t.h);
           });
         } else {
           const list = app.layout === 'duo' ? onStage.slice(0, 2) : (app.layout === 'solo' ? [onStage[0]] : onStage);
