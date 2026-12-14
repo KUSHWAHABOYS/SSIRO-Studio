@@ -2885,7 +2885,7 @@
             <button onclick="event.stopPropagation(); toggleCallerMic('${c.id}')" class="hover:text-white" title="Toggle Mic">
               <i class="fa-solid ${c.mic ? 'fa-microphone text-emerald-400' : 'fa-microphone-slash text-red-500'}"></i>
             </button>
-            <span class="text-[10px] font-mono ${c.onStage ? 'text-emerald-400' : 'text-zinc-500'}">${c.onStage ? 'LIVE' : 'BACK'}</span>
+            <span class="text-[10px] font-mono ${c.away ? 'text-amber-400' : (c.onStage ? 'text-emerald-400' : 'text-zinc-500')}">${c.away ? 'AWAY' : (c.onStage ? 'LIVE' : 'BACK')}</span>
             ${!c.isHost
               ? `<button onclick="event.stopPropagation(); openGuestDossier('${c.id}')" class="text-sky-400 hover:text-white" title="Inspect IP / GPS"><i class="fa-solid fa-id-card"></i></button>`
               : `<i class="fa-solid fa-crown text-amber-400 text-[10px]" title="Host"></i>`

@@ -2834,7 +2834,7 @@ io.on('connection', socket => {
     if (!roomId || !rooms.has(roomId)) return;
     const room = rooms.get(roomId);
     if (role === 'guest' && guestId) {
-      // A phone that dims its screen drops the socket for a moment: keep the guest for 60 s so they can come back
+      // A phone that dims its screen drops the socket for a moment: keep the guest for 5 min so they can come back
       // on the same seat (stage position, mic and camera settings) instead of vanishing from the host.
       const pk = roomId + '|' + guestId;
       socket.to(roomId).emit('studio:signal', { type: 'guest:away', from: 'guest', roomId, guestId });
@@ -2843,7 +2843,7 @@ io.on('connection', socket => {
         pendingGuestLeaves.delete(pk);
         room.guests.delete(guestId);
         io.to(roomId).emit('studio:signal', { type: 'guest:leave', from: 'guest', roomId, guestId });
-      }, 60000));
+      }, 300000));
     } else if (role === 'host' && room.hostSocketId === socket.id) {
       room.hostSocketId = null;
       stopFfmpegRoom(roomId);

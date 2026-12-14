@@ -558,7 +558,19 @@
 
     const state = {
       step: 1,
-      guestId: 'live-' + Math.random().toString(36).slice(2, 8),
+      // Same phone = same seat: a reloaded / re-opened tab keeps its identity for 6 hours, so the host
+      // does not see a brand-new backstage guest every time the browser drops the page.
+      guestId: (function () {
+        try {
+          const room = (location.pathname.split('/').filter(Boolean).pop() || 'room') + '';
+          const key = 'ssiro_guest_id_' + room;
+          const saved = JSON.parse(localStorage.getItem(key) || 'null');
+          if (saved && saved.id && Date.now() - saved.t < 6 * 3600 * 1000) { saved.t = Date.now(); localStorage.setItem(key, JSON.stringify(saved)); return saved.id; }
+          const id = 'live-' + Math.random().toString(36).slice(2, 8);
+          localStorage.setItem(key, JSON.stringify({ id, t: Date.now() }));
+          return id;
+        } catch (e) { return 'live-' + Math.random().toString(36).slice(2, 8); }
+      })(),
       guestUid: getOrCreateGuestUid(),
       roomId: urlParams.get('room') || 'room-ssiro-01',
       serverUrl: urlParams.get('server') || (location.protocol.startsWith('http') ? location.origin : ''),
