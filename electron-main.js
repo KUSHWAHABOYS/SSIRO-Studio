@@ -132,6 +132,16 @@ app.whenReady().then(async () => {
 
   await startServer(PORT);
 
+  // Auto-update from GitHub Releases (installed EXE only; never blocks startup)
+  if (app.isPackaged) {
+    try {
+      const { autoUpdater } = require('electron-updater');
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    } catch (e) {}
+  }
+
   if (hasValidLocalLicense()) {
     createStudioWindow();
   } else {

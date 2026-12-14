@@ -79,3 +79,15 @@ git remote add origin https://github.com/YOUR_USERNAME/TheHistoFy-Studio-Pro.git
 git branch -M main
 git push -u origin main
 ```
+
+---
+
+## दूसरों के लिए: EXE डाउनलोड कैसे करें (Co-host / दोस्त)
+
+1. इस पेज पर दाईं तरफ़ **Releases** पर क्लिक करें → सबसे ऊपर वाले वर्ज़न में **`TheHistoFy-Studio-Pro-Setup-x.x.x.exe`** डाउनलोड करें।
+2. उसे चलाकर इंस्टॉल करें। पहली बार खुलने पर यह अपने-आप मुफ़्त tunnel डाउनलोड करता है और आपके PC के हिसाब से वीडियो क्वालिटी चुनता है।
+3. **हर इंसान का डेटा सिर्फ़ उसके अपने PC पर रहता है** (Stream Key, YouTube कनेक्शन, रिकॉर्डिंग, PIN)। यह कोड में या GitHub पर नहीं जाता, और किसी दूसरे के साथ साझा नहीं होता।
+4. इंस्टॉल के बाद नए वर्ज़न आने पर ऐप अपने-आप अपडेट हो जाता है।
+
+## मालिक के लिए: नया वर्ज़न कैसे निकालें
+- कोड बदलकर `package.json` में `version` बढ़ाएँ, फिर `git tag v1.2.0 && git push --tags`। GitHub अपने-आप Windows installer बनाकर Releases में रख देता है।
