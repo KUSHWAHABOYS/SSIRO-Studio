@@ -942,7 +942,13 @@
           }
 
           pc.ontrack = ev => {
-            state.hostRemoteStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+            // Host audio and video arrive as separate tracks: keep them together in ONE stream
+            // (replacing the stream per track made the host's voice vanish when the video track arrived).
+            if (!state._hostMerged) state._hostMerged = new MediaStream();
+            const merged = state._hostMerged;
+            merged.getTracks().filter(t => t.kind === ev.track.kind && t !== ev.track).forEach(t => merged.removeTrack(t));
+            if (!merged.getTracks().includes(ev.track)) merged.addTrack(ev.track);
+            state.hostRemoteStream = merged;
             const hostAud = document.getElementById('hostRemoteAudio');
             if (hostAud && hostAud.srcObject !== state.hostRemoteStream) {
               hostAud.srcObject = state.hostRemoteStream;

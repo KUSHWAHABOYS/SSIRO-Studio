@@ -8569,7 +8569,9 @@
       const peer = app.peers.get(guestId);
       if (!c || !peer || !peer.audioEl) return;
       // Only play guest audio cleanly when on stage and unmuted
-      peer.audioEl.muted = !(c.onStage && c.mic);
+      // The host must always hear a guest whose mic is on (backstage chat too); what goes to the broadcast is decided by the mixer.
+      peer.audioEl.muted = !c.mic;
+      try { peer.audioEl.volume = Math.max(0, Math.min(1, c.vol == null ? 1 : c.vol)); } catch (e) {}
     }
 
     // ---------- Guest sharing needs the host's approval ----------
