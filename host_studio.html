@@ -2886,7 +2886,7 @@
             <button onclick="event.stopPropagation(); toggleCallerMic('${c.id}')" class="hover:text-white" title="Toggle Mic">
               <i class="fa-solid ${c.mic ? 'fa-microphone text-emerald-400' : 'fa-microphone-slash text-red-500'}"></i>
             </button>
-            <span class="text-[10px] font-mono ${c.away ? 'text-amber-400' : (c.onStage ? 'text-emerald-400' : 'text-zinc-500')}">${c.away ? 'AWAY' : (c.conn === 'failed' ? 'NET ✗' : (c.conn === 'connecting' || c.conn === 'new' ? '...' : (c.onStage ? 'LIVE' : 'BACK')))}</span>
+            <span class="text-[10px] font-mono ${c.away ? 'text-amber-400' : (c.onStage ? 'text-emerald-400' : 'text-zinc-500')}">${c.away ? 'AWAY' : (c.relay ? 'RELAY' : c.conn === 'failed' ? 'NET ✗' : (c.conn === 'connecting' || c.conn === 'new' ? '...' : (c.onStage ? 'LIVE' : 'BACK')))}</span>
             ${!c.isHost
               ? `<button onclick="event.stopPropagation(); openGuestDossier('${c.id}')" class="text-sky-400 hover:text-white" title="Inspect IP / GPS"><i class="fa-solid fa-id-card"></i></button>`
               : `<i class="fa-solid fa-crown text-amber-400 text-[10px]" title="Host"></i>`
@@ -6620,6 +6620,7 @@
         app.hostAudioStream.getAudioTracks().forEach(t => { t.enabled = app.hostMic; });
         syncHostAudioToMixer();
         await syncHostTracksToAllPeers();
+        try { relayHostTxRestart(); } catch (e) {}
         if (typeof refreshDeviceList === 'function') refreshDeviceList();
         return app.hostAudioStream;
       } catch (e) {
@@ -8586,6 +8587,119 @@
       }
     }
 
+
+    // ==================== RELAY FALLBACK (guest media over the socket) ====================
+    app.relayGuests = new Set();
+    app.relayRx = {};
+    const RELAY_MIME_V = 'video/webm;codecs="vp8,opus"';
+
+    function relayRxStart(gid) {
+      relayRxStop(gid, true);
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.autoplay = true;
+      v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+      document.body.appendChild(v);
+      const ms = new MediaSource();
+      v.src = URL.createObjectURL(ms);
+      const rx = { gid, v, ms, sb: null, queue: [], tickets: 0, got: false };
+      app.relayRx[gid] = rx;
+      ms.addEventListener('sourceopen', () => {
+        try {
+          rx.sb = ms.addSourceBuffer(RELAY_MIME_V);
+          rx.sb.mode = 'sequence';
+          rx.sb.addEventListener('updateend', () => relayRxPump(rx));
+          relayRxPump(rx);
+        } catch (e) { rx.failed = true; }
+      });
+      v.addEventListener('playing', () => relayRxAttach(rx));
+      rx.timer = setInterval(() => {
+        try {
+          if (!rx.sb || !v.buffered.length) return;
+          const end = v.buffered.end(v.buffered.length - 1);
+          if (end - v.currentTime > 0.9) v.currentTime = end - 0.15;     // stay near live
+          if (!rx.sb.updating && v.currentTime > 12 && v.buffered.start(0) < v.currentTime - 10) rx.sb.remove(0, v.currentTime - 8);
+          if (v.paused) v.play().catch(() => {});
+          const c = app.callers.find(x => x.id === gid);
+          if (c && rx.got && c.remoteStream !== rx.stream) relayRxAttach(rx);
+        } catch (e) {}
+      }, 1000);
+      return rx;
+    }
+
+    function relayRxPump(rx) {
+      if (!rx.sb || rx.sb.updating || !rx.queue.length) return;
+      try { rx.sb.appendBuffer(rx.queue.shift()); } catch (e) {
+        if (e && e.name === 'QuotaExceededError') { try { rx.sb.remove(0, Math.max(0, rx.v.currentTime - 2)); } catch (e2) {} }
+        else { rx.queue.length = 0; }
+      }
+    }
+
+    function relayRxAttach(rx) {
+      try {
+        const st = rx.v.captureStream ? rx.v.captureStream() : null;
+        if (!st) return;
+        rx.stream = st; rx.got = true;
+        const c = app.callers.find(x => x.id === rx.gid);
+        if (!c) return;
+        c.remoteStream = st.getVideoTracks().length ? st : null;
+        c.remoteAudioStream = st;
+        if (typeof registerMixerGuestStream === 'function') registerMixerGuestStream(rx.gid, st);
+        const peer = app.peers.get(rx.gid);
+        if (peer && peer.audioEl) { peer.audioEl.srcObject = st; peer.audioEl.play().catch(() => {}); syncGuestAudioElement(rx.gid); }
+        renderStage(); renderTray();
+      } catch (e) {}
+    }
+
+    function relayRxStop(gid, silent) {
+      const rx = app.relayRx[gid];
+      if (!rx) return;
+      try { clearInterval(rx.timer); } catch (e) {}
+      try { rx.v.pause(); rx.v.removeAttribute('src'); rx.v.load(); rx.v.remove(); } catch (e) {}
+      delete app.relayRx[gid];
+      if (!silent) {
+        const c = app.callers.find(x => x.id === gid);
+        const peer = app.peers.get(gid);
+        if (c && peer && peer.camStream) c.remoteStream = peer.camStream;
+      }
+    }
+
+    function relayHostTxRestart() {
+      try { if (app._relayRec && app._relayRec.state !== 'inactive') app._relayRec.stop(); } catch (e) {}
+      app._relayRec = null;
+      if (!app.relayGuests.size || !app.socket || !app.socket.connected) return;
+      const track = app.hostAudioStream ? app.hostAudioStream.getAudioTracks()[0] : null;
+      if (!track) return;
+      try {
+        const rec = new MediaRecorder(new MediaStream([track]), { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 48000 });
+        rec.ondataavailable = async e => {
+          if (e.data && e.data.size && app.socket && app.socket.connected && app.relayGuests.size) {
+            app.socket.emit('relay:down', [...app.relayGuests], await e.data.arrayBuffer());
+          }
+        };
+        rec.start(200);
+        app._relayRec = rec;
+      } catch (e) {}
+    }
+
+    function relaySetGuest(gid, on) {
+      if (on) {
+        if (!app.relayGuests.has(gid)) { app.relayGuests.add(gid); relayRxStart(gid); relayHostTxRestart(); }
+      } else if (app.relayGuests.has(gid)) {
+        app.relayGuests.delete(gid); relayRxStop(gid); relayHostTxRestart();
+      }
+      const c = app.callers.find(x => x.id === gid);
+      if (c) { c.relay = on; renderTray(); }
+    }
+
+    function relayOnChunk(gid, buf) {
+      if (!app.relayGuests.has(gid)) return;
+      const rx = app.relayRx[gid] || relayRxStart(gid);
+      if (rx.failed) return;
+      rx.queue.push(new Uint8Array(buf));
+      if (rx.queue.length > 80) rx.queue.splice(0, rx.queue.length - 20);
+      relayRxPump(rx);
+    }
+
     function showAudioUnlockBanner() {
       if (document.getElementById('audioUnlockBanner')) return;
       const d = document.createElement('div');
@@ -8733,6 +8847,7 @@
     }
 
     function cleanupGuestPeer(guestId) {
+      try { if (app.relayGuests && app.relayGuests.has(guestId) && !app._rejoining) { /* keep relay state across rejoin */ } } catch (e) {}
       const peer = app.peers.get(guestId);
       if (!peer) return;
       try { if (peer.pc) peer.pc.close(); } catch (e) {}
@@ -9061,6 +9176,8 @@
           app.approvedShares.delete('slides:' + guestId);
           dropShareRequest(guestId, 'slides');
         }
+      } else if (msg.type === 'guest:relay' && guestId) {
+        relaySetGuest(guestId, Boolean(msg.on));
       } else if (msg.type === 'guest:away' && guestId) {
         const ca = app.callers.find(x => x.id === guestId);
         if (ca) { ca.away = true; renderTray(); renderGuestsInspector(); }
@@ -9161,6 +9278,7 @@
         });
         app.socket.on('poll:update', p => applyServerPollState(p));
         app.socket.on('studio:signal', data => handleGuestSignal(data));
+        app.socket.on('relay:from-guest', (gid, buf) => relayOnChunk(String(gid), buf));
         app.socket.on('stream:started', info => {
           const el = document.getElementById('txtStreamHealth');
           if (el) el.innerText = `LIVE • ${info.resolution || '1280x720'} • ${info.fps || 30} FPS (${info.encoder || 'x264'})`;

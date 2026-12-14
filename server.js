@@ -2569,6 +2569,27 @@ io.on('connection', socket => {
     if (ws) { socket.data.isoStreams.delete(key); try { ws.end(); } catch (e) {} }
   });
 
+ // ---- Relay fallback: audio/video travels over the same socket (works through the tunnel on ANY network) ----
+  socket.on('relay:up', buf => {
+    if (!socket.data || socket.data.role !== 'guest' || !socket.data.guestId) return;
+    const room = rooms.get(socket.data.roomId);
+    if (!room || !room.hostSocketId) return;
+    let b; try { b = Buffer.from(buf); } catch (e) { return; }
+    if (!b.length || b.length > 2 * 1024 * 1024) return;
+    io.to(room.hostSocketId).emit('relay:from-guest', socket.data.guestId, b);
+  });
+
+  socket.on('relay:down', (targets, buf) => {
+    if (!isHostSocketAuthorized(socket) || !Array.isArray(targets)) return;
+    const rid = socket.data && socket.data.roomId;
+    let b; try { b = Buffer.from(buf); } catch (e) { return; }
+    if (!b.length || b.length > 2 * 1024 * 1024) return;
+    targets.slice(0, 12).forEach(gid => {
+      const sid = guestSocketIds.get(rid + '|' + String(gid));
+      if (sid) io.to(sid).emit('relay:from-host', b);
+    });
+  });
+
   socket.on('rec:stop', ({ roomId } = {}) => {
     if (!isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId);
@@ -2680,6 +2701,7 @@ io.on('connection', socket => {
     socket.data.roomId = rid;
     socket.data.guestId = guestId;
     socket.join(rid);
+    guestSocketIds.set(rid + '|' + guestId, socket.id);
     const room = getOrCreateRoom(rid);
     socket.emit('guest:joined', { roomId: rid, guestId, clientIp });
     if (room.flaggedGpsEmails.length || room.requireAllGps || room.requireGoogleAuth) {
@@ -2874,6 +2896,7 @@ io.on('connection', socket => {
 });
 
 const pendingGuestLeaves = new Map();
+const guestSocketIds = new Map();
 
 function startServer(port = PORT) {
   return new Promise(resolve => {

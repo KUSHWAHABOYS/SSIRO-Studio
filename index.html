@@ -2155,6 +2155,102 @@
       initGuestApp();
     }
 
+    // ==================== RELAY FALLBACK: media over the socket when WebRTC cannot connect ====================
+    const relay = { on: false, rec: null, sig: '', since: 0, okSince: 0, ms: null, sb: null, queue: [], bound: false };
+
+    function relayTxStart() {
+      try { if (relay.rec && relay.rec.state !== 'inactive') relay.rec.stop(); } catch (e) {}
+      relay.rec = null;
+      if (!relay.on || !state.localStream || !state.socket || !state.socket.connected) return;
+      const hasV = state.localStream.getVideoTracks().length > 0 && state.isCamOn;
+      const tracks = [...state.localStream.getAudioTracks(), ...(hasV ? state.localStream.getVideoTracks() : [])];
+      if (!tracks.length) return;
+      try {
+        const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: hasV ? 'video/webm;codecs="vp8,opus"' : 'audio/webm;codecs=opus', videoBitsPerSecond: 450000, audioBitsPerSecond: 48000 });
+        rec.ondataavailable = async e => {
+          if (e.data && e.data.size && state.socket && state.socket.connected && relay.on) state.socket.emit('relay:up', await e.data.arrayBuffer());
+        };
+        rec.start(200);
+        relay.rec = rec;
+        relay.sig = tracks.map(t => t.id).join(',');
+      } catch (e) {}
+    }
+
+    function relaySetMode(on) {
+      if (relay.on === on) return;
+      relay.on = on;
+      sendGuestSignal({ type: 'guest:relay', on });
+      if (on) {
+        relayRxInit();
+        relayTxStart();
+        showToast('Direct connection blocked - using safe relay mode (small delay)');
+      } else {
+        try { if (relay.rec && relay.rec.state !== 'inactive') relay.rec.stop(); } catch (e) {}
+        relay.rec = null;
+      }
+    }
+
+    function relayRxInit() {
+      const a = document.getElementById('hostRemoteAudio');
+      if (!a) return;
+      relay.queue = [];
+      relay.ms = new MediaSource();
+      a.srcObject = null;
+      a.src = URL.createObjectURL(relay.ms);
+      relay.ms.addEventListener('sourceopen', () => {
+        try {
+          relay.sb = relay.ms.addSourceBuffer('audio/webm;codecs="opus"');
+          relay.sb.mode = 'sequence';
+          relay.sb.addEventListener('updateend', relayRxPump);
+          relayRxPump();
+        } catch (e) {}
+      });
+      a.play().catch(() => { try { showGuestAudioTap(); } catch (e) {} });
+    }
+
+    function relayRxPump() {
+      if (!relay.sb || relay.sb.updating || !relay.queue.length) return;
+      try { relay.sb.appendBuffer(relay.queue.shift()); } catch (e) {
+        if (e && e.name === 'QuotaExceededError') { try { const a = document.getElementById('hostRemoteAudio'); relay.sb.remove(0, Math.max(0, a.currentTime - 2)); } catch (e2) {} }
+      }
+    }
+
+    function bindRelaySocket() {
+      if (relay.bound || !state.socket) return;
+      relay.bound = true;
+      state.socket.on('relay:from-host', buf => {
+        if (!relay.on) return;
+        relay.queue.push(new Uint8Array(buf));
+        if (relay.queue.length > 80) relay.queue.splice(0, relay.queue.length - 20);
+        relayRxPump();
+      });
+      state.socket.on('connect', () => { if (relay.on) { relay.sig = ''; sendGuestSignal({ type: 'guest:relay', on: true }); } });
+    }
+
+    setInterval(() => {
+      try {
+        bindRelaySocket();
+        if (state.step < 2 || !state.socket || !state.socket.connected) return;
+        const pc = state.peerConn;
+        const connected = pc && (pc.connectionState === 'connected');
+        const now = Date.now();
+        if (connected) {
+          relay.since = 0;
+          if (!relay.okSince) relay.okSince = now;
+          if (relay.on && now - relay.okSince > 6000) { relaySetMode(false); const a = document.getElementById('hostRemoteAudio'); if (a && state.hostRemoteStream) { a.removeAttribute('src'); a.srcObject = state.hostRemoteStream; a.play().catch(() => {}); } }
+        } else {
+          relay.okSince = 0;
+          if (!relay.since) relay.since = now;
+          if (!relay.on && now - relay.since > 9000) relaySetMode(true);
+        }
+        if (relay.on) {
+          const cur = state.localStream ? [...state.localStream.getAudioTracks(), ...(state.isCamOn ? state.localStream.getVideoTracks() : [])].map(t => t.id).join(',') : '';
+          if (cur !== relay.sig || !relay.rec || relay.rec.state === 'inactive') relayTxStart();
+        }
+      } catch (e) {}
+    }, 1500);
+    window.__relayForce = function () { try { if (state.peerConn) state.peerConn.close(); } catch (e) {} state.peerConn = null; relay.since = Date.now() - 20000; };
+
     // ==================== KEEP-ALIVE: phone sleep, audio unlock ====================
     let guestWakeLock = null;
     async function requestGuestWakeLock() {
