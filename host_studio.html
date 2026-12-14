@@ -1680,6 +1680,15 @@
           </select>
         </div>
         <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+          <label class="text-[10px] font-bold text-sky-300 block">Recordings folder (keeps C: drive free)</label>
+          <input id="inpRecDir" type="text" placeholder="D:\\TheHistoFy-Studio\\Recordings" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="saveRecordingsDir()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">Save</button>
+            <button onclick="openRecordingsDir()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">Open folder</button>
+            <span id="txtStorageStatus" class="text-[10.5px] text-slate-400"></span>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
           <label class="text-[10px] font-bold text-amber-300 block">Custom TURN Server (Optional)</label>
           <input id="inpTurnUrl" type="text" oninput="saveHardwarePrefs()" placeholder="turn:your-turn-server:3478" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
           <div class="grid grid-cols-2 gap-1.5">
@@ -5630,7 +5639,7 @@
                 const buf = await e.data.arrayBuffer();
                 app.socket.emit('rec:chunk', buf);
               }
-              if (app.recChunks.length < 300) app.recChunks.push(e.data);
+              if (!useDiskSocket && app.recChunks.length < 300) app.recChunks.push(e.data);
             }
           };
           app.mediaRecorder.onstop = () => {
@@ -6223,6 +6232,31 @@
       } catch (e) {}
     }
 
+    function fmtGB(b) { return b < 0 ? '?' : (b / 1073741824).toFixed(1) + ' GB'; }
+    async function loadStorageStatus() {
+      try {
+        const j = await (await fetch('/api/storage', { headers: getHostAuthHeaders() })).json();
+        if (!j || !j.ok) return;
+        const inp = document.getElementById('inpRecDir'); if (inp && !inp.value) inp.value = j.recordingsDir;
+        const st = document.getElementById('txtStorageStatus');
+        if (st) {
+          st.innerText = `Free ${fmtGB(j.freeBytes)} • Used ${fmtGB(j.usedBytes)}`;
+          st.className = 'text-[10.5px] ' + ((j.freeBytes >= 0 && j.freeBytes < j.minFreeBytes * 2) ? 'text-red-400' : 'text-slate-400');
+        }
+      } catch (e) {}
+    }
+    async function saveRecordingsDir() {
+      const st = document.getElementById('txtStorageStatus');
+      try {
+        const r = await fetch('/api/storage', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, getHostAuthHeaders()), body: JSON.stringify({ recordingsDir: document.getElementById('inpRecDir').value.trim() }) });
+        const j = await r.json();
+        if (!j.ok) { if (st) { st.innerText = j.error || 'Failed'; st.className = 'text-[10.5px] text-red-400'; } return; }
+        loadStorageStatus();
+      } catch (e) { if (st) st.innerText = 'Error: ' + e.message; }
+    }
+    async function openRecordingsDir() {
+      try { await fetch('/api/storage/open', { method: 'POST', headers: getHostAuthHeaders() }); } catch (e) {}
+    }
     async function saveServerTurnConfig() {
       const st = document.getElementById('txtTurnStatus');
       try {
@@ -8320,6 +8354,19 @@
         });
         app.socket.on('rec:saved', () => {
           loadDiskRecordings();
+          loadStorageStatus();
+        });
+        app.socket.on('rec:error', e => {
+          const st = document.getElementById('txtStorageStatus');
+          if (st) { st.innerText = (e && e.error) || 'Recording error'; st.className = 'text-[10.5px] text-red-400'; }
+          const h = document.getElementById('txtStreamHealth');
+          if (h) h.innerText = '⚠ ' + ((e && e.error) || 'Recording error');
+        });
+        app.socket.on('rec:autostop', () => {
+          try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (er) {}
+          app.isRec = false;
+          const b = document.getElementById('btnRecHeader');
+          if (b) b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
         });
       }
     }
@@ -8328,6 +8375,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadHardwarePrefs();
       loadServerTurnStatus();
+      loadStorageStatus();
+      setInterval(loadStorageStatus, 60000);
       refreshIceServers(true);
       (function pollTunnel(n) {
         fetch('/api/tunnel', { headers: getHostAuthHeaders() }).then(r => r.json()).then(j => {

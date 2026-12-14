@@ -108,7 +108,23 @@ const activeFfmpegProcesses = new Map();
 const activeYoutubeChatPollers = new Map();
 const activeRecordingStreams = new Map();
 
-const RECORDINGS_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'recordings');
+// Recordings go to a folder YOU choose (default: D:\TheHistoFy-Studio\Recordings if a D: drive exists,
+// else Videos\TheHistoFy-Studio) so the C: drive never fills up. Nothing else big is stored.
+const STORAGE_CFG = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'assets', 'storage.json');
+function defaultRecordingsDir() {
+  if (process.env.HISTOFY_RECORDINGS_DIR) return process.env.HISTOFY_RECORDINGS_DIR;
+  if (process.platform === 'win32' && fs.existsSync('D:\\')) return 'D:\\TheHistoFy-Studio\\Recordings';
+  return path.join(os.homedir(), 'Videos', 'TheHistoFy-Studio');
+}
+function loadRecordingsDir() {
+  try {
+    const c = JSON.parse(fs.readFileSync(STORAGE_CFG, 'utf8'));
+    if (c && c.recordingsDir) return String(c.recordingsDir);
+  } catch (e) {}
+  return defaultRecordingsDir();
+}
+let RECORDINGS_DIR = loadRecordingsDir();
+const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024; // stop recording below 2 GB free
 function ensureRecordingsDir() {
   try {
     if (!fs.existsSync(RECORDINGS_DIR)) fs.mkdirSync(RECORDINGS_DIR, { recursive: true });
@@ -698,6 +714,48 @@ app.get('/api/system-status', requireHostAuth, (req, res) => {
     totalMemGB: Math.round(os.totalmem() / 1073741824),
     recommended: recommendQuality()
   });
+});
+
+function dirSizeBytes(dir) {
+  let t = 0;
+  try { for (const n of fs.readdirSync(dir)) { try { t += fs.statSync(path.join(dir, n)).size; } catch (e) {} } } catch (e) {}
+  return t;
+}
+function freeBytesFor(dir) {
+  try {
+    let d = dir;
+    while (d && !fs.existsSync(d)) { const up = path.dirname(d); if (up === d) break; d = up; }
+    const st = fs.statfsSync(d);
+    return Number(st.bavail) * Number(st.bsize);
+  } catch (e) { return -1; }
+}
+app.get('/api/storage', requireHostAuth, (req, res) => {
+  res.json({ ok: true, recordingsDir: RECORDINGS_DIR, freeBytes: freeBytesFor(RECORDINGS_DIR), usedBytes: dirSizeBytes(RECORDINGS_DIR), minFreeBytes: MIN_FREE_BYTES });
+});
+app.post('/api/storage', requireHostAuth, (req, res) => {
+  const dir = String((req.body && req.body.recordingsDir) || '').trim();
+  if (!dir || dir.length > 300 || !path.isAbsolute(dir)) return res.status(400).json({ ok: false, error: 'Enter a full folder path, e.g. D:\\TheHistoFy-Studio\\Recordings' });
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, '.write_test');
+    fs.writeFileSync(probe, 'ok'); fs.unlinkSync(probe);
+  } catch (e) { return res.status(400).json({ ok: false, error: 'Cannot write to that folder: ' + e.message }); }
+  try {
+    fs.mkdirSync(path.dirname(STORAGE_CFG), { recursive: true });
+    fs.writeFileSync(STORAGE_CFG, JSON.stringify({ recordingsDir: dir }));
+  } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  RECORDINGS_DIR = dir;
+  res.json({ ok: true, recordingsDir: RECORDINGS_DIR, freeBytes: freeBytesFor(dir) });
+});
+app.post('/api/storage/open', requireHostAuth, (req, res) => {
+  if (!isDirectLocalReq(req)) return res.status(403).json({ ok: false, error: 'Only on the studio PC' });
+  ensureRecordingsDir();
+  try {
+    const opener = process.platform === 'win32' ? 'explorer.exe' : (process.platform === 'darwin' ? 'open' : 'xdg-open');
+    const c = spawn(opener, [RECORDINGS_DIR], { detached: true, stdio: 'ignore' });
+    c.on('error', () => {}); c.unref();
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
 app.get('/api/recordings', requireHostAuth, (req, res) => {
@@ -2272,6 +2330,22 @@ io.on('connection', socket => {
       ws.on('error', err => {
         socket.emit('rec:error', { error: err.message });
       });
+      const guard = setInterval(() => {
+        const free = freeBytesFor(RECORDINGS_DIR);
+        if (free >= 0 && free < MIN_FREE_BYTES) {
+          socket.emit('rec:error', { error: 'Disk almost full (<2 GB free) - recording stopped to protect your PC. Free some space or change the folder.' });
+          socket.emit('rec:autostop', {});
+          const r = activeRecordingStreams.get(rid);
+          if (r) { activeRecordingStreams.delete(rid); try { r.stream.end(); } catch (e) {} }
+          clearInterval(guard);
+        }
+      }, 10000);
+      ws.on('close', () => clearInterval(guard));
+      if (freeBytesFor(RECORDINGS_DIR) >= 0 && freeBytesFor(RECORDINGS_DIR) < MIN_FREE_BYTES) {
+        clearInterval(guard); ws.end();
+        socket.emit('rec:error', { error: 'Not enough free disk space (<2 GB) in the recordings folder.' });
+        return;
+      }
       activeRecordingStreams.set(rid, { stream: ws, filePath, filename: finalName });
       socket.emit('rec:started', { filename: finalName });
     } catch (err) {
