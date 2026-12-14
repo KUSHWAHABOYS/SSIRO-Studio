@@ -634,7 +634,13 @@
     <!-- ==================== TOP HEADER ==================== -->
     <header class="sy-header">
       <div class="flex items-center gap-2 min-w-0">
-        <img src="/branding/icon.png" alt="SSIRO Studio" class="w-7 h-7 shrink-0 rounded-lg shadow select-none" draggable="false" />
+        <div class="flex items-center gap-1.5 shrink-0" title="SSIRO Studio">
+          <img src="/branding/icon.png" alt="SSIRO Studio" class="w-8 h-8 shrink-0 rounded-lg shadow select-none" draggable="false" />
+          <div class="hide-sm flex flex-col leading-none select-none">
+            <span class="text-[13px] font-black tracking-[0.12em] text-white">SSIRO</span>
+            <span class="text-[8.5px] font-bold tracking-[0.32em] text-red-400 mt-0.5">STUDIO</span>
+          </div>
+        </div>
         <button onclick="openTitleModal()" class="flex items-center gap-1.5 min-w-0 hover:opacity-80 text-left">
           <span id="txtBroadcastTitle" class="text-xs font-extrabold truncate max-w-[180px] sm:max-w-[260px]">Rakhigarhi &amp; Mauryan Debate | Special Live</span>
           <i class="fa-solid fa-pen text-[9px] text-zinc-400"></i>
