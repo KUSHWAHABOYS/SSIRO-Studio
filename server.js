@@ -1,6 +1,8 @@
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const https = require('https');
+const os = require('os');
 const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
@@ -228,7 +230,7 @@ function stopFfmpegRoom(rid) {
   proc.once('close', () => clearTimeout(killTimer));
 }
 
-const VAULT_DIR = path.join(__dirname, 'assets');
+const VAULT_DIR = ASSETS_DIR; // user-data folder (packaged EXE is read-only inside app.asar)
 const VAULT_KEY_PATH = path.join(VAULT_DIR, '.vault.key');
 const VAULT_ENC_PATH = path.join(VAULT_DIR, 'oauth_vault.enc');
 const pendingOauthStates = new Map();
@@ -672,6 +674,17 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });
 });
 
+// Pick a safe default for THIS PC (6 guests + canvas mixing + encoding all run here).
+function recommendQuality() {
+  const cores = os.cpus().length;
+  const memGB = os.totalmem() / 1073741824;
+  const hw = ['h264_nvenc', 'h264_qsv', 'h264_amf'].includes(detectedVideoEncoder);
+  let preset = '720p30', why = 'Safe default for 6 guests';
+  if (hw && cores >= 8 && memGB >= 12) { preset = '1080p30'; why = 'Strong PC with GPU encoder'; }
+  else if (!hw && cores >= 12 && memGB >= 16) { preset = '1080p30'; why = 'Many CPU cores'; }
+  else if (cores <= 4 || memGB < 8) { why = 'Low-spec PC: keep 720p and fewer effects'; }
+  return { preset, why, hwEncoder: hw };
+}
 app.get('/api/system-status', requireHostAuth, (req, res) => {
   res.json({
     ok: true,
@@ -680,7 +693,10 @@ app.get('/api/system-status', requireHostAuth, (req, res) => {
     ffmpegPath: FFMPEG_BIN,
     ffmpegAvailable: Boolean(ffmpegReady),
     encoder: detectedVideoEncoder,
-    recordingsDir: RECORDINGS_DIR
+    recordingsDir: RECORDINGS_DIR,
+    cpuCores: os.cpus().length,
+    totalMemGB: Math.round(os.totalmem() / 1073741824),
+    recommended: recommendQuality()
   });
 });
 
@@ -1720,37 +1736,88 @@ app.post('/api/turn/config', requireHostAuth, async (req, res) => {
 // ---------- Free HTTPS link for guests (Cloudflare quick tunnel, auto-started) ----------
 let tunnelUrl = '';
 let tunnelProc = null;
+let tunnelStatus = 'idle'; // idle | downloading | starting | ready | missing
+function cloudflaredAsset() {
+  if (process.platform === 'win32') return process.arch === 'ia32' ? 'cloudflared-windows-386.exe' : 'cloudflared-windows-amd64.exe';
+  if (process.platform === 'linux') return process.arch === 'arm64' ? 'cloudflared-linux-arm64' : 'cloudflared-linux-amd64';
+  return '';
+}
+function cloudflaredLocalPath() {
+  const dir = process.env.HISTOFY_DATA_DIR || __dirname;
+  return path.join(dir, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+}
 function findCloudflared() {
-  const names = process.platform === 'win32' ? ['cloudflared.exe'] : ['cloudflared'];
-  for (const n of names) {
-    const local = path.join(__dirname, n);
-    if (fs.existsSync(local)) return local;
-    const unpacked = path.join(__dirname.replace('app.asar', 'app.asar.unpacked'), n);
-    if (fs.existsSync(unpacked)) return unpacked;
-  }
+  const cands = [cloudflaredLocalPath(), path.join(__dirname, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared')];
+  for (const c of cands) if (fs.existsSync(c)) return c;
   return 'cloudflared'; // from PATH
 }
-function startTunnel(port) {
+function downloadFile(url, dest, redirects = 6) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'TheHistoFy-Studio' } }, res => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
+        res.resume();
+        return resolve(downloadFile(new URL(res.headers.location, url).toString(), dest, redirects - 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      const tmp = dest + '.part';
+      const ws = fs.createWriteStream(tmp);
+      res.pipe(ws);
+      ws.on('finish', () => ws.close(() => { try { fs.renameSync(tmp, dest); resolve(dest); } catch (e) { reject(e); } }));
+      ws.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(30000, () => req.destroy(new Error('timeout')));
+  });
+}
+function cloudflaredWorks(bin) {
+  return new Promise(resolve => {
+    try {
+      const p = spawn(bin, ['--version'], { windowsHide: true });
+      p.on('error', () => resolve(false));
+      p.on('close', code => resolve(code === 0));
+    } catch (e) { resolve(false); }
+  });
+}
+// Installs the free tunnel on first run (no admin rights, ~40MB, one time).
+async function ensureCloudflared() {
+  const found = findCloudflared();
+  if (await cloudflaredWorks(found)) return found;
+  const asset = cloudflaredAsset();
+  if (!asset) return null;
+  tunnelStatus = 'downloading';
+  const dest = cloudflaredLocalPath();
+  try {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    await downloadFile(`https://github.com/cloudflare/cloudflared/releases/latest/download/${asset}`, dest);
+    if (process.platform !== 'win32') { try { fs.chmodSync(dest, 0o755); } catch (e) {} }
+    if (await cloudflaredWorks(dest)) return dest;
+  } catch (e) { console.log('ℹ️  Tunnel download failed:', e.message); }
+  return null;
+}
+async function startTunnel(port) {
   if (process.env.HISTOFY_NO_TUNNEL === '1' || tunnelProc) return;
   try {
-    const bin = findCloudflared();
+    const bin = await ensureCloudflared();
+    if (!bin) { tunnelStatus = 'missing'; console.log('ℹ️  No tunnel: only same Wi-Fi guests can join.'); return; }
+    tunnelStatus = 'starting';
     tunnelProc = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${port}`], { windowsHide: true });
     const onData = d => {
       const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
       if (m && m[0] !== tunnelUrl) {
         tunnelUrl = m[0];
+        tunnelStatus = 'ready';
         console.log(`\n🌐 Guest HTTPS link ready: ${tunnelUrl}/join/room-histofy-01\n`);
       }
     };
     tunnelProc.stdout.on('data', onData);
     tunnelProc.stderr.on('data', onData);
-    tunnelProc.on('error', () => { tunnelProc = null; tunnelUrl = ''; console.log('ℹ️  cloudflared not found — remote guests need it (START_STUDIO.bat installs it).'); });
-    tunnelProc.on('close', () => { tunnelProc = null; tunnelUrl = ''; });
-  } catch (e) { tunnelProc = null; }
+    tunnelProc.on('error', () => { tunnelProc = null; tunnelUrl = ''; tunnelStatus = 'missing'; });
+    tunnelProc.on('close', () => { tunnelProc = null; tunnelUrl = ''; tunnelStatus = 'idle'; });
+  } catch (e) { tunnelProc = null; tunnelStatus = 'missing'; }
 }
 process.on('exit', () => { try { if (tunnelProc) tunnelProc.kill(); } catch (e) {} });
 app.get('/api/tunnel', requireHostAuth, (req, res) => {
-  res.json({ ok: true, url: tunnelUrl, running: Boolean(tunnelProc) });
+  res.json({ ok: true, url: tunnelUrl, running: Boolean(tunnelProc), status: tunnelStatus });
 });
 
 app.get(['/host', '/host_studio.html'], (req, res) => {

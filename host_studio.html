@@ -6286,6 +6286,18 @@
         loadOauthStatus();
 
         const raw = localStorage.getItem('histofy_hardware_prefs');
+        const hasSavedQuality = Boolean(raw && JSON.parse(raw).qualityPreset);
+        if (!hasSavedQuality) {
+          // First run on this PC: pick a quality this machine can actually sustain.
+          fetch('/api/system-status', { headers: getHostAuthHeaders() }).then(r => r.json()).then(j => {
+            if (j && j.recommended && j.recommended.preset) {
+              app.qualityPreset = j.recommended.preset;
+              const qEl = document.getElementById('selQualityPreset');
+              if (qEl) qEl.value = j.recommended.preset;
+              saveHardwarePrefs();
+            }
+          }).catch(() => {});
+        }
         if (!raw) return;
         const p = JSON.parse(raw);
         if (p.selectedMicId) app.selectedMicId = p.selectedMicId;
@@ -8323,7 +8335,12 @@
             const inp = document.getElementById('invTunnelInp');
             if (inp) inp.value = j.url;
             updateInviteTunnelOrigin(j.url);
-          } else if (n < 40) { setTimeout(() => pollTunnel(n + 1), 3000); }
+          } else {
+            const inp = document.getElementById('invTunnelInp');
+            if (inp && j && j.status === 'downloading') inp.placeholder = 'Installing free tunnel (one time)…';
+            else if (inp && j && j.status === 'missing') inp.placeholder = 'Tunnel unavailable — same Wi-Fi guests only';
+            if (n < 80) setTimeout(() => pollTunnel(n + 1), 3000);
+          }
         }).catch(() => { if (n < 40) setTimeout(() => pollTunnel(n + 1), 3000); });
       })(0);
       loadStudioPrefs();
