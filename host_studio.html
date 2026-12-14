@@ -644,20 +644,20 @@
     button:has(> .lbl) { min-width: 30px; min-height: 28px; justify-content: center; }
     button:has(> .lbl) > i { font-size: 13px; }
     .rail-btn:has(> .lbl) > i { font-size: 16px; }
+
+    .sy-brand-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+    @media (min-width: 901px) { .sy-header { height: 66px; } .sy-brand-logo { width: 60px; height: 60px; border-radius: 12px; } }
+    #logoPreview { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.78); backdrop-filter: blur(6px); }
+    #logoPreview img { width: min(78vmin, 520px); height: min(78vmin, 520px); border-radius: 28px; object-fit: cover; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   </style>
 </head>
 <body>
+  <div id="logoPreview" onclick="this.style.display='none'"><img src="/branding/logo-1024.png" alt="SSIRO Studio" /></div>
   <div class="studio-shell">
     <!-- ==================== TOP HEADER ==================== -->
     <header class="sy-header">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="flex items-center gap-1.5 shrink-0" title="SSIRO Studio">
-          <img src="/branding/icon.png" alt="SSIRO Studio" class="w-8 h-8 shrink-0 rounded-lg shadow select-none" draggable="false" />
-          <div class="hide-sm flex flex-col leading-none select-none">
-            <span class="text-[13px] font-black tracking-[0.12em] text-white">SSIRO</span>
-            <span class="text-[10px] font-bold tracking-[0.32em] text-red-400 mt-0.5">STUDIO</span>
-          </div>
-        </div>
+        <img src="/branding/logo.png" alt="SSIRO Studio" title="SSIRO Studio" class="sy-brand-logo shrink-0 select-none cursor-pointer" draggable="false" onclick="openLogoPreview()" />
         <button onclick="openTitleModal()" class="flex items-center gap-1.5 min-w-0 hover:opacity-80 text-left">
           <span id="txtBroadcastTitle" class="text-xs font-extrabold truncate max-w-[180px] sm:max-w-[260px]">Rakhigarhi &amp; Mauryan Debate | Special Live</span>
           <i class="fa-solid fa-pen text-[10px] text-zinc-400"></i>
@@ -1908,6 +1908,7 @@
   </div>
 
   <script>
+    function openLogoPreview(){ const e=document.getElementById("logoPreview"); if(e) e.style.display="flex"; }
     const hostUrlParams = new URLSearchParams(location.search);
     const BASE_ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
