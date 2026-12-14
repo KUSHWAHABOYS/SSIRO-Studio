@@ -1687,6 +1687,15 @@
             <input id="inpTurnPass" type="password" oninput="saveHardwarePrefs()" placeholder="Credential" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
           </div>
         </div>
+        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+          <label class="text-[10px] font-bold text-emerald-300 block">Free Cloudflare TURN (mobile guests) — saved on this PC only</label>
+          <input id="inpCfKeyId" type="text" placeholder="TURN Key ID" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
+          <input id="inpCfToken" type="password" placeholder="TURN API Token" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono" />
+          <div class="flex items-center gap-2">
+            <button onclick="saveServerTurnConfig()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Save &amp; Test</button>
+            <span id="txtTurnStatus" class="text-[10.5px] text-slate-400">Not set</span>
+          </div>
+        </div>
       </div>
       <div class="flex justify-between items-center pt-1">
         <button onclick="refreshDeviceList()" class="px-3 py-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold">↻ Refresh</button>
@@ -1874,10 +1883,23 @@
       { urls: 'stun:stun1.l.google.com:19302' }
     ];
 
+    let serverIceServers = null;
+    let serverIceAt = 0;
+    async function refreshIceServers(force) {
+      if (!force && serverIceServers && Date.now() - serverIceAt < 5 * 60 * 1000) return;
+      try {
+        const r = await fetch('/api/ice', { cache: 'no-store' });
+        const j = await r.json();
+        if (j && Array.isArray(j.iceServers) && j.iceServers.length) {
+          serverIceServers = j.iceServers;
+          serverIceAt = Date.now();
+        }
+      } catch (e) {}
+    }
     function getRtcConfig() {
-      const servers = BASE_ICE_SERVERS.slice();
+      const servers = (serverIceServers || BASE_ICE_SERVERS).slice();
       if (app.turnConfig && app.turnConfig.url) {
-        const entry = { urls: app.turnConfig.url };
+        const entry = { urls: String(app.turnConfig.url).split(/[\s,]+/).filter(Boolean) };
         if (app.turnConfig.username) entry.username = app.turnConfig.username;
         if (app.turnConfig.credential) entry.credential = app.turnConfig.credential;
         servers.push(entry);
@@ -6201,6 +6223,32 @@
       } catch (e) {}
     }
 
+    async function saveServerTurnConfig() {
+      const st = document.getElementById('txtTurnStatus');
+      try {
+        const body = {
+          cfKeyId: document.getElementById('inpCfKeyId')?.value.trim() || '',
+          cfToken: document.getElementById('inpCfToken')?.value.trim() || ''
+        };
+        const r = await fetch('/api/turn/config', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, getHostAuthHeaders()), body: JSON.stringify(body) });
+        const j = await r.json();
+        await refreshIceServers(true);
+        if (st) st.innerText = j.cloudflareActive ? 'TURN active ✓' : (j.relayReady ? 'TURN set ✓' : 'Failed — check Key ID / Token');
+        if (st) st.className = 'text-[10.5px] ' + (j.relayReady ? 'text-emerald-400' : 'text-red-400');
+      } catch (e) { if (st) st.innerText = 'Error: ' + e.message; }
+    }
+    async function loadServerTurnStatus() {
+      try {
+        const r = await fetch('/api/turn/config', { headers: getHostAuthHeaders() });
+        const j = await r.json();
+        const st = document.getElementById('txtTurnStatus');
+        if (j && j.ok) {
+          if (document.getElementById('inpCfKeyId')) document.getElementById('inpCfKeyId').value = j.cfKeyId || '';
+          if (st) st.innerText = j.hasCfToken ? 'Saved (token hidden)' : 'Not set';
+        }
+      } catch (e) {}
+    }
+
     function saveHardwarePrefs() {
       app.selectedMicId = document.getElementById('selMicDevice')?.value || '';
       app.selectedCamId = document.getElementById('selCamDevice')?.value || '';
@@ -7834,8 +7882,20 @@
       if (typeof syncMixerGains === 'function') syncMixerGains();
     }
 
+    async function capHostSender(sender, maxBitrate, maxFramerate) {
+      try {
+        if (!sender) return;
+        const p = sender.getParameters();
+        if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = maxBitrate;
+        if (maxFramerate) p.encodings[0].maxFramerate = maxFramerate;
+        await sender.setParameters(p);
+      } catch (e) {}
+    }
+
     async function createHostPeerForGuest(guestId) {
       cleanupGuestPeer(guestId);
+      await refreshIceServers();
       const pc = new RTCPeerConnection(getRtcConfig());
       const audioEl = document.createElement('audio');
       audioEl.autoplay = true;
@@ -7922,6 +7982,9 @@
       try {
         const offer = await peer.pc.createOffer();
         await peer.pc.setLocalDescription(offer);
+        // Host -> guest is only for the guest's own preview: keep it light (6 guests x host upload).
+        capHostSender(peer.videoTransceiver && peer.videoTransceiver.sender, 450000, 24);
+        capHostSender(peer.audioTransceiver && peer.audioTransceiver.sender, 48000);
         sendHostSignal({ type: 'webrtc:offer', targetId: guestId, sdp: peer.pc.localDescription });
       } catch (e) {} finally {
         peer.negotiating = false;
@@ -8234,6 +8297,17 @@
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
       loadHardwarePrefs();
+      loadServerTurnStatus();
+      refreshIceServers(true);
+      (function pollTunnel(n) {
+        fetch('/api/tunnel', { headers: getHostAuthHeaders() }).then(r => r.json()).then(j => {
+          if (j && j.url) {
+            const inp = document.getElementById('invTunnelInp');
+            if (inp) inp.value = j.url;
+            updateInviteTunnelOrigin(j.url);
+          } else if (n < 40) { setTimeout(() => pollTunnel(n + 1), 3000); }
+        }).catch(() => { if (n < 40) setTimeout(() => pollTunnel(n + 1), 3000); });
+      })(0);
       loadStudioPrefs();
       try {
         const savedTunnel = localStorage.getItem('histofy_tunnel_origin') || '';

@@ -681,6 +681,12 @@
       if (state.serverUrl) {
         const connectSocket = () => {
           if (typeof window.io === 'function' && !state.socket) {
+            try {
+              fetch(String(state.serverUrl || '').replace(/\/$/, '') + '/api/ice', { cache: 'no-store' })
+                .then(r => r.json())
+                .then(j => { if (j && Array.isArray(j.iceServers) && j.iceServers.length) RTC_CONFIG.iceServers = j.iceServers; })
+                .catch(() => {});
+            } catch (e) {}
             state.socket = window.io(state.serverUrl, { transports: ['websocket', 'polling'] });
             state.socket.on('connect', () => {
               state.socket.emit('guest:join-room', { roomId: state.roomId, guestId: state.guestId });
@@ -755,9 +761,10 @@
         if (typeof msg.hostCamOn === 'boolean') state.hostCamOn = msg.hostCamOn;
         if (typeof msg.hostMicOn === 'boolean') state.hostMicOn = msg.hostMicOn;
         if (msg.turnConfig && msg.turnConfig.url) {
-          const hasTurn = RTC_CONFIG.iceServers.some(s => s.urls === msg.turnConfig.url);
+          const turnList = String(msg.turnConfig.url).split(/[\s,]+/).filter(Boolean);
+          const hasTurn = RTC_CONFIG.iceServers.some(s => JSON.stringify(s.urls) === JSON.stringify(turnList));
           if (!hasTurn) {
-            const turn = { urls: msg.turnConfig.url };
+            const turn = { urls: turnList };
             if (msg.turnConfig.username) turn.username = msg.turnConfig.username;
             if (msg.turnConfig.credential) turn.credential = msg.turnConfig.credential;
             RTC_CONFIG.iceServers.push(turn);
@@ -858,6 +865,23 @@
       }
     }
 
+    async function capSender(sender, maxBitrate, maxFramerate) {
+      try {
+        if (!sender) return;
+        const p = sender.getParameters();
+        if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = maxBitrate;
+        if (maxFramerate) p.encodings[0].maxFramerate = maxFramerate;
+        await sender.setParameters(p);
+      } catch (e) {}
+    }
+    function capGuestSenders() {
+      // Mobile-friendly: host PC receives up to 6 guests, so keep each guest light.
+      capSender(state.camSender, 600000, 24);
+      capSender(state.audioSender, 48000);
+      capSender(state.screenSender, 1200000, 15);
+    }
+
     async function handleIncomingHostOffer(remoteSdp) {
       try {
         let pc = state.peerConn;
@@ -910,6 +934,7 @@
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         sendGuestSignal({ type: 'webrtc:answer', sdp: pc.localDescription });
+        capGuestSenders();
       } catch (err) {}
     }
 
@@ -1344,10 +1369,13 @@
         if (state.localStream) {
           state.localStream.getTracks().forEach(t => t.stop());
         }
-        const audioC = state.selectedMicId ? { deviceId: { exact: state.selectedMicId } } : true;
+        const audioC = Object.assign(
+          { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          state.selectedMicId ? { deviceId: { exact: state.selectedMicId } } : {}
+        );
         const videoC = wantVideo
           ? Object.assign(
-              { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+              { facingMode: state.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } },
               state.selectedCamId ? { deviceId: { exact: state.selectedCamId } } : {}
             )
           : false;

@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
+const MAX_GUESTS = Math.max(1, Number(process.env.HISTOFY_MAX_GUESTS || 6));
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 
@@ -68,13 +69,12 @@ const app = express();
 app.set('trust proxy', true);
 app.use(cors());
 app.use(express.json({ limit: '40mb' }));
-app.use(express.static(__dirname, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'no-store');
-    }
-  }
-}));
+// SECURITY: never serve the project folder. Only the guest page is public.
+// (Earlier code served __dirname, which exposed server.js, the PIN file and the encrypted vault via the tunnel.)
+app.get(['/index.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 // Create HTTP server instance early so both app and Socket.io bind cleanly
 const server = http.createServer(app);
@@ -160,9 +160,19 @@ function parseCookieToken(cookieHeader) {
   const m = raw.match(/(?:^|;\s*)histofy_host_token=([a-f0-9]+)/i);
   return m ? m[1] : '';
 }
+
+// True only when the request comes straight from this PC (not through a Cloudflare tunnel / proxy / LAN).
+function isDirectLocalReq(reqLike) {
+  const req = (reqLike && reqLike.request) || reqLike || {};
+  const h = req.headers || {};
+  if (h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-real-ip'] || h['forwarded']) return false;
+  const raw = (reqLike && reqLike.handshake && reqLike.handshake.address) || (req.socket && req.socket.remoteAddress) || '';
+  const ip = String(raw).replace('::ffff:', '');
+  return ip === '127.0.0.1' || ip === '::1';
+}
 function isTokenValidForReq(req) {
   const pin = readHostPin();
-  if (!pin) return true;
+  if (!pin) return isDirectLocalReq(req);
   const token = String((req.headers && req.headers['x-host-token']) || parseCookieToken(req.headers && req.headers.cookie) || '');
   return Boolean(token && validHostTokens.has(token));
 }
@@ -172,7 +182,7 @@ function requireHostAuth(req, res, next) {
 }
 function isHostSocketAuthorized(socket) {
   const pin = readHostPin();
-  if (!pin) return true;
+  if (!pin) return isDirectLocalReq(socket);
   const authTok = socket.handshake && socket.handshake.auth && socket.handshake.auth.hostToken;
   const cookieTok = parseCookieToken(socket.handshake && socket.handshake.headers && socket.handshake.headers.cookie);
   const tok = String(authTok || cookieTok || '');
@@ -1259,6 +1269,9 @@ app.get('/api/security/host-pin', (req, res) => {
 app.post('/api/security/host-pin', (req, res) => {
   const { pin, currentPin } = req.body || {};
   const existing = readHostPin();
+  if (!existing && !isDirectLocalReq(req)) {
+    return res.status(403).json({ ok: false, error: 'Set the Host PIN from the studio PC only' });
+  }
   if (existing && String(currentPin || '').trim() !== existing && !isTokenValidForReq(req)) {
     return res.status(403).json({ ok: false, error: 'Current Host PIN is incorrect' });
   }
@@ -1601,8 +1614,132 @@ app.post('/api/auth/google-verify', async (req, res) => {
   }
 });
 
-app.get('/host', (req, res) => {
+
+// ---------- ICE / TURN (free: Cloudflare Realtime TURN 1000GB/mo, or any TURN you paste) ----------
+const TURN_FILE = path.join(ASSETS_DIR, 'turn_config.json');
+const BASE_STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+let cfIceCache = { exp: 0, servers: null };
+function readTurnConfig() {
+  let c = {};
+  try { if (fs.existsSync(TURN_FILE)) c = JSON.parse(fs.readFileSync(TURN_FILE, 'utf8')) || {}; } catch (e) {}
+  return {
+    urls: process.env.TURN_URLS || c.urls || '',
+    username: process.env.TURN_USERNAME || c.username || '',
+    credential: process.env.TURN_CREDENTIAL || c.credential || '',
+    cfKeyId: process.env.CF_TURN_KEY_ID || c.cfKeyId || '',
+    cfToken: process.env.CF_TURN_API_TOKEN || c.cfToken || ''
+  };
+}
+function splitUrls(v) {
+  return String(v || '').split(/[\s,]+/).map(x => x.trim()).filter(x => /^turns?:/i.test(x));
+}
+async function getIceServers() {
+  const c = readTurnConfig();
+  const out = BASE_STUN.slice();
+  if (c.cfKeyId && c.cfToken) {
+    if (!(cfIceCache.servers && cfIceCache.exp > Date.now())) {
+      try {
+        const f = await getFetchInstance();
+        const r = await f(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(c.cfKeyId)}/credentials/generate-ice-servers`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${c.cfToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ttl: 86400 })
+        });
+        const j = await r.json();
+        let list = j && j.iceServers;
+        if (list && !Array.isArray(list)) list = [list];
+        if (r.ok && list && list.length) {
+          cfIceCache = { exp: Date.now() + 6 * 3600 * 1000, servers: list };
+        } else {
+          console.warn('Cloudflare TURN credential request failed:', r.status);
+        }
+      } catch (e) { console.warn('Cloudflare TURN error:', e.message); }
+    }
+    if (cfIceCache.servers) {
+      // drop port-53 urls (blocked by browsers) and keep the rest
+      cfIceCache.servers.forEach(sv => {
+        const urls = (Array.isArray(sv.urls) ? sv.urls : [sv.urls]).filter(u => !/:53(\?|$)/.test(u));
+        out.push(Object.assign({}, sv, { urls }));
+      });
+    }
+  }
+  const manual = splitUrls(c.urls);
+  if (manual.length) {
+    const e = { urls: manual };
+    if (c.username) e.username = c.username;
+    if (c.credential) e.credential = c.credential;
+    out.push(e);
+  }
+  return out;
+}
+app.get('/api/ice', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  try { res.json({ ok: true, iceServers: await getIceServers(), maxGuests: MAX_GUESTS }); }
+  catch (e) { res.json({ ok: true, iceServers: BASE_STUN, maxGuests: MAX_GUESTS }); }
+});
+app.get('/api/turn/config', requireHostAuth, (req, res) => {
+  const c = readTurnConfig();
+  res.json({ ok: true, urls: c.urls, username: c.username, hasCredential: Boolean(c.credential), cfKeyId: c.cfKeyId, hasCfToken: Boolean(c.cfToken), cloudflareActive: Boolean(cfIceCache.servers) });
+});
+app.post('/api/turn/config', requireHostAuth, async (req, res) => {
+  const b = req.body || {};
+  const cur = readTurnConfig();
+  const next = {
+    urls: String(b.urls != null ? b.urls : cur.urls).slice(0, 600),
+    username: String(b.username != null ? b.username : cur.username).slice(0, 200),
+    credential: b.credential ? String(b.credential).slice(0, 300) : cur.credential,
+    cfKeyId: String(b.cfKeyId != null ? b.cfKeyId : cur.cfKeyId).trim().slice(0, 100),
+    cfToken: b.cfToken ? String(b.cfToken).trim().slice(0, 300) : cur.cfToken
+  };
+  ensureAssetsDir();
+  try { fs.writeFileSync(TURN_FILE, JSON.stringify(next), { mode: 0o600 }); } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  cfIceCache = { exp: 0, servers: null };
+  const ice = await getIceServers();
+  res.json({ ok: true, relayReady: ice.some(x => (Array.isArray(x.urls) ? x.urls : [x.urls]).some(u => /^turns?:/i.test(u))), cloudflareActive: Boolean(cfIceCache.servers) });
+});
+
+
+// ---------- Free HTTPS link for guests (Cloudflare quick tunnel, auto-started) ----------
+let tunnelUrl = '';
+let tunnelProc = null;
+function findCloudflared() {
+  const names = process.platform === 'win32' ? ['cloudflared.exe'] : ['cloudflared'];
+  for (const n of names) {
+    const local = path.join(__dirname, n);
+    if (fs.existsSync(local)) return local;
+    const unpacked = path.join(__dirname.replace('app.asar', 'app.asar.unpacked'), n);
+    if (fs.existsSync(unpacked)) return unpacked;
+  }
+  return 'cloudflared'; // from PATH
+}
+function startTunnel(port) {
+  if (process.env.HISTOFY_NO_TUNNEL === '1' || tunnelProc) return;
+  try {
+    const bin = findCloudflared();
+    tunnelProc = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${port}`], { windowsHide: true });
+    const onData = d => {
+      const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      if (m && m[0] !== tunnelUrl) {
+        tunnelUrl = m[0];
+        console.log(`\n🌐 Guest HTTPS link ready: ${tunnelUrl}/join/room-histofy-01\n`);
+      }
+    };
+    tunnelProc.stdout.on('data', onData);
+    tunnelProc.stderr.on('data', onData);
+    tunnelProc.on('error', () => { tunnelProc = null; tunnelUrl = ''; console.log('ℹ️  cloudflared not found — remote guests need it (START_STUDIO.bat installs it).'); });
+    tunnelProc.on('close', () => { tunnelProc = null; tunnelUrl = ''; });
+  } catch (e) { tunnelProc = null; }
+}
+process.on('exit', () => { try { if (tunnelProc) tunnelProc.kill(); } catch (e) {} });
+app.get('/api/tunnel', requireHostAuth, (req, res) => {
+  res.json({ ok: true, url: tunnelUrl, running: Boolean(tunnelProc) });
+});
+
+app.get(['/host', '/host_studio.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!readHostPin() && !isDirectLocalReq(req)) {
+    return res.status(403).send('Host panel is only available on the studio PC (or set a Host PIN first).');
+  }
   res.sendFile(path.join(__dirname, 'host_studio.html'));
 });
 
@@ -2282,6 +2419,15 @@ io.on('connection', socket => {
         g.gpsGate = true;
       }
 
+      if (!room.guests.has(g.id) && room.guests.size >= MAX_GUESTS) {
+        socket.emit('studio:signal', {
+          type: 'guest:rejected',
+          from: 'server',
+          roomId: data.roomId,
+          reason: `Studio is full (max ${MAX_GUESTS} guests). Please try again later.`
+        });
+        return;
+      }
       room.guests.set(g.id, g);
 
       // Keep full telemetry strictly Host-Only; never leak IP/PIN/email/aliases to other callers
@@ -2337,6 +2483,7 @@ function startServer(port = PORT) {
       console.log(`\n🚀 TheHistoFy Studio Pro Signaling & Multi-RTMP Engine running at http://localhost:${port}`);
       console.log(`   Host Cockpit : http://localhost:${port}/host`);
       console.log(`   Guest Link   : http://localhost:${port}/join/room-histofy-01\n`);
+      startTunnel(port);
       resolve({ app, server, io, port });
     });
   });

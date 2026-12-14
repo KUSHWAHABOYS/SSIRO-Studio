@@ -7,3 +7,5 @@ assets/
 *.log
 .DS_Store
 Thumbs.db
+
+cloudflared.exe
