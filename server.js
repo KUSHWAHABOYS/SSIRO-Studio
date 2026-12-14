@@ -2654,6 +2654,14 @@ io.on('connection', socket => {
 
   socket.on('guest:join-room', ({ roomId, guestId } = {}) => {
     const rid = roomId || 'room-ssiro-01';
+    try {
+      const pk = rid + '|' + guestId;
+      if (pendingGuestLeaves.has(pk)) {
+        clearTimeout(pendingGuestLeaves.get(pk));
+        pendingGuestLeaves.delete(pk);
+        socket.to(rid).emit('studio:signal', { type: 'guest:back', from: 'guest', roomId: rid, guestId });
+      }
+    } catch (e) {}
     socket.data.role = 'guest';
     socket.data.roomId = rid;
     socket.data.guestId = guestId;
@@ -2826,8 +2834,16 @@ io.on('connection', socket => {
     if (!roomId || !rooms.has(roomId)) return;
     const room = rooms.get(roomId);
     if (role === 'guest' && guestId) {
-      room.guests.delete(guestId);
-      socket.to(roomId).emit('studio:signal', { type: 'guest:leave', from: 'guest', roomId, guestId });
+      // A phone that dims its screen drops the socket for a moment: keep the guest for 60 s so they can come back
+      // on the same seat (stage position, mic and camera settings) instead of vanishing from the host.
+      const pk = roomId + '|' + guestId;
+      socket.to(roomId).emit('studio:signal', { type: 'guest:away', from: 'guest', roomId, guestId });
+      if (pendingGuestLeaves.has(pk)) clearTimeout(pendingGuestLeaves.get(pk));
+      pendingGuestLeaves.set(pk, setTimeout(() => {
+        pendingGuestLeaves.delete(pk);
+        room.guests.delete(guestId);
+        io.to(roomId).emit('studio:signal', { type: 'guest:leave', from: 'guest', roomId, guestId });
+      }, 60000));
     } else if (role === 'host' && room.hostSocketId === socket.id) {
       room.hostSocketId = null;
       stopFfmpegRoom(roomId);
@@ -2842,6 +2858,8 @@ io.on('connection', socket => {
     }
   });
 });
+
+const pendingGuestLeaves = new Map();
 
 function startServer(port = PORT) {
   return new Promise(resolve => {

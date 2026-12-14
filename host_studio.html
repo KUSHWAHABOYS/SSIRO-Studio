@@ -1828,6 +1828,13 @@
           </select>
           <div id="txtSpeakerHint" class="text-[10px] text-zinc-400 mt-1 hidden"></div>
         </div>
+        <div class="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-sky-300"><i class="fa-solid fa-stethoscope mr-1"></i>Audio check</span>
+            <button type="button" onclick="runAudioCheck()" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold" title="Run check" aria-label="Run check"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <div id="audioCheckOut" class="text-[10px] leading-relaxed text-zinc-300 space-y-0.5">Press play while a guest is connected and talking.</div>
+        </div>
         <div>
           <label class="text-[10px] font-bold text-zinc-400 block mb-1">Camera</label>
           <select id="selCamDevice" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none"></select>
@@ -6599,13 +6606,24 @@
           autoGainControl: true
         };
         if (app.selectedMicId) audioConstraint.deviceId = { exact: app.selectedMicId };
-        app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
+        try {
+          app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
+        } catch (firstErr) {
+          // A saved microphone that is unplugged / renamed must not silence the studio: fall back to the system default mic.
+          delete audioConstraint.deviceId;
+          app.selectedMicId = '';
+          app.hostAudioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
+          const h0 = document.getElementById('txtStreamHealth');
+          if (h0) h0.innerText = 'Saved mic not found - using the default microphone';
+        }
         app.hostAudioStream.getAudioTracks().forEach(t => { t.enabled = app.hostMic; });
         syncHostAudioToMixer();
         await syncHostTracksToAllPeers();
         if (typeof refreshDeviceList === 'function') refreshDeviceList();
         return app.hostAudioStream;
       } catch (e) {
+        const h1 = document.getElementById('txtStreamHealth');
+        if (h1) h1.innerText = '⚠ Microphone blocked: click the lock icon in the address bar and allow Microphone, then reload (' + (e && e.name ? e.name : 'error') + ')';
         return null;
       }
     }
@@ -6781,7 +6799,10 @@
       ].filter(Boolean);
       for (const el of els) {
         if (typeof el.setSinkId === 'function') {
-          try { await el.setSinkId(targetId); } catch (e) {}
+          try { await el.setSinkId(targetId); } catch (e) {
+            // Chosen speaker no longer exists: use the system default instead of playing into the void.
+            try { await el.setSinkId(''); app.selectedSpeakerId = ''; } catch (e2) {}
+          }
         }
       }
     }
@@ -8564,6 +8585,77 @@
       }
     }
 
+    function showAudioUnlockBanner() {
+      if (document.getElementById('audioUnlockBanner')) return;
+      const d = document.createElement('div');
+      d.id = 'audioUnlockBanner';
+      d.style.cssText = 'position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:99999;background:#f59e0b;color:#111;font:700 12px var(--chrome-font);padding:8px 14px;border-radius:10px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+      d.innerHTML = '<i class="fa-solid fa-volume-high"></i> Click here to enable guest audio';
+      d.onclick = unlockAllStudioAudio;
+      document.body.appendChild(d);
+    }
+
+    function unlockAllStudioAudio() {
+      try { if (audioMixer.ctx && audioMixer.ctx.state !== 'running') audioMixer.ctx.resume(); } catch (e) {}
+      let blocked = false;
+      document.querySelectorAll('#remoteAudioBin audio').forEach(a => {
+        if (a.srcObject && a.paused) { a.play().catch(() => { blocked = true; }); }
+      });
+      setTimeout(() => {
+        const still = [...document.querySelectorAll('#remoteAudioBin audio')].some(a => a.srcObject && a.paused);
+        if (!still && !blocked) { document.getElementById('audioUnlockBanner')?.remove(); app._audioBlocked = false; }
+      }, 400);
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (app._audioBlocked) unlockAllStudioAudio(); }, { passive: true }));
+    setInterval(() => {
+      try {
+        const els = [...document.querySelectorAll('#remoteAudioBin audio')].filter(a => a.srcObject);
+        const paused = els.filter(a => a.paused);
+        if (audioMixer.ctx && audioMixer.ctx.state === 'suspended') audioMixer.ctx.resume().catch(() => {});
+        if (paused.length) {
+          paused.forEach(a => a.play().catch(() => { app._audioBlocked = true; showAudioUnlockBanner(); }));
+        } else if (app._audioBlocked) {
+          app._audioBlocked = false; document.getElementById('audioUnlockBanner')?.remove();
+        }
+      } catch (e) {}
+    }, 2000);
+
+    async function runAudioCheck() {
+      const out = document.getElementById('audioCheckOut');
+      if (!out) return;
+      out.innerHTML = '<div class="text-zinc-400">Checking...</div>';
+      const rows = [];
+      const ok = (b, t) => `<div>${b ? '✅' : '❌'} ${t}</div>`;
+      const mt = app.hostAudioStream ? app.hostAudioStream.getAudioTracks()[0] : null;
+      rows.push(ok(mt && mt.readyState === 'live', 'Your microphone: ' + (mt ? `${mt.label || 'device'} (${mt.readyState}${mt.enabled ? '' : ', muted'})` : 'not started - click anywhere on the page / allow Microphone')));
+      rows.push(ok(audioMixer.ctx && audioMixer.ctx.state === 'running', 'Audio engine: ' + (audioMixer.ctx ? audioMixer.ctx.state : 'not started')));
+      rows.push(`<div>🔈 Speaker: ${app.selectedSpeakerId ? 'selected device' : 'system default'}</div>`);
+      for (const c of app.callers.filter(x => !x.isHost && !x.isDemo)) {
+        const peer = app.peers.get(c.id);
+        let recv = 'no connection';
+        let flowing = false;
+        if (peer && peer.pc) {
+          try {
+            const st = await peer.pc.getStats();
+            st.forEach(rp => { if (rp.type === 'inbound-rtp' && rp.kind === 'audio') { recv = Math.round((rp.bytesReceived || 0) / 1024) + ' KB received'; flowing = (rp.bytesReceived || 0) > 0; } });
+          } catch (e) {}
+          recv = `${peer.pc.connectionState}, ${recv}`;
+        }
+        const el = peer && peer.audioEl;
+        rows.push(ok(flowing && el && !el.paused && !el.muted, `${c.name}: ${recv}; speaker ${el ? (el.paused ? 'PAUSED' : (el.muted ? 'muted (their mic is off)' : 'playing')) : 'none'}${c.away ? '; reconnecting...' : ''}`));
+        let sent = '';
+        if (peer && peer.pc) {
+          try {
+            const st = await peer.pc.getStats();
+            st.forEach(rp => { if (rp.type === 'outbound-rtp' && rp.kind === 'audio') sent = Math.round((rp.bytesSent || 0) / 1024) + ' KB sent'; });
+          } catch (e) {}
+          rows.push(ok(/^[1-9]/.test(sent), `Your voice to ${c.name}: ${sent || 'nothing sent'}`));
+        }
+      }
+      if (!app.callers.some(x => !x.isHost && !x.isDemo)) rows.push('<div class="text-zinc-400">No guest connected yet - join with a guest and check again.</div>');
+      out.innerHTML = rows.join('');
+    }
+
     function syncGuestAudioElement(guestId) {
       const c = app.callers.find(x => x.id === guestId);
       const peer = app.peers.get(guestId);
@@ -8727,9 +8819,9 @@
         if (track.kind === 'audio') {
           audioEl.srcObject = incomingStream;
           if (app.selectedSpeakerId && typeof audioEl.setSinkId === 'function') {
-            audioEl.setSinkId(app.selectedSpeakerId).catch(() => {});
+            audioEl.setSinkId(app.selectedSpeakerId).catch(() => { audioEl.setSinkId('').catch(() => {}); });
           }
-          audioEl.play().catch(() => {});
+          audioEl.play().catch(() => { app._audioBlocked = true; showAudioUnlockBanner(); });
           caller.remoteAudioStream = incomingStream;
           syncGuestAudioElement(guestId);
           if (typeof registerMixerGuestStream === 'function') {
@@ -8839,6 +8931,7 @@
         caller.role = guestData.role || caller.role;
         caller.email = guestData.email || caller.email;
         caller.initials = initials;
+        caller.away = false;
         caller.mic = guestData.micOn !== false;
         caller.cam = Boolean(guestData.camOn);
         caller.ip = guestData.ip || caller.ip;
@@ -8907,7 +9000,7 @@
         sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails });
       } else if (msg.type === 'guest:join' && msg.guest) {
         const gId = msg.guest.id;
-        const alreadyHasPeer = app.peers.has(gId) && app.peers.get(gId).pc && app.peers.get(gId).pc.connectionState !== 'closed';
+        const alreadyHasPeer = app.peers.has(gId) && app.peers.get(gId).pc && ['connected', 'connecting', 'new'].includes(app.peers.get(gId).pc.connectionState);
         upsertRealGuest(msg.guest);
         if (!alreadyHasPeer) {
           await createHostPeerForGuest(gId);
@@ -8963,6 +9056,12 @@
           app.approvedShares.delete('slides:' + guestId);
           dropShareRequest(guestId, 'slides');
         }
+      } else if (msg.type === 'guest:away' && guestId) {
+        const ca = app.callers.find(x => x.id === guestId);
+        if (ca) { ca.away = true; renderTray(); renderGuestsInspector(); }
+      } else if (msg.type === 'guest:back' && guestId) {
+        const cb = app.callers.find(x => x.id === guestId);
+        if (cb) { cb.away = false; renderTray(); renderGuestsInspector(); }
       } else if (msg.type === 'guest:leave' && guestId) {
         cleanupGuestPeer(guestId);
         app.callers = app.callers.filter(x => x.id !== guestId || x.isHost);

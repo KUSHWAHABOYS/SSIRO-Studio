@@ -955,7 +955,7 @@
               if (state.selectedSpeakerId && typeof hostAud.setSinkId === 'function') {
                 hostAud.setSinkId(state.selectedSpeakerId).catch(() => {});
               }
-              hostAud.play().catch(() => {});
+              hostAud.play().catch(() => { try { showGuestAudioTap(); } catch (e) {} });
             }
             if (ev.track.kind === 'audio' && typeof setupHostRemoteAudioAnalyser === 'function') {
               setupHostRemoteAudioAnalyser(state.hostRemoteStream);
@@ -1422,8 +1422,23 @@
               state.selectedCamId ? { deviceId: { exact: state.selectedCamId } } : {}
             )
           : false;
-        const constraints = { audio: audioC, video: videoC };
-        state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+        // Never lose the microphone because of the camera or a stale saved device: try the full request first,
+        // then drop the saved device ids, then fall back to audio only.
+        const attempts = [
+          { audio: audioC, video: videoC },
+          { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: videoC },
+          { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }
+        ];
+        let lastErr = null;
+        state.localStream = null;
+        for (const c of attempts) {
+          try { state.localStream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { lastErr = e; }
+        }
+        if (!state.localStream) throw lastErr || new Error('no media');
+        if (state.isCamOn && !state.localStream.getVideoTracks().length) {
+          state.isCamOn = false;
+          showToast('Camera unavailable - joining with microphone only');
+        }
         state.localStream.getAudioTracks().forEach(t => { t.enabled = state.isMicOn; });
         setupLiveAudioAnalyser();
         attachGreenRoomVideo();
@@ -2113,6 +2128,61 @@
     } else {
       initGuestApp();
     }
+
+    // ==================== KEEP-ALIVE: phone sleep, audio unlock ====================
+    let guestWakeLock = null;
+    async function requestGuestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !guestWakeLock && document.visibilityState === 'visible') {
+          guestWakeLock = await navigator.wakeLock.request('screen');
+          guestWakeLock.addEventListener('release', () => { guestWakeLock = null; });
+        }
+      } catch (e) { guestWakeLock = null; }
+    }
+
+    async function guestRecoverAfterSleep() {
+      try {
+        if (state.socket && !state.socket.connected) state.socket.connect();
+        const t = state.localStream && state.localStream.getAudioTracks()[0];
+        if (state.step >= 2 && (!t || t.readyState === 'ended')) {
+          await ensureLocalMedia(state.isCamOn);
+          await syncGuestOutgoingTracks();
+        }
+        if (state.step >= 2) announceGuestToHost();
+      } catch (e) {}
+    }
+
+    function showGuestAudioTap() {
+      if (document.getElementById('guestAudioTap')) return;
+      const b = document.createElement('button');
+      b.id = 'guestAudioTap';
+      b.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;background:#f59e0b;color:#111;font:700 13px Inter,sans-serif;padding:10px 16px;border-radius:12px;border:0;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+      b.textContent = '🔊 Tap to hear the host';
+      b.onclick = unlockGuestAudio;
+      document.body.appendChild(b);
+    }
+
+    function unlockGuestAudio() {
+      const a = document.getElementById('hostRemoteAudio');
+      if (a && a.srcObject) a.play().then(() => document.getElementById('guestAudioTap')?.remove()).catch(() => {});
+      else document.getElementById('guestAudioTap')?.remove();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { requestGuestWakeLock(); guestRecoverAfterSleep(); unlockGuestAudio(); }
+    });
+    ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener('pointerdown' === ev || true ? ev : ev, () => { requestGuestWakeLock(); const a = document.getElementById('hostRemoteAudio'); if (a && a.srcObject && a.paused) unlockGuestAudio(); }, { passive: true }));
+    setInterval(() => {
+      try {
+        const a = document.getElementById('hostRemoteAudio');
+        if (a && a.srcObject) {
+          if (a.muted) a.muted = false;
+          if (a.paused) a.play().catch(() => showGuestAudioTap());
+          else document.getElementById('guestAudioTap')?.remove();
+        }
+        if (state.step >= 2 && state.socket && !state.socket.connected) state.socket.connect();
+      } catch (e) {}
+    }, 2500);
   </script>
 </body>
 </html>
