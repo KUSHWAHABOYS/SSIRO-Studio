@@ -91,7 +91,7 @@ const VENDOR_DIR = path.join(__dirname, 'vendor');
 app.get(/^\/vendor\/(.+)$/, (req, res) => {
   const rel = decodeURIComponent(req.params[0] || '');
   const full = path.resolve(VENDOR_DIR, rel);
-  if (!full.startsWith(VENDOR_DIR + path.sep) || !/\.(css|js|woff2|woff|ttf)$/i.test(full) || !fs.existsSync(full)) return res.status(404).end();
+  if (!full.startsWith(VENDOR_DIR + path.sep) || !/\.(css|js|woff2|woff|ttf|wasm|tflite|binarypb|data)$/i.test(full) || !fs.existsSync(full)) return res.status(404).end();
   res.set('Cache-Control', 'public, max-age=604800');
   res.sendFile(full);
 });
@@ -267,6 +267,25 @@ function stopFfmpegRoom(rid) {
   }, 2500);
   if (typeof killTimer.unref === 'function') killTimer.unref();
   proc.once('close', () => clearTimeout(killTimer));
+}
+
+// Finishes the YouTube broadcasts that "Go Live" created, so the video ends right away instead of waiting for auto-stop.
+async function endYoutubeBroadcasts(rid) {
+  const room = rid && rooms.get(rid);
+  if (room) { room.liveChatId = ''; }
+  const entries = [...preparedOauthTargets.entries()].filter(([, v]) => v && v.broadcastId);
+  if (!entries.length) return;
+  const fetchFn = await getFetchInstance();
+  for (const [channelId, v] of entries) {
+    preparedOauthTargets.delete(channelId);
+    try {
+      const token = await refreshYouTubeChannelToken(channelId);
+      await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts/transition?broadcastStatus=complete&id=${encodeURIComponent(v.broadcastId)}&part=status`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (e) {}
+  }
 }
 
 const VAULT_DIR = ASSETS_DIR; // user-data folder (packaged EXE is read-only inside app.asar)
@@ -2347,6 +2366,7 @@ io.on('connection', socket => {
     if (!isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId);
     stopFfmpegRoom(rid);
+    endYoutubeBroadcasts(rid).catch(() => {});
   });
 
   // Crash-Proof Disk Recording (streams chunks directly to recordings/ folder on PC)
@@ -2563,6 +2583,12 @@ io.on('connection', socket => {
       }
     } else if (data.type === 'guest:join' && data.guest && data.guest.id) {
       const g = data.guest;
+      // Guests type these themselves: strip anything that could become markup on the host screen.
+      const clean = (v, n) => String(v == null ? '' : v).replace(/[<>"'`\u0000-\u001f]/g, '').trim().slice(0, n);
+      g.name = clean(g.name, 40) || 'Guest';
+      g.role = clean(g.role, 40);
+      g.email = clean(g.email, 120);
+      g.id = clean(g.id, 64);
       const proof = verifyGoogleProofToken(g.googleVerifiedToken, g.email);
       g.googleVerified = Boolean(proof);
       if (proof) {

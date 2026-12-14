@@ -819,6 +819,13 @@
           toggleMic(true);
           showToast(state.isMicOn ? 'Host unmuted your mic' : 'Host muted your mic');
         }
+      } else if (msg.type === 'host:share-decision' && msg.targetId === state.guestId) {
+        if (msg.allowed) {
+          showToast('Host approved - you are sharing on stage');
+        } else {
+          showToast('Host declined your share');
+          if (state.sharedMediaType || state.sharedScreenStream) stopGuestMediaShare();
+        }
       } else if (msg.type === 'host:kick' && msg.targetId === state.guestId) {
         showToast('Host removed you from the studio');
         leaveStudio(true);
@@ -1970,6 +1977,7 @@
             state.sharedScreenStream = cap;
             await syncGuestOutgoingTracks();
             sendGuestSignal({ type: 'guest:media-state', mediaType: 'screen', streamId: cap.id, active: true });
+        showToast('Waiting for the Host to approve your share...');
           } catch (err) {}
         }
       }, 250);
@@ -2020,6 +2028,7 @@
         renderStudioStage();
         await syncGuestOutgoingTracks();
         sendGuestSignal({ type: 'guest:media-state', mediaType: 'screen', streamId: stream.id, active: true });
+        showToast('Waiting for the Host to approve your share...');
         showToast('Screen share active');
       } catch (err) {
         showToast('Screen share cancelled');

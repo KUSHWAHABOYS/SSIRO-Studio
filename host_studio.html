@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Hind:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/qrcode.js"></script>
   <style>
     :root {
       --bg-base: #090b11;
@@ -651,6 +652,10 @@
     #logoPreview { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.78); backdrop-filter: blur(6px); }
     #logoPreview img { width: min(78vmin, 520px); height: min(78vmin, 520px); border-radius: 28px; object-fit: cover; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 
+    .share-req-box { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+    .share-req { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 14px; background: rgba(17,24,39,.96); border: 1px solid rgba(251,191,36,.5); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 12.5px; color: #f4f4f5; }
+    .share-req-btn { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; }
+    .share-req-btn.ok { background: #059669; color: #fff; } .share-req-btn.no { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.5); color: #fca5a5; }
     /* ===== Media tab: premium cards ===== */
     .pm-card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .pm-head { display: flex; align-items: center; gap: 8px; }
@@ -679,7 +684,8 @@
   </style>
 </head>
 <body>
-  <div id="logoPreview" onclick="this.style.display='none'"><img src="/branding/logo-1024.png" alt="SSIRO Studio" /></div>
+  <div id="shareRequestsBox" class="share-req-box"></div>
+<div id="logoPreview" onclick="this.style.display='none'"><img src="/branding/logo-1024.png" alt="SSIRO Studio" /></div>
   <div class="studio-shell">
     <!-- ==================== TOP HEADER ==================== -->
     <header class="sy-header">
@@ -704,6 +710,7 @@
           <i class="fa-solid fa-shield-halved text-[10px]"></i>
           <span class="lbl" id="txtDraftLabel">Draft</span>
         </button>
+        <button id="btnRecPause" onclick="toggleRecPause()" class="hidden px-2 py-1 rounded-md text-[10px] font-bold bg-amber-950/50 text-amber-300 border border-amber-700/50 shrink-0" title="Pause / resume recording" aria-label="Pause recording"><i class="fa-solid fa-pause"></i></button>
         <button id="btnRecHeader" onclick="toggleLocalRec()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-red-950/50 text-red-400 border border-red-800/50 flex items-center gap-1 shrink-0">
           <span id="recDot" class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC
         </button>
@@ -746,6 +753,7 @@
             <div id="stageCustomBg"></div>
             <div id="stageCustomOverlay"></div>
 
+            <div id="stageCaption" style="position:absolute;left:50%;transform:translateX(-50%);bottom:9%;max-width:80%;display:none;z-index:40;padding:6px 14px;border-radius:10px;background:rgba(0,0,0,.72);color:#fff;font-size:clamp(11px,1.7vw,20px);font-weight:600;text-align:center;line-height:1.35;pointer-events:none"></div>
             <!-- Compact Top-Left Logo -->
             <div id="stageLogoPill">
               <span class="dot"></span>
@@ -851,6 +859,7 @@
             <button id="btnHostScreen" onclick="toggleHostScreenShare()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-emerald-500" title="Share Screen or Tab">
               <i id="icoHostScreen" class="fa-solid fa-share-from-square text-emerald-400"></i> <span class="hide-xs lbl">Screen</span>
             </button>
+            <button id="btnCaptions" onclick="toggleLiveCaptions()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500" title="Live captions (speech to text on screen)" aria-label="Live captions"><i id="icoCaptions" class="fa-solid fa-closed-captioning text-zinc-400"></i><span class="lbl">Captions</span></button>
             <button onclick="toggleQuickSlides()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500" title="Toggle Slides">
               <i class="fa-solid fa-display text-sky-400"></i> <span class="hide-xs lbl">Slides</span>
             </button>
@@ -1291,6 +1300,10 @@
                     <input id="chkCamMirror" type="checkbox" onchange="toggleCamMirror(this.checked)" class="accent-blue-500" />
                     <span>Mirror</span>
                   </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer" title="Blur everything behind you (runs on this PC)">
+                    <input id="chkBgBlur" type="checkbox" onchange="setHostBgBlur(this.checked)" class="accent-blue-500" />
+                    <span>Blur background</span>
+                  </label>
                 </div>
                 <select id="selCamFilter" onchange="setCamFilter(this.value)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px] outline-none">
                   <option value="none">Natural</option>
@@ -1438,6 +1451,7 @@
               <span class="text-[11px] font-extrabold truncate">Joined Guests (Host-Only)</span>
               <div class="flex items-center gap-1 shrink-0">
                 <button onclick="openGuestDossier('c_host')" class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700/50 text-emerald-300 text-[10px] font-bold" title="View Host Network & Hardware Info"><i class="fa-solid fa-circle-info"></i><span class="lbl">Host Info</span></button>
+                <button onclick="muteAllGuests()" class="px-2 py-0.5 rounded bg-red-950/60 border border-red-700/50 text-red-300 text-[10px] font-bold" title="Mute all guests"><i class="fa-solid fa-microphone-slash"></i></button>
                 <button onclick="openModal('addGuestModal')" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold" title="Add" aria-label="Add"><i class="fa-solid fa-plus"></i><span class="lbl">+ Add</span></button>
               </div>
             </div>
@@ -1590,6 +1604,7 @@
         <input id="invLinkBox" type="text" readonly class="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs font-mono text-emerald-400" />
         <button id="btnCopyInv" onclick="copyInviteLink()" class="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-bold">Copy</button>
       </div>
+      <div class="flex items-center justify-center py-1"><div id="invQr" class="bg-white p-2 rounded-xl" style="width:164px;height:164px" title="Guests can scan this with their phone"></div></div>
       <div class="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
         <label class="text-[10px] font-bold text-zinc-400 block">HTTPS Tunnel URL (Optional for remote guests):</label>
         <input id="invTunnelInp" type="text" oninput="updateInviteTunnelOrigin(this.value)" placeholder="https://xyz-abc.trycloudflare.com" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-blue-500" />
@@ -2064,6 +2079,9 @@
       hostCam: false,
       guestSharedScreen: null,
       guestSharedScreenOwner: null,
+      pendingScreens: {},
+      pendingGuestSlides: {},
+      approvedShares: new Set(),
       activeOverlay: null,
       autoScEnabled: false,
       autoScDurationSec: 12,
@@ -3060,6 +3078,11 @@
             <button onclick="openGuestDossier('${g.id}')" class="px-2 py-1 rounded bg-sky-950/70 border border-sky-700/50 text-sky-300 text-[10px] font-bold shrink-0">
               <i class="fa-solid fa-id-card mr-1"></i>Dossier
             </button>
+          </div>
+          <div class="flex items-center gap-2 text-[10px]" title="Guest volume">
+            <i class="fa-solid fa-volume-low text-zinc-400"></i>
+            <input type="range" min="0" max="150" step="5" value="${Math.round((g.vol == null ? 1 : g.vol) * 100)}" oninput="setGuestVolume('${g.id}', this.value); this.nextElementSibling.innerText = this.value + '%'" class="flex-1 accent-sky-500" />
+            <span class="w-9 text-right font-medium text-zinc-300">${Math.round((g.vol == null ? 1 : g.vol) * 100)}%</span>
           </div>
           <div class="flex items-center justify-between text-[10px] pt-1 border-t border-[var(--border-subtle)]">
             <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
@@ -4496,7 +4519,7 @@
         analyser.fftSize = 64;
         analyser.smoothingTimeConstant = 0.42;
         const caller = app.callers.find(c => c.id === guestId);
-        gain.gain.value = (caller && caller.onStage && caller.mic) ? 1.0 : 0.0;
+        gain.gain.value = (caller && caller.onStage && caller.mic) ? (caller.vol == null ? 1.0 : caller.vol) : 0.0;
         source.connect(gain);
         source.connect(analyser);
         gain.connect(audioMixer.masterGain);
@@ -4514,7 +4537,7 @@
           try { node.source.disconnect(); } catch (e) {}
           audioMixer.guestNodes.delete(guestId);
         } else {
-          node.gain.gain.value = (c.onStage && c.mic) ? 1.0 : 0.0;
+          node.gain.gain.value = (c.onStage && c.mic) ? (c.vol == null ? 1.0 : c.vol) : 0.0;
         }
       }
     }
@@ -5625,6 +5648,71 @@
         ctx.textBaseline = 'middle';
         ctx.fillText('LIVE WIRE', 56, tkY + tickerH / 2);
       }
+
+      // 10. Live caption (speech to text)
+      if (app.captionsOn && app.captionText) {
+        const lines = wrapCaptionLines(ctx, app.captionText, W * 0.74, 'bold 26px Inter, "Noto Sans Devanagari", sans-serif');
+        const lh = 34, boxH = lines.length * lh + 14;
+        const baseY = H - tickerH - 26 - 14;
+        let widest = 0;
+        lines.forEach(l => { widest = Math.max(widest, ctx.measureText(l).width); });
+        drawRoundedRectPath(ctx, (W - widest) / 2 - 16, baseY - boxH, widest + 32, boxH, 10);
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        lines.forEach((l, i) => ctx.fillText(l, W / 2, baseY - boxH + 7 + lh / 2 + i * lh));
+      }
+    }
+
+    function wrapCaptionLines(ctx, text, maxW, font) {
+      ctx.font = font;
+      const words = String(text).split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const t = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else { cur = t; }
+      }
+      if (cur) lines.push(cur);
+      return lines.slice(-2);
+    }
+
+    // Live captions use the browser's built-in speech recognition (works in Chrome / Edge; needs internet).
+    function toggleLiveCaptions() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const h = document.getElementById('txtStreamHealth');
+      if (!SR) { if (h) h.innerText = '⚠ Live captions need Google Chrome or Microsoft Edge.'; return; }
+      app.captionsOn = !app.captionsOn;
+      const ico = document.getElementById('icoCaptions');
+      if (ico) ico.className = 'fa-solid fa-closed-captioning ' + (app.captionsOn ? 'text-emerald-400' : 'text-zinc-400');
+      const el = document.getElementById('stageCaption');
+      if (!app.captionsOn) {
+        try { if (app.captionRec) { app.captionRec.onend = null; app.captionRec.stop(); } } catch (e) {}
+        app.captionRec = null; app.captionText = '';
+        if (el) el.style.display = 'none';
+        return;
+      }
+      const start = () => {
+        if (!app.captionsOn) return;
+        const rec = new SR();
+        rec.continuous = true; rec.interimResults = true;
+        rec.lang = /[\u0900-\u097F]/.test(document.getElementById('txtBroadcastTitle')?.innerText || '') ? 'hi-IN' : 'en-IN';
+        rec.onresult = ev => {
+          let t = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+          app.captionText = t.trim().split(/\s+/).slice(-18).join(' ');
+          if (el) { el.innerText = app.captionText; el.style.display = app.captionText ? 'block' : 'none'; }
+          clearTimeout(app._capClr);
+          app._capClr = setTimeout(() => { app.captionText = ''; if (el) el.style.display = 'none'; }, 3500);
+        };
+        rec.onerror = () => {};
+        rec.onend = () => { if (app.captionsOn) setTimeout(start, 300); };
+        app.captionRec = rec;
+        try { rec.start(); } catch (e) {}
+      };
+      start();
     }
 
     let canvasTickCounter = 0;
@@ -5750,6 +5838,8 @@
           app.mediaRecorder.start(1000);
           app.isRec = true;
           btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
+          const pb = document.getElementById('btnRecPause');
+          if (pb) { pb.classList.remove('hidden'); pb.innerHTML = '<i class="fa-solid fa-pause"></i>'; }
         } catch (e) {
           app.isRec = false;
           const h = document.getElementById('txtStreamHealth');
@@ -5759,6 +5849,22 @@
         if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop();
         app.isRec = false;
         btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
+        document.getElementById('btnRecPause')?.classList.add('hidden');
+      }
+    }
+
+    function toggleRecPause() {
+      const r = app.mediaRecorder;
+      const b = document.getElementById('btnRecPause');
+      if (!r || !app.isRec || !b) return;
+      if (r.state === 'recording') {
+        r.pause();
+        b.innerHTML = '<i class="fa-solid fa-play"></i>';
+        document.getElementById('btnRecHeader').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> PAUSED';
+      } else if (r.state === 'paused') {
+        r.resume();
+        b.innerHTML = '<i class="fa-solid fa-pause"></i>';
+        document.getElementById('btnRecHeader').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> REC ON';
       }
     }
 
@@ -6080,12 +6186,18 @@
           if (healthEl) healthEl.innerText = 'Stream Init Error: ' + err.message;
         }
       } else {
+        if (!window.confirm('End the live broadcast now?\n\nThe stream stops on every destination' + (app.isRec ? ' and the recording is saved.' : '.'))) return;
         app.isLive = false;
+        app._cpuFallback = 0;
         clearInterval(app.liveTimerHandle);
+        const lt = document.getElementById('txtLiveTimer');
+        if (lt) lt.innerText = 'LIVE 00:00:00';
         if (app.liveMediaRecorder && app.liveMediaRecorder.state !== 'inactive') {
           try { app.liveMediaRecorder.stop(); } catch (e) {}
         }
         app.liveMediaRecorder = null;
+        app.liveTargets = [];
+        if (app.isRec) { try { toggleLocalRec(); } catch (e) {} }
         if (app.socket && app.socket.connected) {
           app.socket.emit('stream:stop', { roomId: app.roomId });
         }
@@ -6093,7 +6205,7 @@
         const cnt = document.getElementById('badgeActiveDestCount').innerText;
         btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
         btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
-        if (healthEl) healthEl.innerText = getQualitySpecs().label;
+        if (healthEl) healthEl.innerText = 'Live ended. ' + getQualitySpecs().label;
       }
     }
 
@@ -6227,7 +6339,11 @@
             height: { ideal: q.res >= 1080 ? 1080 : 720 }
           };
           if (app.selectedCamId) videoConstraint.deviceId = { exact: app.selectedCamId };
-          app.hostStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+          let rawCam = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+          if (app.hostBgBlur) {
+            try { rawCam = await makeBlurredCamStream(rawCam); } catch (e) { app.hostBgBlur = false; const bc = document.getElementById('chkBgBlur'); if (bc) bc.checked = false; }
+          }
+          app.hostStream = rawCam;
           app.hostCam = true;
           document.getElementById('icoHostCam').className = 'fa-solid fa-video text-emerald-400';
         } catch (e) { if (!forceRestart) app.hostCam = false; }
@@ -6242,6 +6358,76 @@
       await syncHostTracksToAllPeers();
       sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: app.isLive });
       renderStage();
+    }
+
+    // ---------- Background blur (MediaPipe selfie segmentation, bundled, runs locally) ----------
+    function loadSelfieSegmentationLib() {
+      if (window.SelfieSegmentation) return Promise.resolve();
+      if (app._ssLibPromise) return app._ssLibPromise;
+      app._ssLibPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = '/vendor/selfie/selfie_segmentation.js';
+        sc.onload = () => resolve();
+        sc.onerror = () => { app._ssLibPromise = null; reject(new Error('segmentation lib missing')); };
+        document.head.appendChild(sc);
+      });
+      return app._ssLibPromise;
+    }
+
+    async function makeBlurredCamStream(raw) {
+      await loadSelfieSegmentationLib();
+      const vTrack = raw.getVideoTracks()[0];
+      const st = vTrack.getSettings();
+      const W = st.width || 1280, H = st.height || 720;
+      const vid = document.createElement('video');
+      vid.muted = true; vid.playsInline = true; vid.srcObject = raw;
+      await vid.play();
+      const cvs = document.createElement('canvas');
+      cvs.width = W; cvs.height = H;
+      const ctx = cvs.getContext('2d');
+      const seg = new window.SelfieSegmentation({ locateFile: f => '/vendor/selfie/' + f });
+      seg.setOptions({ modelSelection: 1 });
+      let alive = true, busy = false, lastT = 0;
+      seg.onResults(res => {
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(res.segmentationMask, 0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.drawImage(res.image, 0, 0, W, H);
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.filter = 'blur(16px)';
+        ctx.drawImage(res.image, -20, -20, W + 40, H + 40);
+        ctx.restore();
+      });
+      await seg.initialize();
+      const loop = async () => {
+        if (!alive) return;
+        const now = performance.now();
+        if (!busy && vid.readyState >= 2 && now - lastT > 55) {
+          busy = true; lastT = now;
+          try { await seg.send({ image: vid }); } catch (e) {}
+          busy = false;
+        }
+        requestAnimationFrame(loop);
+      };
+      loop();
+      const out = cvs.captureStream(24);
+      const outTrack = out.getVideoTracks()[0];
+      const origStop = outTrack.stop.bind(outTrack);
+      outTrack.stop = () => {
+        alive = false;
+        try { seg.close(); } catch (e) {}
+        raw.getTracks().forEach(t => t.stop());
+        vid.srcObject = null;
+        origStop();
+      };
+      return out;
+    }
+
+    function setHostBgBlur(on) {
+      app.hostBgBlur = Boolean(on);
+      if (app.hostCam) toggleHostCam(true);
+      if (app._initialized) saveStudioPrefs();
     }
 
     async function toggleHostScreenShare() {
@@ -7354,6 +7540,7 @@
           duckRatio: app.duckRatio,
           hostCamMirror: app.hostCamMirror,
           hostCamFilter: app.hostCamFilter,
+          hostBgBlur: Boolean(app.hostBgBlur),
           selectedBgId: app.selectedBgId,
           activePresetId: app.activePresetId,
           persistedBgUrl: app.persistedBgUrl || '',
@@ -7513,6 +7700,7 @@
         }
         if (typeof p.hostCamMirror === 'boolean') app.hostCamMirror = p.hostCamMirror;
         if (p.hostCamFilter) app.hostCamFilter = p.hostCamFilter;
+        if (p.hostBgBlur) { app.hostBgBlur = true; const bb = document.getElementById('chkBgBlur'); if (bb) bb.checked = true; }
         syncHostVideoAppearance();
         if (p.selectedBgId) selectStudioBg(p.selectedBgId, true);
         if (p.activePresetId) {
@@ -7589,6 +7777,19 @@
     }
 
     function toggleHostMic() { toggleCallerMic('c_host'); }
+
+    function setGuestVolume(id, pct) {
+      const c = app.callers.find(x => x.id === id);
+      if (!c) return;
+      c.vol = Math.max(0, Math.min(1.5, Number(pct) / 100));
+      syncMixerGains();
+    }
+
+    function muteAllGuests() {
+      app.callers.filter(c => !c.isHost && c.mic).forEach(c => toggleCallerMic(c.id));
+      renderStage();
+      renderTray();
+    }
 
     function switchTab(t) {
       ['chat', 'banners', 'media', 'style', 'widgets', 'notes', 'guests', 'record'].forEach(tab => {
@@ -7984,6 +8185,20 @@
     function openModal(id) {
       document.getElementById(id)?.classList.remove('hidden');
       if (id === 'setupGuideModal') refreshGuideSystemStatus();
+      if (id === 'inviteModal') updateInviteQr();
+    }
+    function updateInviteQr() {
+      const holder = document.getElementById('invQr');
+      const box = document.getElementById('invLinkBox');
+      if (!holder || !box || !box.value || typeof window.qrcode !== 'function') return;
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(box.value);
+        qr.make();
+        holder.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        const svg = holder.querySelector('svg');
+        if (svg) { svg.style.width = '100%'; svg.style.height = '100%'; }
+      } catch (e) {}
     }
     function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
     function updateInviteTunnelOrigin(val) {
@@ -7992,6 +8207,7 @@
       const box = document.getElementById('invLinkBox');
       if (box) box.value = base + '/join/' + encodeURIComponent(app.roomId);
       try { localStorage.setItem('ssiro_tunnel_origin', clean); } catch (e) {}
+      updateInviteQr();
     }
     async function refreshGuideSystemStatus() {
       const el = document.getElementById('guideSysStatus');
@@ -8055,12 +8271,80 @@
       peer.audioEl.muted = !(c.onStage && c.mic);
     }
 
+    // ---------- Guest sharing needs the host's approval ----------
+    function holdGuestScreen(guestId, stream) {
+      app.pendingScreens[guestId] = stream;
+      if (app.approvedShares.has('screen:' + guestId)) {
+        app.guestSharedScreen = stream;
+        app.guestSharedScreenOwner = guestId;
+      } else {
+        requestShareApproval(guestId, 'screen');
+      }
+    }
+
+    function applyGuestSlides(guestId) {
+      const pend = app.pendingGuestSlides[guestId];
+      if (!pend) return;
+      app.slides = pend.slides;
+      app.slideIdx = pend.slideIdx;
+      renderSlidesList();
+      if (app.layout !== 'ppt' && app.layout !== 'ppt_r') setLayout('ppt'); else renderStage();
+    }
+
+    function requestShareApproval(guestId, kind) {
+      if (app.approvedShares.has(kind + ':' + guestId)) return;
+      const box = document.getElementById('shareRequestsBox');
+      if (!box) return;
+      const id = 'shr_' + kind + '_' + String(guestId).replace(/[^A-Za-z0-9_-]/g, '');
+      if (document.getElementById(id)) return;
+      const c = app.callers.find(x => x.id === guestId);
+      const nm = escHtmlAttr(c ? c.name : 'Guest');
+      const what = kind === 'screen' ? 'screen' : 'slides / images';
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = 'share-req';
+      el.innerHTML = '<i class="fa-solid ' + (kind === 'screen' ? 'fa-desktop' : 'fa-images') + ' text-amber-300"></i>' +
+        '<span class="share-req-txt"><b>' + nm + '</b> wants to share ' + what + '</span>' +
+        '<button class="share-req-btn ok" title="Allow" onclick="decideGuestShare(\'' + guestId + '\',\'' + kind + '\',true)"><i class="fa-solid fa-check"></i></button>' +
+        '<button class="share-req-btn no" title="Deny" onclick="decideGuestShare(\'' + guestId + '\',\'' + kind + '\',false)"><i class="fa-solid fa-xmark"></i></button>';
+      box.appendChild(el);
+    }
+
+    function dropShareRequest(guestId, kind) {
+      const id = 'shr_' + kind + '_' + String(guestId).replace(/[^A-Za-z0-9_-]/g, '');
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function decideGuestShare(guestId, kind, allowed) {
+      dropShareRequest(guestId, kind);
+      sendHostSignal({ type: 'host:share-decision', targetId: guestId, kind, allowed: Boolean(allowed) });
+      if (!allowed) {
+        app.approvedShares.delete(kind + ':' + guestId);
+        delete (kind === 'screen' ? app.pendingScreens : app.pendingGuestSlides)[guestId];
+        return;
+      }
+      app.approvedShares.add(kind + ':' + guestId);
+      if (kind === 'screen') {
+        if (app.pendingScreens[guestId]) {
+          app.guestSharedScreen = app.pendingScreens[guestId];
+          app.guestSharedScreenOwner = guestId;
+        }
+        if (app.layout !== 'ppt' && app.layout !== 'ppt_r') setLayout('ppt'); else renderStage();
+      } else {
+        applyGuestSlides(guestId);
+      }
+    }
+
     function cleanupGuestPeer(guestId) {
       const peer = app.peers.get(guestId);
       if (!peer) return;
       try { if (peer.pc) peer.pc.close(); } catch (e) {}
       try { if (peer.audioEl) peer.audioEl.remove(); } catch (e) {}
       app.peers.delete(guestId);
+      ['screen', 'slides'].forEach(k => { app.approvedShares.delete(k + ':' + guestId); dropShareRequest(guestId, k); });
+      delete app.pendingScreens[guestId];
+      delete app.pendingGuestSlides[guestId];
       if (app.guestSharedScreenOwner === guestId) {
         app.guestSharedScreen = null;
         app.guestSharedScreenOwner = null;
@@ -8150,8 +8434,7 @@
           }
         } else if (track.kind === 'video') {
           if (caller.screenStreamId && incomingStream.id === caller.screenStreamId) {
-            app.guestSharedScreen = incomingStream;
-            app.guestSharedScreenOwner = guestId;
+            holdGuestScreen(guestId, incomingStream);
             renderStage();
             return;
           }
@@ -8159,8 +8442,7 @@
             peer.camStream = incomingStream;
             caller.remoteStream = incomingStream;
           } else {
-            app.guestSharedScreen = incomingStream;
-            app.guestSharedScreenOwner = guestId;
+            holdGuestScreen(guestId, incomingStream);
           }
           renderStage();
         }
@@ -8345,28 +8627,38 @@
       } else if (msg.type === 'guest:media-state' && guestId) {
         const c = app.callers.find(x => x.id === guestId);
         if (c) c.screenStreamId = msg.active ? msg.streamId : null;
-        if (!msg.active && app.guestSharedScreenOwner === guestId) {
-          app.guestSharedScreen = null;
-          app.guestSharedScreenOwner = null;
-        }
-        if (msg.active && app.layout !== 'ppt' && app.layout !== 'ppt_r') {
-          setLayout('ppt');
+        if (!msg.active) {
+          if (app.guestSharedScreenOwner === guestId) {
+            app.guestSharedScreen = null;
+            app.guestSharedScreenOwner = null;
+          }
+          delete app.pendingScreens[guestId];
+          app.approvedShares.delete('screen:' + guestId);
+          dropShareRequest(guestId, 'screen');
+          renderStage();
         } else {
+          // A guest never goes on air by themselves: the host must approve first.
+          requestShareApproval(guestId, 'screen');
+          if (app.approvedShares.has('screen:' + guestId) && app.pendingScreens[guestId]) holdGuestScreen(guestId, app.pendingScreens[guestId]);
           renderStage();
         }
       } else if (msg.type === 'guest:slides' && guestId) {
         if (msg.mediaType === 'slides' && Array.isArray(msg.slides) && msg.slides.length) {
-          app.slides = msg.slides.map((s, idx) => ({
-            tag: s.tag || `GUEST SLIDE ${idx + 1}`,
-            title: s.title || 'Shared Slide',
-            sub: s.subtitle || '',
-            points: s.points || [],
-            imgUrl: s.type === 'image' ? s.url : ''
+          const clean = msg.slides.slice(0, 80).map((s, idx) => ({
+            tag: escHtmlAttr(String(s.tag || `GUEST SLIDE ${idx + 1}`).slice(0, 60)),
+            title: escHtmlAttr(String(s.title || 'Shared Slide').slice(0, 140)),
+            sub: escHtmlAttr(String(s.subtitle || '').slice(0, 200)),
+            points: (Array.isArray(s.points) ? s.points : []).slice(0, 8).map(x => escHtmlAttr(String(x).slice(0, 120))),
+            imgUrl: (s.type === 'image' && typeof s.url === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s.url)) ? s.url : ''
           }));
-          app.slideIdx = Math.max(0, Math.min(app.slides.length - 1, msg.slideIdx || 0));
-          renderSlidesList();
-          if (app.layout !== 'ppt' && app.layout !== 'ppt_r') setLayout('ppt');
-          else renderStage();
+          const idxNow = Math.max(0, Math.min(clean.length - 1, Number(msg.slideIdx) || 0));
+          app.pendingGuestSlides[guestId] = { slides: clean, slideIdx: idxNow };
+          if (app.approvedShares.has('slides:' + guestId)) applyGuestSlides(guestId);
+          else requestShareApproval(guestId, 'slides');
+        } else if (!msg.mediaType) {
+          delete app.pendingGuestSlides[guestId];
+          app.approvedShares.delete('slides:' + guestId);
+          dropShareRequest(guestId, 'slides');
         }
       } else if (msg.type === 'guest:leave' && guestId) {
         cleanupGuestPeer(guestId);
@@ -8429,6 +8721,18 @@
             requireAllGps: Boolean(app.requireAllGps),
             hostToken: app.hostToken || ''
           });
+          // Connection came back while we were live: the server stopped FFmpeg when it lost us, so start it again.
+          if (app.isLive && app.liveTargets && app.liveTargets.length) {
+            const h = document.getElementById('txtStreamHealth');
+            if (h) h.innerText = 'Reconnected - restarting the stream...';
+            setTimeout(() => { if (app.isLive && app.socket && app.socket.connected) { try { startLiveEncoderPipe(false); } catch (e) {} } }, 600);
+          }
+          if (app.isRec) {
+            try { if (app.mediaRecorder && app.mediaRecorder.state !== 'inactive') app.mediaRecorder.stop(); } catch (e) {}
+            app.isRec = false;
+            const rb = document.getElementById('btnRecHeader');
+            if (rb) rb.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
+          }
         });
         app.socket.on('host:joined', data => {
           const hostCaller = app.callers.find(c => c.isHost);
