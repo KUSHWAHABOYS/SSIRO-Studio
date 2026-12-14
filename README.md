@@ -30,7 +30,7 @@
 ### तरीका 1 — 1-क्लिक लॉन्चर (सबसे आसान)
 1. फ़ोल्डर में मौजूद **`START_STUDIO.bat`** पर डबल-क्लिक करें।
 2. पहली बार यह अपने-आप ज़रूरी पैकेज इंस्टॉल करेगा और ब्राउज़र में **`http://localhost:3000/host`** खोल देगा।
-3. गेस्ट को जोड़ने के लिए **`http://localhost:3000/join/room-histofy-01`** (या Cloudflare HTTPS लिंक) भेजें।
+3. गेस्ट को जोड़ने के लिए **`http://localhost:3000/join/room-ssiro-01`** (या Cloudflare HTTPS लिंक) भेजें।
 
 ### तरीका 2 — टर्मिनल (Command Prompt / PowerShell) से
 ```bash
@@ -39,7 +39,7 @@ npm start
 ```
 फिर ब्राउज़र में खोलें:
 - **Host Cockpit:** `http://localhost:3000/host`
-- **Guest Join Link:** `http://localhost:3000/join/room-histofy-01`
+- **Guest Join Link:** `http://localhost:3000/join/room-ssiro-01`
 
 ---
 
@@ -68,7 +68,7 @@ cloudflared tunnel --url http://localhost:3000
   ```bash
   npm run build:exe
   ```
-*(वैकल्पिक कमर्शियल लाइसेंस गेट चालू करने के लिए `HISTOFY_REQUIRE_LICENSE=1` एनवायरनमेंट वेरिएबल या `license-required.flag` फ़ाइल का उपयोग किया जा सकता है।)*
+*(वैकल्पिक कमर्शियल लाइसेंस गेट चालू करने के लिए `SSIRO_REQUIRE_LICENSE=1` एनवायरनमेंट वेरिएबल या `license-required.flag` फ़ाइल का उपयोग किया जा सकता है।)*
 
 ---
 

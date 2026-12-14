@@ -3,14 +3,14 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { app, BrowserWindow, session, desktopCapturer, shell, ipcMain } = require('electron');
 const PORT = Number(process.env.PORT || 3000);
-if (!process.env.HISTOFY_DATA_DIR) {
-  process.env.HISTOFY_DATA_DIR = app.getPath('userData');
+if (!process.env.SSIRO_DATA_DIR) {
+  process.env.SSIRO_DATA_DIR = app.getPath('userData');
 }
 const { startServer, server } = require('./server');
-const LICENSE_SECRET = process.env.HISTOFY_LICENSE_SECRET || 'THEHISTOFY-STUDIO-PRO-LOCAL-SALT-2026';
+const LICENSE_SECRET = process.env.SSIRO_LICENSE_SECRET || 'SSIRO-STUDIO-LOCAL-SALT-2026';
 
 function isLicenseGateEnabled() {
-  return process.env.HISTOFY_REQUIRE_LICENSE === '1' ||
+  return process.env.SSIRO_REQUIRE_LICENSE === '1' ||
     fs.existsSync(path.join(__dirname, 'license-required.flag'));
 }
 
@@ -20,7 +20,7 @@ function getLicenseFilePath() {
 
 function verifyLicenseKey(key) {
   const clean = String(key || '').trim().toUpperCase();
-  const match = clean.match(/^HISTOFY-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
+  const match = clean.match(/^SSIRO-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
   if (!match) return false;
   const payload = `${match[1]}-${match[2]}`;
   const sig = crypto
@@ -91,7 +91,7 @@ function createLicensePromptWindow() {
   </style></head><body><div class="card">
     <h2>SSIRO Studio — Activate License</h2>
     <p>Enter your studio license key:</p>
-    <input id="k" placeholder="HISTOFY-XXXX-XXXX-XXXX" />
+    <input id="k" placeholder="SSIRO-XXXX-XXXX-XXXX" />
     <button onclick="activate()">Activate</button>
     <div id="e" class="err"></div>
   </div><script>

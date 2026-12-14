@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const MAX_GUESTS = Math.max(1, Number(process.env.HISTOFY_MAX_GUESTS || 6));
+const MAX_GUESTS = Math.max(1, Number(process.env.SSIRO_MAX_GUESTS || 6));
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 
@@ -110,9 +110,9 @@ const activeRecordingStreams = new Map();
 
 // Recordings go to a folder YOU choose (default: D:\SSIRO-Studio\Recordings if a D: drive exists,
 // else Videos\SSIRO-Studio) so the C: drive never fills up. Nothing else big is stored.
-const STORAGE_CFG = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'assets', 'storage.json');
+const STORAGE_CFG = path.join(process.env.SSIRO_DATA_DIR || __dirname, 'assets', 'storage.json');
 function defaultRecordingsDir() {
-  if (process.env.HISTOFY_RECORDINGS_DIR) return process.env.HISTOFY_RECORDINGS_DIR;
+  if (process.env.SSIRO_RECORDINGS_DIR) return process.env.SSIRO_RECORDINGS_DIR;
   if (process.platform === 'win32' && fs.existsSync('D:\\')) return 'D:\\SSIRO-Studio\\Recordings';
   return path.join(os.homedir(), 'Videos', 'SSIRO-Studio');
 }
@@ -131,14 +131,14 @@ function ensureRecordingsDir() {
   } catch (e) {}
 }
 
-const MEMES_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'memes');
+const MEMES_DIR = path.join(process.env.SSIRO_DATA_DIR || __dirname, 'memes');
 function ensureMemesDir() {
   try {
     if (!fs.existsSync(MEMES_DIR)) fs.mkdirSync(MEMES_DIR, { recursive: true });
   } catch (e) {}
 }
 
-const ASSETS_DIR = path.join(process.env.HISTOFY_DATA_DIR || __dirname, 'assets');
+const ASSETS_DIR = path.join(process.env.SSIRO_DATA_DIR || __dirname, 'assets');
 function ensureAssetsDir() {
   try {
     if (!fs.existsSync(ASSETS_DIR)) fs.mkdirSync(ASSETS_DIR, { recursive: true });
@@ -175,7 +175,7 @@ function issueHostSessionToken() {
 }
 function parseCookieToken(cookieHeader) {
   const raw = String(cookieHeader || '');
-  const m = raw.match(/(?:^|;\s*)histofy_host_token=([a-f0-9]+)/i);
+  const m = raw.match(/(?:^|;\s*)ssiro_host_token=([a-f0-9]+)/i);
   return m ? m[1] : '';
 }
 
@@ -515,7 +515,7 @@ function recordCallerIdentityHistory({ uid, email, ip, wanIp, name }) {
   const cleanUid = String(uid || '').trim();
   const keys = [];
   if (cleanUid) keys.push('uid:' + cleanUid);
-  if (cleanEmail && !cleanEmail.endsWith('@thehistofy.com')) keys.push('email:' + cleanEmail);
+  if (cleanEmail && !cleanEmail.endsWith('@thessiro.com')) keys.push('email:' + cleanEmail);
   const effectiveIp = wanIp || (!isLocalOrPrivateIp(ip) ? ip : '');
   if (!keys.length && effectiveIp) keys.push('ip:' + effectiveIp);
   if (!keys.length) {
@@ -1353,10 +1353,10 @@ app.post('/api/security/host-pin', (req, res) => {
   saveHostPin(cleanNew);
   if (cleanNew) {
     const token = issueHostSessionToken();
-    res.setHeader('Set-Cookie', `histofy_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
+    res.setHeader('Set-Cookie', `ssiro_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
     return res.json({ ok: true, hasPin: true, token });
   }
-  res.setHeader('Set-Cookie', 'histofy_host_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  res.setHeader('Set-Cookie', 'ssiro_host_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
   res.json({ ok: true, hasPin: false });
 });
 
@@ -1385,7 +1385,7 @@ app.post('/api/security/verify-pin', (req, res) => {
   if (!valid) pinFail(ip); else pinFailures.delete(ip);
   if (valid) {
     const token = issueHostSessionToken();
-    res.setHeader('Set-Cookie', `histofy_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
+    res.setHeader('Set-Cookie', `ssiro_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);
     return res.json({ ok: true, valid: true, token });
   }
   res.json({ ok: true, valid: false });
@@ -1456,7 +1456,7 @@ app.get('/api/oauth/youtube/start', (req, res) => {
 
 app.get('/api/oauth/youtube/callback', async (req, res) => {
   const { code, state, error } = req.query || {};
-  const renderResultPage = (ok, msg, chTitle = '') => `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YouTube Auth</title></head><body style="background:#0a0d16;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;"><div style="padding:24px;border:1px solid #27272a;border-radius:12px;max-width:400px;background:#111827;"><h2>${ok ? '✅ YouTube Connected!' : '❌ Auth Failed'}</h2><p style="font-size:13px;color:#a1a1aa;">${String(msg || '').replace(/[<>&"]/g, '')}</p><script>try{if(window.opener){window.opener.postMessage({type:'histofy:yt-oauth-done',ok:${ok},channelTitle:${JSON.stringify(chTitle)},error:${JSON.stringify(ok ? '' : msg)}},window.location.origin);}}catch(e){} setTimeout(function(){window.close();},1200);</script></div></body></html>`;
+  const renderResultPage = (ok, msg, chTitle = '') => `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YouTube Auth</title></head><body style="background:#0a0d16;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;"><div style="padding:24px;border:1px solid #27272a;border-radius:12px;max-width:400px;background:#111827;"><h2>${ok ? '✅ YouTube Connected!' : '❌ Auth Failed'}</h2><p style="font-size:13px;color:#a1a1aa;">${String(msg || '').replace(/[<>&"]/g, '')}</p><script>try{if(window.opener){window.opener.postMessage({type:'ssiro:yt-oauth-done',ok:${ok},channelTitle:${JSON.stringify(chTitle)},error:${JSON.stringify(ok ? '' : msg)}},window.location.origin);}}catch(e){} setTimeout(function(){window.close();},1200);</script></div></body></html>`;
 
   if (error) return res.send(renderResultPage(false, String(error)));
   const stateRec = state && pendingOauthStates.get(String(state));
@@ -1535,7 +1535,7 @@ app.delete('/api/oauth/youtube/channel/:channelId', requireHostAuth, (req, res) 
 
 app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) => {
   const { roomId, title, privacyStatus, channelIds } = req.body || {};
-  const rid = roomId || 'room-histofy-01';
+  const rid = roomId || 'room-ssiro-01';
   const vault = readEncryptedVault();
   const chosen = (vault.youtubeChannels || []).filter(c =>
     Array.isArray(channelIds) && channelIds.length ? channelIds.includes(c.channelId) : c.enabled !== false
@@ -1801,7 +1801,7 @@ function cloudflaredAsset() {
   return '';
 }
 function cloudflaredLocalPath() {
-  const dir = process.env.HISTOFY_DATA_DIR || __dirname;
+  const dir = process.env.SSIRO_DATA_DIR || __dirname;
   return path.join(dir, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
 }
 function findCloudflared() {
@@ -1853,7 +1853,7 @@ async function ensureCloudflared() {
   return null;
 }
 async function startTunnel(port) {
-  if (process.env.HISTOFY_NO_TUNNEL === '1' || tunnelProc) return;
+  if (process.env.SSIRO_NO_TUNNEL === '1' || tunnelProc) return;
   try {
     const bin = await ensureCloudflared();
     if (!bin) { tunnelStatus = 'missing'; console.log('ℹ️  No tunnel: only same Wi-Fi guests can join.'); return; }
@@ -1864,7 +1864,7 @@ async function startTunnel(port) {
       if (m && m[0] !== tunnelUrl) {
         tunnelUrl = m[0];
         tunnelStatus = 'ready';
-        console.log(`\n🌐 Guest HTTPS link ready: ${tunnelUrl}/join/room-histofy-01\n`);
+        console.log(`\n🌐 Guest HTTPS link ready: ${tunnelUrl}/join/room-ssiro-01\n`);
       }
     };
     tunnelProc.stdout.on('data', onData);
@@ -1887,20 +1887,20 @@ app.get(['/host', '/host_studio.html'], (req, res) => {
 });
 
 app.get('/join/:roomId', (req, res) => {
-  const roomId = encodeURIComponent(req.params.roomId || 'room-histofy-01');
+  const roomId = encodeURIComponent(req.params.roomId || 'room-ssiro-01');
   const serverOrigin = encodeURIComponent(`${req.protocol}://${req.get('host')}`);
   res.redirect(`/index.html?room=${roomId}&server=${serverOrigin}`);
 });
 
 app.get('/api/poll/:roomId', (req, res) => {
-  const rid = String(req.params.roomId || 'room-histofy-01');
+  const rid = String(req.params.roomId || 'room-ssiro-01');
   const room = getOrCreateRoom(rid);
   res.json({ ok: true, poll: serializeRoomPoll(room) });
 });
 
 app.post('/api/poll/vote', (req, res) => {
   const { roomId, voterId, name, side } = req.body || {};
-  const rid = String(roomId || 'room-histofy-01');
+  const rid = String(roomId || 'room-ssiro-01');
   const room = getOrCreateRoom(rid);
   const ip = extractClientIp(req);
   const key = String(voterId || ('web_' + ip)).slice(0, 80);
@@ -1912,7 +1912,7 @@ app.post('/api/poll/vote', (req, res) => {
 });
 
 app.get('/vote/:roomId', (req, res) => {
-  const rid = String(req.params.roomId || 'room-histofy-01').replace(/[^a-zA-Z0-9_-]/g, '');
+  const rid = String(req.params.roomId || 'room-ssiro-01').replace(/[^a-zA-Z0-9_-]/g, '');
   res.setHeader('Cache-Control', 'no-store');
   res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -1932,7 +1932,7 @@ app.get('/vote/:roomId', (req, res) => {
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-        <span class="text-xs font-bold tracking-wider text-sky-400">THEHISTOFY LIVE POLL</span>
+        <span class="text-xs font-bold tracking-wider text-sky-400">SSIRO LIVE POLL</span>
       </div>
       <span id="txtTotalVotes" class="text-xs font-mono text-emerald-400 font-bold">0 Votes</span>
     </div>
@@ -1960,11 +1960,11 @@ app.get('/vote/:roomId', (req, res) => {
     const roomId = ${JSON.stringify(rid)};
     let voterId = '';
     try {
-      voterId = localStorage.getItem('histofy_voter_id') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
-      localStorage.setItem('histofy_voter_id', voterId);
+      voterId = localStorage.getItem('ssiro_voter_id') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+      localStorage.setItem('ssiro_voter_id', voterId);
     } catch (e) { voterId = 'v_' + Math.random().toString(36).slice(2, 8); }
     let mySide = '';
-    try { mySide = localStorage.getItem('histofy_voted_' + roomId) || ''; } catch (e) {}
+    try { mySide = localStorage.getItem('ssiro_voted_' + roomId) || ''; } catch (e) {}
 
     function renderPoll(p) {
       if (!p) return;
@@ -1986,7 +1986,7 @@ app.get('/vote/:roomId', (req, res) => {
     async function sendVote(side) {
       const name = document.getElementById('inpVoterName').value.trim() || 'Viewer';
       mySide = side;
-      try { localStorage.setItem('histofy_voted_' + roomId, side); } catch (e) {}
+      try { localStorage.setItem('ssiro_voted_' + roomId, side); } catch (e) {}
       const r = await fetch('/api/poll/vote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2045,7 +2045,7 @@ app.post('/api/youtube/connect-chat', requireHostAuth, async (req, res) => {
       return res.status(404).json({ ok: false, error: 'Active live chat not found for this video. Make sure the broadcast is scheduled/live with live chat enabled.' });
     }
 
-    const targetRoomId = roomId || 'room-histofy-01';
+    const targetRoomId = roomId || 'room-ssiro-01';
     const room = getOrCreateRoom(targetRoomId);
     if (activeYoutubeChatPollers.has(targetRoomId)) {
       clearInterval(activeYoutubeChatPollers.get(targetRoomId));
@@ -2065,7 +2065,7 @@ app.post('/api/youtube/connect-chat', requireHostAuth, async (req, res) => {
 });
 
 app.post('/api/youtube/disconnect-chat', requireHostAuth, (req, res) => {
-  const targetRoomId = (req.body && req.body.roomId) || 'room-histofy-01';
+  const targetRoomId = (req.body && req.body.roomId) || 'room-ssiro-01';
   if (activeYoutubeChatPollers.has(targetRoomId)) {
     clearInterval(activeYoutubeChatPollers.get(targetRoomId));
     activeYoutubeChatPollers.delete(targetRoomId);
@@ -2169,7 +2169,7 @@ io.on('connection', socket => {
       socket.emit('stream:error', { error: 'Host authorization required' });
       return;
     }
-    const rid = roomId || 'room-histofy-01';
+    const rid = roomId || 'room-ssiro-01';
     socket.data.roomId = rid;
     // Clean up any stale FFmpeg process for this room
     stopFfmpegRoom(rid);
@@ -2315,14 +2315,14 @@ io.on('connection', socket => {
       socket.emit('rec:error', { error: 'Host authorization required' });
       return;
     }
-    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-ssiro-01';
     socket.data.roomId = rid;
     if (activeRecordingStreams.has(rid)) {
       try { activeRecordingStreams.get(rid).stream.end(); } catch (e) {}
       activeRecordingStreams.delete(rid);
     }
     ensureRecordingsDir();
-    const safeBase = path.basename(String(filename || `histofy_rec_${Date.now()}.webm`)).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const safeBase = path.basename(String(filename || `ssiro_rec_${Date.now()}.webm`)).replace(/[^a-zA-Z0-9._-]/g, '_');
     const finalName = /\.(webm|mp4)$/i.test(safeBase) ? safeBase : `${safeBase}.webm`;
     const filePath = path.join(RECORDINGS_DIR, finalName);
     try {
@@ -2389,7 +2389,7 @@ io.on('connection', socket => {
       socket.emit('host:auth-required', { required: true });
       return;
     }
-    const rid = roomId || 'room-histofy-01';
+    const rid = roomId || 'room-ssiro-01';
     socket.data.role = 'host';
     socket.data.roomId = rid;
     socket.join(rid);
@@ -2420,7 +2420,7 @@ io.on('connection', socket => {
   });
 
   socket.on('poll:subscribe', ({ roomId } = {}) => {
-    const rid = roomId || 'room-histofy-01';
+    const rid = roomId || 'room-ssiro-01';
     socket.join(rid);
     const room = getOrCreateRoom(rid);
     socket.emit('poll:update', serializeRoomPoll(room));
@@ -2428,7 +2428,7 @@ io.on('connection', socket => {
 
   socket.on('poll:config', ({ roomId, visible, question, optA, optB } = {}) => {
     if (socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
-    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-ssiro-01';
     const room = getOrCreateRoom(rid);
     if (typeof visible === 'boolean') room.poll.visible = visible;
     if (typeof question === 'string' && question.trim()) room.poll.question = question.trim();
@@ -2439,7 +2439,7 @@ io.on('connection', socket => {
 
   socket.on('poll:reset', ({ roomId } = {}) => {
     if (socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
-    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-ssiro-01';
     const room = getOrCreateRoom(rid);
     room.poll.voters.clear();
     room.poll.votesA = 0;
@@ -2451,7 +2451,7 @@ io.on('connection', socket => {
   });
 
   socket.on('poll:cast', ({ roomId, voterId, name, side, source } = {}) => {
-    const rid = roomId || (socket.data && socket.data.roomId) || 'room-histofy-01';
+    const rid = roomId || (socket.data && socket.data.roomId) || 'room-ssiro-01';
     const room = getOrCreateRoom(rid);
     const key = voterId || ('sock_' + socket.id);
     const resVote = castRoomVote(room, key, side, source || 'web', name || 'Participant');
@@ -2461,7 +2461,7 @@ io.on('connection', socket => {
   });
 
   socket.on('guest:join-room', ({ roomId, guestId } = {}) => {
-    const rid = roomId || 'room-histofy-01';
+    const rid = roomId || 'room-ssiro-01';
     socket.data.role = 'guest';
     socket.data.roomId = rid;
     socket.data.guestId = guestId;
@@ -2641,7 +2641,7 @@ function startServer(port = PORT) {
     server.listen(port, () => {
       console.log(`\n🚀 SSIRO Studio Signaling & Multi-RTMP Engine running at http://localhost:${port}`);
       console.log(`   Host Cockpit : http://localhost:${port}/host`);
-      console.log(`   Guest Link   : http://localhost:${port}/join/room-histofy-01\n`);
+      console.log(`   Guest Link   : http://localhost:${port}/join/room-ssiro-01\n`);
       startTunnel(port);
       resolve({ app, server, io, port });
     });

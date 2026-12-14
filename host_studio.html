@@ -697,7 +697,7 @@
             <!-- Compact Top-Left Logo -->
             <div id="stageLogoPill">
               <span class="dot"></span>
-              <span id="txtStageLogo">THEHISTOFY LIVE</span>
+              <span id="txtStageLogo">SSIRO LIVE</span>
             </div>
 
             <!-- VS Debate Turn Timer -->
@@ -721,8 +721,8 @@
             <!-- Bottom UPI / Branding Bar -->
             <div id="stageBottomStrip" class="flex-shrink-0 bg-black/95 border-t border-white/10 px-3 py-0.5 text-[8.5px] font-bold text-zinc-300 flex items-center justify-between z-20">
               <span id="txtBrandLeft"><i class="fa-brands fa-youtube text-red-500 mr-1"></i>SSIRO</span>
-              <span id="txtBrandCenter" class="text-sky-400">www.thehistofy.com</span>
-              <span id="txtBrandRight" class="text-amber-300">Support: histofy@upi</span>
+              <span id="txtBrandCenter" class="text-sky-400">www.thessiro.com</span>
+              <span id="txtBrandRight" class="text-amber-300">Support: ssiro@upi</span>
             </div>
 
             <!-- LIVE WIRE Ticker -->
@@ -1240,11 +1240,11 @@
                 <input id="inpHostName" type="text" value="Rajesh Kushwaha" oninput="updateHostBranding()" placeholder="Host Name" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
                 <input id="inpHostRole" type="text" value="Host & Founder" oninput="updateHostBranding()" placeholder="Host Role" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               </div>
-              <input id="inpStageLogoTxt" type="text" value="THEHISTOFY LIVE" oninput="updateHostBranding()" placeholder="Top-Left Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
+              <input id="inpStageLogoTxt" type="text" value="SSIRO LIVE" oninput="updateHostBranding()" placeholder="Top-Left Logo" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[10px]" />
               <div class="grid grid-cols-3 gap-1">
                 <input id="inpBrandLeft" type="text" value="SSIRO" oninput="updateHostBranding()" placeholder="Left" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
-                <input id="inpBrandCenter" type="text" value="www.thehistofy.com" oninput="updateHostBranding()" placeholder="Website" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
-                <input id="inpBrandRight" type="text" value="Support: histofy@upi" oninput="updateHostBranding()" placeholder="Support" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandCenter" type="text" value="www.thessiro.com" oninput="updateHostBranding()" placeholder="Website" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
+                <input id="inpBrandRight" type="text" value="Support: ssiro@upi" oninput="updateHostBranding()" placeholder="Support" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[9.5px]" />
               </div>
             </div>
 
@@ -1918,7 +1918,7 @@
 
     function safeLoadGpsFlags() {
       try {
-        const arr = JSON.parse(localStorage.getItem('histofy_gps_flags') || '[]');
+        const arr = JSON.parse(localStorage.getItem('ssiro_gps_flags') || '[]');
         return Array.isArray(arr) ? arr.map(e => String(e || '').trim().toLowerCase()).filter(Boolean) : [];
       } catch (e) {
         return [];
@@ -1926,7 +1926,7 @@
     }
 
     const app = {
-      roomId: hostUrlParams.get('room') || 'room-histofy-01',
+      roomId: hostUrlParams.get('room') || 'room-ssiro-01',
       socket: null,
       bcChannel: null,
       peers: new Map(),
@@ -3332,12 +3332,12 @@
 
     function toggleRequireAllGps(checked) {
       app.requireAllGps = Boolean(checked);
-      try { localStorage.setItem('histofy_require_all_gps', app.requireAllGps ? '1' : '0'); } catch (e) {}
+      try { localStorage.setItem('ssiro_require_all_gps', app.requireAllGps ? '1' : '0'); } catch (e) {}
       sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps, requireGoogleAuth: app.requireGoogleAuth });
     }
     function toggleRequireGoogleAuth(checked) {
       app.requireGoogleAuth = Boolean(checked);
-      try { localStorage.setItem('histofy_require_google_auth', app.requireGoogleAuth ? '1' : '0'); } catch (e) {}
+      try { localStorage.setItem('ssiro_require_google_auth', app.requireGoogleAuth ? '1' : '0'); } catch (e) {}
       sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps, requireGoogleAuth: app.requireGoogleAuth });
     }
 
@@ -3352,7 +3352,7 @@
         } else if (!checked) {
           app.flaggedGpsEmails = app.flaggedGpsEmails.filter(e => e !== emailLower);
         }
-        try { localStorage.setItem('histofy_gps_flags', JSON.stringify(app.flaggedGpsEmails)); } catch (e) {}
+        try { localStorage.setItem('ssiro_gps_flags', JSON.stringify(app.flaggedGpsEmails)); } catch (e) {}
         sendHostSignal({ type: 'host:gps-flags', emails: app.flaggedGpsEmails, requireAllGps: app.requireAllGps });
       }
       renderGuestsInspector();
@@ -5466,7 +5466,7 @@
 
       // 7. Top-Left Logo Pill
       if (document.getElementById('chkShowStageLogo')?.checked !== false) {
-        const logoText = document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE';
+        const logoText = document.getElementById('txtStageLogo')?.innerText || 'SSIRO LIVE';
         ctx.font = getCanvasFontStr('--stage-font', 700, 13);
         const logoW = Math.max(150, ctx.measureText(logoText).width + 44);
         drawRoundedRectPath(ctx, 18, 12, logoW, 26, 6);
@@ -5509,10 +5509,10 @@
         ctx.fillText(document.getElementById('txtBrandLeft')?.innerText || 'SSIRO', 18, stripY + bottomBrandH / 2);
         ctx.fillStyle = '#38bdf8';
         ctx.textAlign = 'center';
-        ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thehistofy.com', W / 2, stripY + bottomBrandH / 2);
+        ctx.fillText(document.getElementById('txtBrandCenter')?.innerText || 'www.thessiro.com', W / 2, stripY + bottomBrandH / 2);
         ctx.fillStyle = '#fcd34d';
         ctx.textAlign = 'right';
-        ctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', W - 18, stripY + bottomBrandH / 2);
+        ctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: ssiro@upi', W - 18, stripY + bottomBrandH / 2);
       }
 
       // 9. Animated LIVE WIRE Ticker
@@ -5625,7 +5625,7 @@
           const q = getQualitySpecs();
           const stream = getProgramCompositeStream(q.fps);
           app.recChunks = [];
-          const recFilename = `histofy_rec_${Date.now()}.webm`;
+          const recFilename = `ssiro_rec_${Date.now()}.webm`;
           const useDiskSocket = Boolean(app.socket && app.socket.connected);
           if (useDiskSocket) {
             app.socket.emit('rec:start', { roomId: app.roomId, filename: recFilename });
@@ -5675,7 +5675,7 @@
       drawProgramCanvasFrame();
       const url = cvs.toDataURL('image/png');
       app.recordings.unshift({
-        name: `histofy_clip_${Date.now().toString().slice(-5)}.png`,
+        name: `ssiro_clip_${Date.now().toString().slice(-5)}.png`,
         size: 'HD 16:9',
         time: new Date().toLocaleTimeString(),
         url
@@ -5705,16 +5705,16 @@
       sctx.font = '900 36px Inter, "Noto Sans Devanagari", sans-serif';
       sctx.textAlign = 'center';
       sctx.textBaseline = 'middle';
-      sctx.fillText(document.getElementById('txtStageLogo')?.innerText || 'THEHISTOFY LIVE', 540, 100);
+      sctx.fillText(document.getElementById('txtStageLogo')?.innerText || 'SSIRO LIVE', 540, 100);
       sctx.fillStyle = '#38bdf8';
       sctx.font = '700 28px Inter, "Noto Sans Devanagari", sans-serif';
       sctx.fillText(document.getElementById('txtBroadcastTitle')?.innerText || '', 540, 180, 980);
       sctx.fillStyle = '#fbbf24';
       sctx.font = '800 30px Inter, sans-serif';
-      sctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: histofy@upi', 540, 1780);
+      sctx.fillText(document.getElementById('txtBrandRight')?.innerText || 'Support: ssiro@upi', 540, 1780);
 
       app.recordings.unshift({
-        name: `histofy_shorts_9x16_${Date.now().toString().slice(-5)}.png`,
+        name: `ssiro_shorts_9x16_${Date.now().toString().slice(-5)}.png`,
         size: '9:16 Vertical',
         time: new Date().toLocaleTimeString(),
         url: shCvs.toDataURL('image/png')
@@ -5734,13 +5734,13 @@
           xChk: Boolean(document.getElementById('chkDestX')?.checked),
           xKey: document.getElementById('keyDestX')?.value || ''
         };
-        localStorage.setItem('histofy_rtmp_dests', JSON.stringify(data));
+        localStorage.setItem('ssiro_rtmp_dests', JSON.stringify(data));
       } catch (e) {}
     }
 
     function loadDestinationsFromStorage() {
       try {
-        const raw = localStorage.getItem('histofy_rtmp_dests');
+        const raw = localStorage.getItem('ssiro_rtmp_dests');
         if (raw) {
           const d = JSON.parse(raw);
           if (document.getElementById('chkDestYt') && typeof d.ytChk === 'boolean') document.getElementById('chkDestYt').checked = d.ytChk;
@@ -5750,7 +5750,7 @@
           if (document.getElementById('chkDestX') && typeof d.xChk === 'boolean') document.getElementById('chkDestX').checked = d.xChk;
           if (document.getElementById('keyDestX') && typeof d.xKey === 'string') document.getElementById('keyDestX').value = d.xKey;
         }
-        const ytRaw = localStorage.getItem('histofy_yt_sync');
+        const ytRaw = localStorage.getItem('ssiro_yt_sync');
         if (ytRaw) {
           const y = JSON.parse(ytRaw);
           if (document.getElementById('ytVidIdInp') && y.videoId) document.getElementById('ytVidIdInp').value = y.videoId;
@@ -5845,7 +5845,7 @@
       }
       const tok = typeof getHostAuthToken === 'function' ? getHostAuthToken() : '';
       const url = '/api/oauth/youtube/start' + (tok ? '?token=' + encodeURIComponent(tok) : '');
-      window.open(url, 'histofy_yt_oauth', 'width=520,height=640,noopener=no');
+      window.open(url, 'ssiro_yt_oauth', 'width=520,height=640,noopener=no');
     }
 
     async function toggleOauthChannel(channelId, enabled) {
@@ -5872,7 +5872,7 @@
     }
 
     window.addEventListener('message', ev => {
-      if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'histofy:yt-oauth-done') return;
+      if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'ssiro:yt-oauth-done') return;
       const hint = document.getElementById('destHintBanner');
       if (ev.data.ok) {
         if (hint) hint.innerText = `✅ Connected YouTube Channel: ${ev.data.channelTitle || 'Channel'}`;
@@ -6294,7 +6294,7 @@
         credential: document.getElementById('inpTurnPass')?.value.trim() || ''
       };
       try {
-        localStorage.setItem('histofy_hardware_prefs', JSON.stringify({
+        localStorage.setItem('ssiro_hardware_prefs', JSON.stringify({
           selectedMicId: app.selectedMicId,
           selectedCamId: app.selectedCamId,
           selectedSpeakerId: app.selectedSpeakerId,
@@ -6310,16 +6310,16 @@
 
     function loadHardwarePrefs() {
       try {
-        const reqGps = localStorage.getItem('histofy_require_all_gps') === '1';
+        const reqGps = localStorage.getItem('ssiro_require_all_gps') === '1';
         app.requireAllGps = reqGps;
         const gChk = document.getElementById('chkRequireAllGps');
         if (gChk) gChk.checked = reqGps;
-        app.requireGoogleAuth = localStorage.getItem('histofy_require_google_auth') === '1';
+        app.requireGoogleAuth = localStorage.getItem('ssiro_require_google_auth') === '1';
         const gaChk = document.getElementById('chkRequireGoogleAuth');
         if (gaChk) gaChk.checked = app.requireGoogleAuth;
         loadOauthStatus();
 
-        const raw = localStorage.getItem('histofy_hardware_prefs');
+        const raw = localStorage.getItem('ssiro_hardware_prefs');
         const hasSavedQuality = Boolean(raw && JSON.parse(raw).qualityPreset);
         if (!hasSavedQuality) {
           // First run on this PC: pick a quality this machine can actually sustain.
@@ -6363,10 +6363,10 @@
     function updateHostBranding(skipSave) {
       const name = document.getElementById('inpHostName')?.value.trim() || 'Rajesh Kushwaha';
       const role = document.getElementById('inpHostRole')?.value.trim() || 'Host & Founder';
-      const logo = document.getElementById('inpStageLogoTxt')?.value.trim() || 'THEHISTOFY LIVE';
+      const logo = document.getElementById('inpStageLogoTxt')?.value.trim() || 'SSIRO LIVE';
       const bLeft = document.getElementById('inpBrandLeft')?.value.trim() || 'SSIRO';
-      const bCenter = document.getElementById('inpBrandCenter')?.value.trim() || 'www.thehistofy.com';
-      const bRight = document.getElementById('inpBrandRight')?.value.trim() || 'Support: histofy@upi';
+      const bCenter = document.getElementById('inpBrandCenter')?.value.trim() || 'www.thessiro.com';
+      const bRight = document.getElementById('inpBrandRight')?.value.trim() || 'Support: ssiro@upi';
 
       const hc = app.callers.find(c => c.isHost);
       if (hc) {
@@ -6720,7 +6720,7 @@
 
     function saveOnlineMemeSettings() {
       try {
-        localStorage.setItem('histofy_online_meme_cfg', JSON.stringify({
+        localStorage.setItem('ssiro_online_meme_cfg', JSON.stringify({
           provider: document.getElementById('selOnlineMemeSource')?.value || 'auto',
           query: document.getElementById('inpOnlineMemeQuery')?.value || 'reaction',
           apiKey: document.getElementById('inpOnlineMemeKey')?.value || '',
@@ -6731,7 +6731,7 @@
 
     function loadOnlineMemeSettings() {
       try {
-        const raw = localStorage.getItem('histofy_online_meme_cfg');
+        const raw = localStorage.getItem('ssiro_online_meme_cfg');
         if (!raw) return;
         const c = JSON.parse(raw);
         if (c.provider && document.getElementById('selOnlineMemeSource')) document.getElementById('selOnlineMemeSource').value = c.provider;
@@ -6897,7 +6897,7 @@
 
     // ==================== LIVE DEBATE POLL (REAL YT CHAT + WEB VOTE + SPLIT ARENA) ====================
     function getPublicVoteUrl() {
-      const customOrigin = (localStorage.getItem('histofy_tunnel_origin') || '').trim().replace(/\/+$/, '');
+      const customOrigin = (localStorage.getItem('ssiro_tunnel_origin') || '').trim().replace(/\/+$/, '');
       const origin = customOrigin || window.location.origin;
       return origin + '/vote/' + encodeURIComponent(app.roomId);
     }
@@ -7238,7 +7238,7 @@
           ttsProvider: app.ttsProvider || 'off',
           ttsApiKey: app.ttsApiKey || ''
         };
-        localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(prefs));
+        localStorage.setItem('ssiro_studio_prefs_v1', JSON.stringify(prefs));
       } catch (e) {}
     }
 
@@ -7284,7 +7284,7 @@
 
     function loadStudioPrefs() {
       try {
-        const raw = localStorage.getItem('histofy_studio_prefs_v1');
+        const raw = localStorage.getItem('ssiro_studio_prefs_v1');
         if (!raw) return;
         const p = JSON.parse(raw);
         if (p.title && document.getElementById('txtBroadcastTitle')) document.getElementById('txtBroadcastTitle').innerText = p.title;
@@ -7397,7 +7397,7 @@
     }
 
     function getSavedShowPresets() {
-      try { return JSON.parse(localStorage.getItem('histofy_show_presets') || '[]'); } catch (e) { return []; }
+      try { return JSON.parse(localStorage.getItem('ssiro_show_presets') || '[]'); } catch (e) { return []; }
     }
 
     function saveShowPreset() {
@@ -7405,10 +7405,10 @@
       const name = inp?.value.trim();
       if (!name) return;
       saveStudioPrefs();
-      const current = JSON.parse(localStorage.getItem('histofy_studio_prefs_v1') || '{}');
+      const current = JSON.parse(localStorage.getItem('ssiro_studio_prefs_v1') || '{}');
       const list = getSavedShowPresets().filter(p => p.name !== name);
       list.unshift({ name, data: current });
-      try { localStorage.setItem('histofy_show_presets', JSON.stringify(list)); } catch (e) {}
+      try { localStorage.setItem('ssiro_show_presets', JSON.stringify(list)); } catch (e) {}
       if (inp) inp.value = '';
       renderShowPresets();
     }
@@ -7416,7 +7416,7 @@
     function loadShowPreset(name) {
       const found = getSavedShowPresets().find(p => p.name === name);
       if (!found || !found.data) return;
-      try { localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(found.data)); } catch (e) {}
+      try { localStorage.setItem('ssiro_studio_prefs_v1', JSON.stringify(found.data)); } catch (e) {}
       loadStudioPrefs();
       updateTickerText(document.getElementById('tickerTextInp')?.value || '');
       renderBanners();
@@ -7425,7 +7425,7 @@
 
     function deleteShowPreset(name) {
       const list = getSavedShowPresets().filter(p => p.name !== name);
-      try { localStorage.setItem('histofy_show_presets', JSON.stringify(list)); } catch (e) {}
+      try { localStorage.setItem('ssiro_show_presets', JSON.stringify(list)); } catch (e) {}
       renderShowPresets();
     }
 
@@ -7667,14 +7667,14 @@
       saveStudioPrefs();
       const backup = {
         exportedAt: new Date().toISOString(),
-        prefs: JSON.parse(localStorage.getItem('histofy_studio_prefs_v1') || '{}'),
+        prefs: JSON.parse(localStorage.getItem('ssiro_studio_prefs_v1') || '{}'),
         showPresets: getSavedShowPresets(),
-        notes: localStorage.getItem('histofy_host_notes') || ''
+        notes: localStorage.getItem('ssiro_host_notes') || ''
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `thehistofy_studio_backup_${Date.now()}.json`;
+      a.download = `thessiro_studio_backup_${Date.now()}.json`;
       a.click();
     }
 
@@ -7685,10 +7685,10 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(String(reader.result || '{}'));
-          if (data.prefs) localStorage.setItem('histofy_studio_prefs_v1', JSON.stringify(data.prefs));
-          if (Array.isArray(data.showPresets)) localStorage.setItem('histofy_show_presets', JSON.stringify(data.showPresets));
+          if (data.prefs) localStorage.setItem('ssiro_studio_prefs_v1', JSON.stringify(data.prefs));
+          if (Array.isArray(data.showPresets)) localStorage.setItem('ssiro_show_presets', JSON.stringify(data.showPresets));
           if (typeof data.notes === 'string') {
-            localStorage.setItem('histofy_host_notes', data.notes);
+            localStorage.setItem('ssiro_host_notes', data.notes);
             const nEl = document.getElementById('hostNotesArea');
             if (nEl) nEl.value = data.notes;
           }
@@ -7704,7 +7704,7 @@
 
     function resetAllStudioPrefs() {
       try {
-        localStorage.removeItem('histofy_studio_prefs_v1');
+        localStorage.removeItem('ssiro_studio_prefs_v1');
       } catch (e) {}
       window.location.reload();
     }
@@ -7748,8 +7748,8 @@
         }
         if (d.token) app.hostToken = d.token;
         else if (!nw) app.hostToken = '';
-        if (nw) sessionStorage.setItem('histofy_pin_ok', '1');
-        else sessionStorage.removeItem('histofy_pin_ok');
+        if (nw) sessionStorage.setItem('ssiro_pin_ok', '1');
+        else sessionStorage.removeItem('ssiro_pin_ok');
         document.getElementById('inpCurHostPin').value = '';
         document.getElementById('inpNewHostPin').value = '';
         if (st) st.innerText = d.hasPin ? '✅ Host PIN saved' : '🔓 Host PIN removed';
@@ -7772,7 +7772,7 @@
         const d = await r.json();
         if (d && d.valid) {
           if (d.token) app.hostToken = d.token;
-          sessionStorage.setItem('histofy_pin_ok', '1');
+          sessionStorage.setItem('ssiro_pin_ok', '1');
           document.getElementById('hostPinLockOverlay')?.classList.add('hidden');
           if (errEl) errEl.innerText = '';
           if (app.socket) {
@@ -7787,7 +7787,7 @@
         }
       } catch (e) {}
     }
-    function saveHostNotes(v) { try { localStorage.setItem('histofy_host_notes', v); } catch (e) {} }
+    function saveHostNotes(v) { try { localStorage.setItem('ssiro_host_notes', v); } catch (e) {} }
     async function connectYtChatApi() {
       const videoId = document.getElementById('ytVidIdInp')?.value.trim();
       const apiKey = document.getElementById('ytApiKeyInp')?.value.trim();
@@ -7803,7 +7803,7 @@
       }
 
       try {
-        localStorage.setItem('histofy_yt_sync', JSON.stringify({ videoId, apiKey }));
+        localStorage.setItem('ssiro_yt_sync', JSON.stringify({ videoId, apiKey }));
       } catch (e) {}
 
       if (btn) btn.disabled = true;
@@ -7851,7 +7851,7 @@
       const base = (clean && /^https?:\/\//i.test(clean)) ? clean : window.location.origin;
       const box = document.getElementById('invLinkBox');
       if (box) box.value = base + '/join/' + encodeURIComponent(app.roomId);
-      try { localStorage.setItem('histofy_tunnel_origin', clean); } catch (e) {}
+      try { localStorage.setItem('ssiro_tunnel_origin', clean); } catch (e) {}
     }
     async function refreshGuideSystemStatus() {
       const el = document.getElementById('guideSysStatus');
@@ -8274,7 +8274,7 @@
       // 1. Local same-browser BroadcastChannel fallback
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          app.bcChannel = new BroadcastChannel('histofy_rtc_' + app.roomId);
+          app.bcChannel = new BroadcastChannel('ssiro_rtc_' + app.roomId);
           app.bcChannel.onmessage = ev => handleGuestSignal(ev.data);
         }
       } catch (e) {}
@@ -8394,7 +8394,7 @@
       })(0);
       loadStudioPrefs();
       try {
-        const savedTunnel = localStorage.getItem('histofy_tunnel_origin') || '';
+        const savedTunnel = localStorage.getItem('ssiro_tunnel_origin') || '';
         if (savedTunnel && document.getElementById('invTunnelInp')) {
           document.getElementById('invTunnelInp').value = savedTunnel;
         }
@@ -8403,7 +8403,7 @@
         document.getElementById('invLinkBox').value = window.location.origin + '/join/' + encodeURIComponent(app.roomId);
       }
       try {
-        const savedNotes = localStorage.getItem('histofy_host_notes');
+        const savedNotes = localStorage.getItem('ssiro_host_notes');
         if (savedNotes) document.getElementById('hostNotesArea').value = savedNotes;
       } catch (e) {}
       loadDestinationsFromStorage();

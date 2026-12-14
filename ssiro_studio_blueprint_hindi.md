@@ -1,8 +1,8 @@
-# TheHistoFy Studio Pro — मास्टर सॉफ्टवेयर ब्लूप्रिंट (Antigravity हैंडऑफ़ गाइड)
+# SSIRO Studio — मास्टर सॉफ्टवेयर ब्लूप्रिंट (Antigravity हैंडऑफ़ गाइड)
 
 > **🔴 Google Antigravity एजेंट के लिए सबसे ज़रूरी नियम (STRICT LANGUAGE & WORKFLOW RULE):**
 > 1. **हमेशा सरल हिंदी में बात करें (MANDATORY HINDI ONLY):** यूज़र को इंग्लिश नहीं आती। इसलिए आपकी हर बातचीत, ऑडिट रिपोर्ट, समझाना, सवाल पूछना और स्टेप-बाय-स्टेप गाइड **100% सरल हिंदी (देवनागरी)** में होनी चाहिए। *(केवल कोड, फ़ाइल के नाम और टर्मिनल कमांड इंग्लिश में रहेंगे, बाकी पूरा जवाब हिंदी में होगा।)*
-> 2. **पहले पूरा प्रोजेक्ट पढ़ें और रिपोर्ट दें:** कोई भी कोड बदलने से पहले इस पूरे ब्लूप्रिंट और इस फ़ोल्डर (`TheHistoFy-Studio-Pro`) की सभी फ़ाइलों को ध्यान से पढ़ें। फिर यूज़र को **सरल हिंदी** में एक साफ़ रिपोर्ट दें:
+> 2. **पहले पूरा प्रोजेक्ट पढ़ें और रिपोर्ट दें:** कोई भी कोड बदलने से पहले इस पूरे ब्लूप्रिंट और इस फ़ोल्डर (`SSIRO-Studio`) की सभी फ़ाइलों को ध्यान से पढ़ें। फिर यूज़र को **सरल हिंदी** में एक साफ़ रिपोर्ट दें:
 >    - अब तक कितना काम बन चुका है और सही चल रहा है।
 >    - क्या-क्या काम बाकी है और क्या सुधार ज़रूरी है।
 >    - उनके कंप्यूटर पर कौन-कौन सी चीज़ें (Node.js, FFmpeg, Git, GitHub आदि) इंस्टॉल होनी चाहिए।
@@ -24,9 +24,9 @@
 ## 2. फ़ोल्डर में मौजूद फ़ाइलें और तुरंत करने वाले काम (STEP 0)
 
 इस फ़ोल्डर में 3 मुख्य फ़ाइलें डाउनलोड की गई हैं, जिनके नाम अभी लंबे हो सकते हैं। सबसे पहले इन्हें सही नाम दें:
-- `thehistofy_studio_pro_master_broadcast_cockpit.html` → इसे रीनेम करें: **`host_studio.html`**
-- `thehistofy_studio_guest_experience.html` → इसे रीनेम करें: **`index.html`**
-- `thehistofy_studio_pro_webrtc_signaling_security....js` → इसे रीनेम करें: **`server.js`**
+- `thessiro_studio_pro_master_broadcast_cockpit.html` → इसे रीनेम करें: **`host_studio.html`**
+- `thessiro_studio_guest_experience.html` → इसे रीनेम करें: **`index.html`**
+- `thessiro_studio_pro_webrtc_signaling_security....js` → इसे रीनेम करें: **`server.js`**
 
 ### Antigravity के लिए शुरुआती अनिवार्य कार्य (Pre-Flight):
 1. ऊपर दी गई तीनों फ़ाइलों के नाम सही करें (`host_studio.html`, `index.html`, `server.js`)।
@@ -34,7 +34,7 @@
 3. फ़ोल्डर में `git init` चलाएँ, `.gitignore` (`node_modules/`, `dist/`, `.env`, `*.log`) बनाएँ, और कोई भी बदलाव करने से पहले पहला बैकअप कमिट करें: `"Initial backup of working UI"`।
 4. `package.json` बनाएँ (`express`, `cors`, `socket.io` के साथ), `npm install` चलाएँ, `node server.js` चालू करें और ब्राउज़र में चेक करें कि:
    - `http://localhost:3000/host` बिना किसी एरर के खुल रहा है।
-   - `http://localhost:3000/join/room-histofy-01` बिना किसी एरर के खुल रहा है।
+   - `http://localhost:3000/join/room-ssiro-01` बिना किसी एरर के खुल रहा है।
 
 ---
 
@@ -43,7 +43,7 @@
 **`host_studio.html` और `index.html` का कोई भी मौजूदा फ़ीचर, टैब, लेआउट या बटन बिल्कुल नहीं हटाना है और न ही डिज़ाइन को छोटा या सिंपल करना है।**
 
 ### A. Host Broadcast Cockpit (`host_studio.html`) — ये सभी फ़ीचर्स सुरक्षित रहें:
-- **सटीक 16:9 स्टेज (`ResizeObserver`-लॉक्ड):** ऊपर या नीचे से कभी न कटे। ऊपर सुरक्षित मार्जिन रहे और टॉप-लेफ्ट में छोटा **`THEHISTOFY LIVE`** लोगो रहे जो किसी कॉलर बॉक्स के ऊपर न चढ़े।
+- **सटीक 16:9 स्टेज (`ResizeObserver`-लॉक्ड):** ऊपर या नीचे से कभी न कटे। ऊपर सुरक्षित मार्जिन रहे और टॉप-लेफ्ट में छोटा **`SSIRO LIVE`** लोगो रहे जो किसी कॉलर बॉक्स के ऊपर न चढ़े।
 - **टॉप हेडर:** एडिटेबल Broadcast Title, Live Timer, `Draft` (Safe Draft), `REC`, `Clip`, Dark/Light Theme, `Dest` (Multi-Destination RTMP मैनेजर), और `Go Live`।
 - **सभी 7 लेआउट्स:**
   1. `Solo`
@@ -101,12 +101,12 @@
 
 ### चरण 1 (Phase 1): फ़ोल्डर सफ़ाई, सर्वर जाँच और हिंदी ऑडिट रिपोर्ट
 - तीनों फ़ाइलों के नाम ठीक करें, एक्स्ट्रा कोड-फ़ेंस हटाएँ, `git init` से बैकअप बनाएँ।
-- `package.json` बनाएँ, `npm install` करें और `http://localhost:3000/host` व `/join/room-histofy-01` को ब्राउज़र में टेस्ट करें।
+- `package.json` बनाएँ, `npm install` करें और `http://localhost:3000/host` व `/join/room-ssiro-01` को ब्राउज़र में टेस्ट करें।
 - यूज़र को **सरल हिंदी** में बताएँ कि अभी क्या चल रहा है और क्या बाकी है।
 
 ### चरण 2 (Phase 2): असली Live WebRTC ऑडियो/वीडियो वायरिंग (`host_studio.html` ↔ `server.js` ↔ `index.html`)
 - `host_studio.html` को `server.js` (Socket.io + `RTCPeerConnection`) से जोड़ें।
-- जब कोई असली गेस्ट दूसरे टैब, मोबाइल या इंटरनेट से `/join/room-histofy-01` खोले, तो उसका **असली लाइव वीडियो और आवाज़** होस्ट की बैकस्टेज ट्रे और स्टेज पर दिखे।
+- जब कोई असली गेस्ट दूसरे टैब, मोबाइल या इंटरनेट से `/join/room-ssiro-01` खोले, तो उसका **असली लाइव वीडियो और आवाज़** होस्ट की बैकस्टेज ट्रे और स्टेज पर दिखे।
 - Stage Add/Remove, Mute/Unmute, Kick, Private Chat, Ticker सिंक और असली IP/ISP/Geo/VPN डेटा को Host-Only Dossier में लाइव जोड़ें।
 
 ### चरण 3 (Phase 3): फुल 16:9 Program Canvas Compositor + Web Audio Mixer

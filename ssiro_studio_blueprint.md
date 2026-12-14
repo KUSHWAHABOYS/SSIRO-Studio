@@ -1,7 +1,7 @@
-# TheHistoFy Studio Pro — Master Software Blueprint & Antigravity Handoff Specification
+# SSIRO Studio — Master Software Blueprint & Antigravity Handoff Specification
 
 > **FOR GOOGLE ANTIGRAVITY AGENT (READ THIS ENTIRE FILE FIRST):**
-> Before writing or editing any code, you MUST read this entire blueprint and inspect every file currently inside this workspace (`TheHistoFy-Studio-Pro`). Then present a clear, structured **Status Audit & Action Plan** to the user (in simple Hindi + English) explaining:
+> Before writing or editing any code, you MUST read this entire blueprint and inspect every file currently inside this workspace (`SSIRO-Studio`). Then present a clear, structured **Status Audit & Action Plan** to the user (in simple Hindi + English) explaining:
 > 1. What is already built and verified.
 > 2. What is missing or needs wiring/fixing.
 > 3. What local prerequisites (Node.js, FFmpeg, Git, GitHub CLI/repo, optional Cloudflared) are needed.
@@ -24,9 +24,9 @@
 ## 2. Current Workspace Files & Immediate Cleanup (STEP 0)
 
 The user exported 3 core files into this folder. Because of browser export naming, they may currently have long filenames:
-- `thehistofy_studio_pro_master_broadcast_cockpit.html` → **Rename to `host_studio.html`**
-- `thehistofy_studio_guest_experience.html` → **Rename to `index.html`**
-- `thehistofy_studio_pro_webrtc_signaling_security....js` → **Rename to `server.js`**
+- `thessiro_studio_pro_master_broadcast_cockpit.html` → **Rename to `host_studio.html`**
+- `thessiro_studio_guest_experience.html` → **Rename to `index.html`**
+- `thessiro_studio_pro_webrtc_signaling_security....js` → **Rename to `server.js`**
 
 ### Mandatory Pre-Flight Cleanup Tasks for Antigravity:
 1. Rename the 3 files above to `host_studio.html`, `index.html`, and `server.js`.
@@ -34,7 +34,7 @@ The user exported 3 core files into this folder. Because of browser export namin
 3. Initialize Git (`git init`), create a proper `.gitignore` (`node_modules/`, `dist/`, `.env`, `*.log`), and make an initial backup commit (`"Initial backup: working UI & server skeleton"`) **before making any edits**.
 4. Create `package.json` with `express`, `cors`, and `socket.io` (plus start scripts), run `npm install`, start `server.js`, and verify in a real browser that:
    - `http://localhost:3000/host` loads `host_studio.html` with **ZERO console errors**.
-   - `http://localhost:3000/join/room-histofy-01` loads `index.html` with **ZERO console errors**.
+   - `http://localhost:3000/join/room-ssiro-01` loads `index.html` with **ZERO console errors**.
 
 ---
 
@@ -43,7 +43,7 @@ The user exported 3 core files into this folder. Because of browser export namin
 **DO NOT redesign, simplify, or delete ANY existing UI feature, tab, layout, or button in `host_studio.html` or `index.html`.**
 
 ### A. Host Broadcast Cockpit (`host_studio.html`) — Must Remain Intact:
-- **Strict 16:9 Broadcast Stage (`ResizeObserver`-locked):** Never clips top or bottom. Must maintain a comfortable top margin so speaker tiles never touch the top edge, and a compact Top-Left **`THEHISTOFY LIVE`** logo pill that never overlaps tiles.
+- **Strict 16:9 Broadcast Stage (`ResizeObserver`-locked):** Never clips top or bottom. Must maintain a comfortable top margin so speaker tiles never touch the top edge, and a compact Top-Left **`SSIRO LIVE`** logo pill that never overlaps tiles.
 - **Top Header:** Editable Broadcast Title, Live Timer pill, `Draft` (Safe Draft), `REC`, `Clip`, Dark/Light Theme toggle, `Dest` (Multi-Destination RTMP manager modal with local key storage), and `Go Live`.
 - **All 7 Layouts:**
   1. `Solo`
@@ -103,12 +103,12 @@ Execute **one phase at a time**, test in the browser/terminal, commit to Git, an
 
 ### Phase 1: Workspace Setup, Verification & Audit Report
 - Rename files, clean any stray markdown fences, `git init` + initial commit.
-- Create `package.json`, install dependencies, run `node server.js`, and verify both `/host` and `/join/room-histofy-01` load cleanly.
+- Create `package.json`, install dependencies, run `node server.js`, and verify both `/host` and `/join/room-ssiro-01` load cleanly.
 - Give the user a clear audit of what is working vs. what remains.
 
 ### Phase 2: Real Live WebRTC Wiring (`host_studio.html` ↔ `server.js` ↔ `index.html`)
 - Connect `host_studio.html` to `server.js` via Socket.io (`host:join-room`, `studio:signal`) and real `RTCPeerConnection`.
-- When a real guest opens `/join/room-histofy-01` (from another tab, phone on Wi-Fi, or remote internet via Cloudflare Tunnel), their **real live video & audio** appear in the Host's backstage tray and stage.
+- When a real guest opens `/join/room-ssiro-01` (from another tab, phone on Wi-Fi, or remote internet via Cloudflare Tunnel), their **real live video & audio** appear in the Host's backstage tray and stage.
 - Wire real-time Stage Add/Remove, Mute/Unmute, Kick, Private Chat, Ticker sync, and real server-side IP/ISP/Geo/VPN telemetry into the Host-Only Dossier.
 
 ### Phase 3: Full 16:9 Program Canvas Compositor + Web Audio Mixer

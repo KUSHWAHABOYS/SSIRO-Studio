@@ -520,7 +520,7 @@
 
     function safeReadFlaggedEmails() {
       try {
-        return JSON.parse(localStorage.getItem('histofy_gps_flags') || '[]');
+        return JSON.parse(localStorage.getItem('ssiro_gps_flags') || '[]');
       } catch (err) {
         return [];
       }
@@ -528,10 +528,10 @@
 
     function getOrCreateGuestUid() {
       try {
-        let uid = localStorage.getItem('histofy_guest_uid');
+        let uid = localStorage.getItem('ssiro_guest_uid');
         if (!uid) {
           uid = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-          localStorage.setItem('histofy_guest_uid', uid);
+          localStorage.setItem('ssiro_guest_uid', uid);
         }
         return uid;
       } catch (err) {
@@ -543,7 +543,7 @@
       step: 1,
       guestId: 'live-' + Math.random().toString(36).slice(2, 8),
       guestUid: getOrCreateGuestUid(),
-      roomId: urlParams.get('room') || 'room-histofy-01',
+      roomId: urlParams.get('room') || 'room-ssiro-01',
       serverUrl: urlParams.get('server') || (location.protocol.startsWith('http') ? location.origin : ''),
       guestName: '',
       guestRole: '',
@@ -672,7 +672,7 @@
       // 1. Instant Local Browser Bridge (BroadcastChannel)
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          state.bcChannel = new BroadcastChannel('histofy_rtc_' + state.roomId);
+          state.bcChannel = new BroadcastChannel('ssiro_rtc_' + state.roomId);
           state.bcChannel.onmessage = ev => handleHostSignal(ev.data);
         }
       } catch (err) {}
@@ -743,7 +743,7 @@
       if (msg.type === 'host:gps-flags') {
         if (Array.isArray(msg.emails)) {
           state.flaggedGpsEmails = msg.emails.map(e => String(e || '').trim().toLowerCase()).filter(Boolean);
-          try { localStorage.setItem('histofy_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
+          try { localStorage.setItem('ssiro_gps_flags', JSON.stringify(state.flaggedGpsEmails)); } catch (err) {}
         }
         if (typeof msg.requireAllGps === 'boolean') state.requireAllGps = msg.requireAllGps;
         if (typeof msg.requireGoogleAuth === 'boolean') {
@@ -1202,7 +1202,7 @@
 
       state.guestName = nameVal;
       state.guestRole = roleVal || 'Guest';
-      state.guestEmail = emailVal || 'guest@thehistofy.com';
+      state.guestEmail = emailVal || 'guest@thessiro.com';
       state.step = 2;
 
       document.getElementById('verifiedEmailBadge').innerText = state.guestEmail;
