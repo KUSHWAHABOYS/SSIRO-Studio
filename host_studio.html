@@ -2074,7 +2074,8 @@
     const hostUrlParams = new URLSearchParams(location.search);
     const BASE_ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
     ];
 
     let serverIceServers = null;
@@ -2885,7 +2886,7 @@
             <button onclick="event.stopPropagation(); toggleCallerMic('${c.id}')" class="hover:text-white" title="Toggle Mic">
               <i class="fa-solid ${c.mic ? 'fa-microphone text-emerald-400' : 'fa-microphone-slash text-red-500'}"></i>
             </button>
-            <span class="text-[10px] font-mono ${c.away ? 'text-amber-400' : (c.onStage ? 'text-emerald-400' : 'text-zinc-500')}">${c.away ? 'AWAY' : (c.onStage ? 'LIVE' : 'BACK')}</span>
+            <span class="text-[10px] font-mono ${c.away ? 'text-amber-400' : (c.onStage ? 'text-emerald-400' : 'text-zinc-500')}">${c.away ? 'AWAY' : (c.conn === 'failed' ? 'NET ✗' : (c.conn === 'connecting' || c.conn === 'new' ? '...' : (c.onStage ? 'LIVE' : 'BACK')))}</span>
             ${!c.isHost
               ? `<button onclick="event.stopPropagation(); openGuestDossier('${c.id}')" class="text-sky-400 hover:text-white" title="Inspect IP / GPS"><i class="fa-solid fa-id-card"></i></button>`
               : `<i class="fa-solid fa-crown text-amber-400 text-[10px]" title="Host"></i>`
@@ -8844,15 +8845,19 @@
       };
 
       pc.onconnectionstatechange = () => {
+        const cc = app.callers.find(c => c.id === guestId);
+        if (cc) { cc.conn = pc.connectionState; renderTray(); }
         if (pc.connectionState === 'failed') {
-          negotiateWithGuest(guestId);
+          negotiateWithGuest(guestId, true);
+        } else if (pc.connectionState === 'disconnected') {
+          setTimeout(() => { if (pc.connectionState === 'disconnected') negotiateWithGuest(guestId, true); }, 4000);
         }
       };
 
       await negotiateWithGuest(guestId);
     }
 
-    async function negotiateWithGuest(guestId) {
+    async function negotiateWithGuest(guestId, iceRestart) {
       const peer = app.peers.get(guestId);
       if (!peer || !peer.pc || peer.pc.signalingState === 'closed') return;
       if (peer.negotiating) {
@@ -8861,7 +8866,7 @@
       }
       peer.negotiating = true;
       try {
-        const offer = await peer.pc.createOffer();
+        const offer = await peer.pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
         await peer.pc.setLocalDescription(offer);
         // Host -> guest is only for the guest's own preview: keep it light (6 guests x host upload).
         capHostSender(peer.videoTransceiver && peer.videoTransceiver.sender, 450000, 24);

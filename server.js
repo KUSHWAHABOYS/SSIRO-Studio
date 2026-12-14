@@ -1894,12 +1894,26 @@ async function getIceServers() {
     if (c.credential) e.credential = c.credential;
     out.push(e);
   }
+  // No TURN relay configured at all: add public fallback relays so guests on mobile data / strict Wi-Fi can still connect.
+  const hasRelay = out.some(x => (Array.isArray(x.urls) ? x.urls : [x.urls]).some(u => /^turns?:/i.test(u)));
+  if (!hasRelay) {
+    out.push({
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    });
+  }
   return out;
 }
 app.get('/api/ice', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try { res.json({ ok: true, iceServers: await getIceServers(), maxGuests: MAX_GUESTS }); }
-  catch (e) { res.json({ ok: true, iceServers: BASE_STUN, maxGuests: MAX_GUESTS }); }
+  catch (e) { res.json({ ok: true, iceServers: BASE_STUN.concat([{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }]), maxGuests: MAX_GUESTS }); }
 });
 app.get('/api/turn/config', requireHostAuth, (req, res) => {
   const c = readTurnConfig();

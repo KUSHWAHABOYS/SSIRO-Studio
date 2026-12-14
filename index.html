@@ -531,7 +531,8 @@
     const RTC_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
       ]
     };
 
@@ -973,6 +974,19 @@
               setupHostRemoteAudioAnalyser(state.hostRemoteStream);
             }
             if (state.step === 3) renderStudioStage();
+          };
+          pc.onconnectionstatechange = () => {
+            state.connState = pc.connectionState;
+            if (pc.connectionState === 'connected') { document.getElementById('guestNetWarn')?.remove(); }
+            if (pc.connectionState === 'failed' || (pc.connectionState === 'disconnected')) {
+              if (!document.getElementById('guestNetWarn')) {
+                const w = document.createElement('div');
+                w.id = 'guestNetWarn';
+                w.style.cssText = 'position:fixed;left:8px;right:8px;bottom:70px;z-index:99998;background:#b91c1c;color:#fff;font:600 12px Inter,sans-serif;padding:8px 12px;border-radius:10px;text-align:center';
+                w.textContent = 'Connection to the studio is weak or blocked - reconnecting. Try switching between Wi-Fi and mobile data.';
+                document.body.appendChild(w);
+              }
+            }
           };
           pc.onicecandidate = ev => {
             if (ev.candidate) {
