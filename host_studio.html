@@ -9413,6 +9413,8 @@
             app.isRec = false; try { isoStopAll(); } catch (e) {}
             const rb = document.getElementById('btnRecHeader');
             if (rb) rb.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> REC';
+            // The server closed the file when it lost us: keep recording into a new file.
+            setTimeout(() => { if (!app.isRec && app.socket && app.socket.connected) { try { toggleLocalRec(); } catch (e) {} } }, 1500);
           }
         });
         app.socket.on('host:joined', data => {
@@ -9463,7 +9465,19 @@
         app.socket.on('stream:stopped', () => {
           const el = document.getElementById('txtStreamHealth');
           if (app._cpuFallback && Date.now() - app._cpuFallback < 8000) return;
-          if (app.isLive) { forceEndLiveUi('Stream stopped unexpectedly. Check your stream key, then press Go Live again.'); return; }
+          if (app.isLive) {
+            // Internet blinked: reconnect the stream by itself (3 tries in 2 minutes), then give up and show why.
+            const now = Date.now();
+            app._liveRetries = (app._liveRetries || []).filter(t => now - t < 120000);
+            if (app._liveRetries.length < 3 && app.liveTargets && app.liveTargets.length) {
+              app._liveRetries.push(now);
+              if (el) el.innerText = `⚠ Stream dropped - reconnecting (${app._liveRetries.length}/3)...`;
+              setTimeout(() => { if (app.isLive && app.socket && app.socket.connected) { try { startLiveEncoderPipe(false); } catch (e) {} } }, 3000);
+              return;
+            }
+            forceEndLiveUi('Stream stopped unexpectedly. Check your internet and stream key, then press Go Live again.');
+            return;
+          }
           if (el) el.innerText = getQualitySpecs().label;
         });
         app.socket.on('disconnect', () => {

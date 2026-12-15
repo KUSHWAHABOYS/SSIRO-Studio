@@ -1412,6 +1412,7 @@ app.post('/api/security/host-pin', (req, res) => {
 });
 
 const pinFailures = new Map(); // ip -> { n, until }
+let globalPinFails = [];
 function pinBlocked(ip) {
   const f = pinFailures.get(ip);
   return Boolean(f && f.until > Date.now());
@@ -1431,9 +1432,13 @@ app.post('/api/security/verify-pin', (req, res) => {
   if (!existing) return res.json({ ok: true, valid: true });
   const ip = extractClientIp(req);
   if (pinBlocked(ip)) return res.status(429).json({ ok: false, valid: false, error: 'Too many wrong attempts. Try again in 10 minutes.' });
+  // Many wrong PINs from the internet in a short time (from many addresses) = someone guessing: pause remote tries.
+  const now = Date.now();
+  globalPinFails = globalPinFails.filter(t => now - t < 10 * 60 * 1000);
+  if (globalPinFails.length >= 30 && !isDirectLocalReq(req)) return res.status(429).json({ ok: false, valid: false, error: 'Too many wrong attempts. Try again in 10 minutes.' });
   const provided = String((req.body && req.body.pin) || '').trim();
   const valid = safeEq(provided, existing);
-  if (!valid) pinFail(ip); else pinFailures.delete(ip);
+  if (!valid) { pinFail(ip); globalPinFails.push(now); } else pinFailures.delete(ip);
   if (valid) {
     const token = issueHostSessionToken();
     res.setHeader('Set-Cookie', `ssiro_host_token=${token}; HttpOnly; SameSite=Lax; Path=/`);

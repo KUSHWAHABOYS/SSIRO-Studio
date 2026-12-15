@@ -1305,6 +1305,9 @@
       if (hostAud && typeof hostAud.setSinkId === 'function') {
         try { await hostAud.setSinkId(state.selectedSpeakerId || ''); } catch (e) {}
       }
+      if (relay.el && typeof relay.el.setSinkId === 'function') {
+        try { await relay.el.setSinkId(state.selectedSpeakerId || ''); } catch (e) {}
+      }
     }
 
     async function changeGuestHardware(kind, deviceId) {
@@ -2133,6 +2136,7 @@
     }
 
     function leaveStudio(forced) {
+      try { relaySetMode(false); } catch (e) {}
       sendGuestSignal({ type: 'guest:leave' });
       if (state.localStream) {
         state.localStream.getTracks().forEach(t => t.stop());
