@@ -672,6 +672,9 @@
     .font-medium:not(#broadcastStage *) { font-weight: 500 !important; }
     .font-mono:not(#broadcastStage *) { font-family: var(--chrome-font) !important; font-variant-numeric: tabular-nums; }
     /* Icon-only buttons: the text stays for screen readers + tooltips, but is not drawn */
+    .seg-btn { padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--bg-base); border: 1px solid var(--border-subtle); color: #a1a1aa; white-space: nowrap; }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.seg-on { background: #db2777; border-color: #ec4899; color: #fff; }
     .lbl { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
     /* Premium scene cards + visible SFX labels */
@@ -773,7 +776,14 @@
         <button onclick="toggleTheme()" class="hide-xs w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-amber-400 flex items-center justify-center text-[11px] shrink-0" title="Toggle Theme">
           <i id="icoTheme" class="fa-solid fa-sun"></i>
         </button>
-        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1 shrink-0" title="Dest 1" aria-label="Dest 1">
+        <button onclick="toggleVertPreview()" id="btnVertPreview" class="hide-xs w-7 h-7 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-pink-300 flex items-center justify-center text-[11px] shrink-0" title="9:16 preview" aria-label="9:16 preview">
+          <i class="fa-solid fa-mobile-screen"></i>
+        </button>
+        <button onclick="openScheduleModal()" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 text-amber-300 flex items-center gap-1 shrink-0" title="Schedule streams" aria-label="Schedule streams">
+          <i class="fa-solid fa-calendar-days text-[10px]"></i>
+          <span id="badgeNextEvent" class="hidden px-1 rounded bg-amber-600/30 text-amber-300 font-mono text-[10px]"></span>
+        </button>
+        <button onclick="openModal('destModal')" class="px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-blue-500 flex items-center gap-1 shrink-0" title="Destinations" aria-label="Destinations">
           <i class="fa-solid fa-tower-broadcast text-sky-400 text-[10px]"></i>
           <span class="hide-xs lbl">Dest</span>
           <span id="badgeActiveDestCount" class="px-1 rounded bg-blue-600/30 text-blue-400 font-mono text-[10px]">1</span>
@@ -893,6 +903,7 @@
           <div class="flex items-center gap-2 text-[10px] font-mono text-emerald-400 shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span id="txtStreamHealth">1080p • 30 FPS</span>
+            <span id="txtVertHealth" class="hidden text-pink-300"></span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="toggleHostMic()" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px] font-bold flex items-center gap-1.5 hover:border-blue-500" title="Mic" aria-label="Mic">
@@ -1360,6 +1371,29 @@
                   <option value="hue-rotate(185deg) contrast(1.14) saturate(1.2)">Cool Podcast</option>
                 </select>
               </div>
+              <!-- Camera Enhance (WebGL, runs on this PC's GPU) -->
+              <div class="pt-1 border-t border-[var(--border-subtle)]/60 space-y-1.5" id="camFxCard">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-extrabold text-pink-300">Camera Enhance</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="document.getElementById('helpCamFx').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
+                    <button type="button" onclick="resetCamFx()" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px]" title="Reset" aria-label="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                    <label class="flex items-center gap-1 text-[10px] font-bold cursor-pointer" title="Turn camera enhance on or off">
+                      <input id="chkCamFx" type="checkbox" onchange="setCamFx('on', this.checked)" class="accent-pink-500" /><span>On</span>
+                    </label>
+                  </div>
+                </div>
+                <ul id="helpCamFx" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>Auto light: रोशनी और रंग अपने आप ठीक, चेहरा न ज़्यादा काला न ज़्यादा सफ़ेद</li><li>Low light: कम रोशनी में चेहरा साफ़ और दाने (noise) कम</li><li>Beauty: त्वचा हल्की मुलायम, चेहरा फ्रेश; आँख-बाल की धार बनी रहती है</li><li>सब आपके PC के GPU पर चलता है, इंटरनेट नहीं लगता</li><li>PC धीमा लगे तो Beauty कम करें या Enhance बंद करें</li></ul>
+                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
+                  <label class="flex items-center gap-1 cursor-pointer" title="Auto exposure and white balance"><input id="chkFxAuto" type="checkbox" checked onchange="setCamFx('auto', this.checked)" class="accent-pink-500" /><i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>Auto light</label>
+                  <label class="flex items-center gap-1 cursor-pointer" title="Low-light boost"><input id="chkFxLow" type="checkbox" onchange="setCamFx('low', this.checked)" class="accent-pink-500" /><i class="fa-solid fa-moon text-sky-300"></i>Low light</label>
+                  <label class="flex items-center gap-1" title="Beauty (skin smoothing)"><i class="fa-solid fa-face-smile text-pink-300 w-3"></i><input id="rngFxBeauty" type="range" min="0" max="100" value="35" oninput="setCamFx('beauty', +this.value)" class="flex-1 min-w-0 accent-pink-500" /></label>
+                  <label class="flex items-center gap-1" title="Brightness"><i class="fa-solid fa-sun text-amber-300 w-3"></i><input id="rngFxBright" type="range" min="-50" max="50" value="0" oninput="setCamFx('bright', +this.value)" class="flex-1 min-w-0 accent-pink-500" /></label>
+                  <label class="flex items-center gap-1" title="Warmth"><i class="fa-solid fa-temperature-half text-orange-300 w-3"></i><input id="rngFxWarm" type="range" min="-50" max="50" value="0" oninput="setCamFx('warm', +this.value)" class="flex-1 min-w-0 accent-pink-500" /></label>
+                  <label class="flex items-center gap-1" title="Sharpness"><i class="fa-solid fa-eye text-emerald-300 w-3"></i><input id="rngFxSharp" type="range" min="0" max="100" value="25" oninput="setCamFx('sharp', +this.value)" class="flex-1 min-w-0 accent-pink-500" /></label>
+                </div>
+                <div id="camFxStatus" class="text-[10px] text-zinc-500"></div>
+              </div>
             </div>
 
             <!-- Host Profile & Brand Strip Editor (Auto-Saved) -->
@@ -1571,7 +1605,7 @@
     <div class="modal-box space-y-3">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-xs font-extrabold">Edit Broadcast Title</span>
-        <button onclick="closeModal('titleModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('titleModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <input id="inpEditTitle" type="text" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs outline-none" />
       <div class="flex justify-end gap-2">
@@ -1581,89 +1615,189 @@
     </div>
   </div>
 
-  <!-- Multi-Destination & 1-Click OAuth Modal -->
+  <!-- Destinations Modal: output format, YouTube 1-Click, Facebook Pages, stream keys -->
   <div id="destModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('destModal')">
     <div class="modal-box space-y-2.5 max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> 1-Click OAuth &amp; Multi-RTMP</span>
+        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-tower-broadcast text-sky-400"></i> Destinations</span>
         <div class="flex items-center gap-2">
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/50 text-emerald-300 font-bold"><i class="fa-solid fa-lock mr-1"></i>AES-256 Encrypted Vault</span>
-          <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/50 text-emerald-300 font-bold" title="Keys and tokens are saved encrypted on this PC only"><i class="fa-solid fa-lock mr-1"></i>Encrypted</span>
+          <button onclick="closeModal('destModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </div>
       <div id="destHintBanner" class="text-[10px] text-zinc-400 bg-[var(--bg-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)]">
-        All OAuth tokens &amp; credentials are encrypted locally on your PC (AES-256-GCM). Nothing is sent to third-party servers.
+        All tokens and stream keys stay encrypted on your PC (AES-256-GCM).
       </div>
 
-      <!-- 1-Click YouTube Multi-Channel OAuth Section -->
-      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-red-500/35 space-y-2 text-xs">
+      <!-- Output format -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-pink-500/35 space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube 1-Click Channels</span>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="document.getElementById('oauthSetupBox').classList.toggle('hidden')" class="px-2 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] font-bold text-zinc-300 hover:text-white" title="App Keys" aria-label="App Keys"><i class="fa-solid fa-gear"></i><span class="lbl">⚙ App Keys</span></button>
-            <button type="button" onclick="connectYoutubeOAuthChannel()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-extrabold shadow" title="Connect Channel" aria-label="Connect Channel"><i class="fa-solid fa-plug"></i><span class="lbl">+ Connect Channel</span></button>
+          <span class="font-extrabold text-pink-300"><i class="fa-solid fa-crop-simple mr-1"></i>Output format</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="toggleVertPreview()" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-pink-300 text-[10px]" title="9:16 preview" aria-label="9:16 preview"><i class="fa-solid fa-mobile-screen"></i></button>
+            <button type="button" onclick="document.getElementById('helpOutFormat').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
           </div>
         </div>
-        <div id="oauthSetupBox" class="hidden p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1.5">
-          <div class="text-[10px] text-zinc-400">One-time Google Cloud OAuth Client setup (also enables Caller Real-Gmail Verification):</div>
-          <input id="inpGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
-          <input id="inpGoogleClientSecret" type="password" placeholder="Google OAuth Client Secret (Encrypted in local vault)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] text-zinc-500 truncate">Redirect URI: <code id="lblOauthRedirectUri" class="text-sky-400"></code></span>
-            <button type="button" onclick="saveGoogleOauthConfig()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0" title="Save Encrypted" aria-label="Save Encrypted"><i class="fa-solid fa-lock"></i><span class="lbl">Save Encrypted</span></button>
-          </div>
+        <div class="grid grid-cols-3 gap-1" id="segOutShape">
+          <button type="button" data-shape="landscape" onclick="setOutShape('landscape')" class="seg-btn" title="Landscape 16:9"><i class="fa-solid fa-tv mr-1"></i>16:9</button>
+          <button type="button" data-shape="vstack" onclick="setOutShape('vstack')" class="seg-btn" title="Vertical 9:16 (Shorts / Reels)"><i class="fa-solid fa-mobile-screen mr-1"></i>9:16</button>
+          <button type="button" data-shape="both" onclick="setOutShape('both')" class="seg-btn" title="16:9 and 9:16 at the same time"><i class="fa-solid fa-clone mr-1"></i>Both</button>
         </div>
-        <div id="ytOauthChannelsList" class="space-y-1.5">
-          <div class="text-[10px] text-zinc-500">No YouTube channels connected yet. Click "+ Connect Channel" to link 1, 2, or 3+ channels.</div>
-        </div>
-        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
-          <input id="inpYtLiveTitle" type="text" value="SSIRO Studio Live" placeholder="Stream Title" class="col-span-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
-          <select id="selYtPrivacy" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-1.5 py-1 text-[10px] outline-none">
+        <div id="txtOutShapeNote" class="text-[10px] text-zinc-500"></div>
+        <ul id="helpOutFormat" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>16:9 = नॉर्मल YouTube / Facebook लाइव</li><li>9:16 = Shorts / Reels जैसा खड़ा लाइव, लोग ऊपर-नीचे सजते हैं</li><li>Both = एक साथ दोनों; हर डेस्टिनेशन के आगे 16:9 या 9:16 चुनें</li><li>YouTube पर 9:16 लाइव Shorts फ़ीड में भी दिखता है</li><li>Both में PC पर ज़्यादा लोड पड़ता है; धीमा हो तो Settings में 720p रखें</li></ul>
+      </div>
+
+      <!-- Title, privacy, description (used for YouTube + Facebook) -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5 text-xs">
+        <div id="activeEventBanner" class="hidden flex items-center gap-1.5 px-2 py-1 rounded bg-amber-950/50 border border-amber-600/50 text-[10px] text-amber-200"></div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <input id="inpYtLiveTitle" type="text" value="SSIRO Studio Live" placeholder="Stream title" class="col-span-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
+          <select id="selYtPrivacy" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" title="YouTube privacy">
             <option value="unlisted">Unlisted</option>
             <option value="public">Public</option>
             <option value="private">Private</option>
           </select>
         </div>
-        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
-          <div class="text-[11px] font-bold text-amber-300"><i class="fa-regular fa-calendar-plus mr-1"></i>Schedule a broadcast</div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <input id="inpSchedTitle" type="text" placeholder="Title" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
-            <input id="inpSchedWhen" type="datetime-local" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
-          </div>
+        <textarea id="inpLiveDesc" rows="2" placeholder="Description (optional)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none resize-y"></textarea>
+      </div>
+
+      <!-- 1-Click YouTube Multi-Channel OAuth Section -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-red-500/35 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>YouTube</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="scheduleBroadcast()" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold" title="Schedule" aria-label="Schedule"><i class="fa-solid fa-calendar-check"></i></button>
-            <button type="button" onclick="loadScheduledBroadcasts()" class="px-2.5 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[11px]" title="Refresh list" aria-label="Refresh list"><i class="fa-solid fa-rotate"></i></button>
-            <span id="schedStatus" class="text-[10px] text-zinc-400 truncate"></span>
+            <button type="button" onclick="document.getElementById('oauthSetupBox').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] text-zinc-300 hover:text-white" title="App keys" aria-label="App keys"><i class="fa-solid fa-gear"></i></button>
+            <button type="button" onclick="connectYoutubeOAuthChannel()" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-extrabold shadow" title="Connect channel" aria-label="Connect channel"><i class="fa-solid fa-plug"></i></button>
           </div>
-          <div id="schedList" class="space-y-1"></div>
+        </div>
+        <div id="oauthSetupBox" class="hidden p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1.5">
+          <div class="text-[10px] text-zinc-400">One-time Google OAuth client setup (also used for guest Gmail check):</div>
+          <input id="inpGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+          <input id="inpGoogleClientSecret" type="password" placeholder="Google OAuth Client Secret" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] text-zinc-500 truncate">Redirect URI: <code id="lblOauthRedirectUri" class="text-sky-400"></code></span>
+            <button type="button" onclick="saveGoogleOauthConfig()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0" title="Save encrypted" aria-label="Save encrypted"><i class="fa-solid fa-lock"></i></button>
+          </div>
+        </div>
+        <div id="ytOauthChannelsList" class="space-y-1.5">
+          <div class="text-[10px] text-zinc-500">No YouTube channel connected yet.</div>
         </div>
       </div>
 
-      <!-- Manual RTMP Fallback / Additional Destinations -->
-      <div class="space-y-2 text-xs">
-        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
-          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-red-300"><i class="fa-brands fa-youtube mr-1"></i>YouTube Manual Stream Key (Optional)</span><input id="chkDestYt" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestYt" type="password" oninput="saveDestinationsToStorage()" placeholder="Optional manual Stream Key or rtmp:// URL" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+      <!-- Facebook Pages (Graph API) -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-blue-500/35 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Pages</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="document.getElementById('helpFb').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
+            <button type="button" onclick="document.getElementById('fbSetupBox').classList.toggle('hidden')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-extrabold shadow" title="Connect Facebook" aria-label="Connect Facebook"><i class="fa-solid fa-plug"></i></button>
+          </div>
         </div>
-        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
-          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-blue-400"><i class="fa-brands fa-facebook mr-1"></i>Facebook Live (RTMP Key)</span><input id="chkDestFb" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestFb" type="password" oninput="saveDestinationsToStorage()" placeholder="Facebook Stream Key or rtmps:// URL..." class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
+        <ul id="helpFb" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>developers.facebook.com पर एक App बनाएँ (Business टाइप) - यह फ्री है</li><li>Tools &gt; Graph API Explorer खोलें, ऊपर अपना App चुनें</li><li>Permissions जोड़ें: pages_show_list, pages_manage_posts, pages_read_engagement, publish_video</li><li>Generate Access Token दबाएँ, Facebook में Allow करें, Token यहाँ पेस्ट करें</li><li>App ID और App Secret भी डालें तो Token लगभग 60 दिन चलेगा, वरना 1-2 घंटे</li><li>इसके बाद पेज पर शेड्यूल और Go Live / End Live यहीं से होगा</li></ul>
+        <div id="fbSetupBox" class="hidden p-2 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-1.5">
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="inpFbAppId" type="text" placeholder="App ID" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+            <input id="inpFbAppSecret" type="password" placeholder="App Secret" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+          </div>
+          <input id="inpFbToken" type="password" placeholder="User access token" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] font-mono outline-none" />
+          <div class="flex items-center justify-between gap-2">
+            <span id="fbStatus" class="text-[10px] text-zinc-400 truncate"></span>
+            <button type="button" onclick="connectFacebook()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0" title="Connect and save encrypted" aria-label="Connect"><i class="fa-solid fa-lock"></i></button>
+          </div>
         </div>
-        <div class="bg-[var(--bg-card)] p-2 rounded-lg border border-[var(--border-subtle)] space-y-1">
-          <div class="flex items-center justify-between font-bold text-[11px]"><span class="text-zinc-200"><i class="fa-brands fa-x-twitter mr-1"></i>X (Twitter) / Custom RTMP</span><input id="chkDestX" type="checkbox" onchange="syncDestCount(); saveDestinationsToStorage();" class="accent-blue-500" /></div>
-          <input id="keyDestX" type="password" oninput="saveDestinationsToStorage()" placeholder="Full RTMP URL + Stream Key (rtmp://...)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px]" />
-        </div>
+        <div id="fbPagesList" class="space-y-1.5"></div>
       </div>
-      <div class="flex justify-end"><button onclick="saveDestinationsToStorage(); closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold" title="Done" aria-label="Done"><i class="fa-solid fa-check"></i><span class="lbl">Done</span></button></div>
+
+      <!-- Stream keys: Instagram, X, Twitch, Kick, LinkedIn, TikTok, custom RTMP -->
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-zinc-200"><i class="fa-solid fa-key mr-1"></i>Stream keys</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="document.getElementById('helpKeys').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
+            <button type="button" onclick="addDestKeyRow()" class="px-2.5 py-1 rounded bg-zinc-700 hover:bg-zinc-600 text-white text-[10px] font-extrabold" title="Add stream key" aria-label="Add stream key"><i class="fa-solid fa-plus"></i></button>
+          </div>
+        </div>
+        <ul id="helpKeys" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>Instagram और X (Twitter) शेड्यूल का फ्री API नहीं देते, वहाँ Stream Key से लाइव होगा</li><li>Instagram: Live &gt; Streaming software चुनें, URL और Key कॉपी करें (हर लाइव पर नई Key)</li><li>X: Media Studio &gt; Producer में RTMP URL और Key मिलती है</li><li>YouTube/Facebook के लिए ऊपर वाला कनेक्शन बेहतर है (शेड्यूल + अपने आप बंद)</li><li>Key वाले लाइव को End Live दबाने पर स्ट्रीम रुक जाती है; प्लेटफ़ॉर्म पर लाइव कुछ सेकंड में अपने आप खत्म होता है</li></ul>
+        <div id="destKeyList" class="space-y-1.5"></div>
+      </div>
+      <div class="flex justify-end"><button onclick="saveDestKeys(); closeModal('destModal')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold" title="Done" aria-label="Done"><i class="fa-solid fa-check"></i></button></div>
     </div>
   </div>
+
+  <!-- Schedule Modal -->
+  <div id="schedModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('schedModal')">
+    <div class="modal-box space-y-2.5 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <span class="text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-calendar-days text-amber-300"></i> Schedule</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="document.getElementById('helpSched').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
+          <button onclick="closeModal('schedModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <ul id="helpSched" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>YouTube चैनल और Facebook पेज पर शेड्यूल सीधे वहाँ Upcoming में दिखेगा</li><li>समय से 10 मिनट पहले स्टूडियो याद दिलाएगा और शेड्यूल अपने आप Load कर देगा</li><li>फिर बस Go Live दबाएँ; End Live दबाते ही हर जगह लाइव बंद</li><li>Instagram / X पर फ्री API नहीं है, वहाँ सिर्फ याद दिलाया जाएगा; लाइव Stream Key से होगा</li><li>Facebook पर कम से कम 10 मिनट आगे का समय रखें</li><li>स्टूडियो (START_STUDIO) चालू रहेगा तभी याद दिलाना काम करेगा</li></ul>
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-amber-500/35 space-y-1.5 text-xs">
+        <input id="inpSchedTitle" type="text" placeholder="Title" maxlength="100" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" />
+        <textarea id="inpSchedDesc" rows="2" placeholder="Description (optional)" class="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none resize-y"></textarea>
+        <div class="grid grid-cols-2 gap-1.5">
+          <input id="inpSchedWhen" type="datetime-local" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" title="Start time" />
+          <select id="selSchedPrivacy" class="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded px-2 py-1 text-[11px] outline-none" title="YouTube privacy">
+            <option value="public">Public</option>
+            <option value="unlisted">Unlisted</option>
+            <option value="private">Private</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-1" id="segSchedShape">
+          <button type="button" data-shape="landscape" onclick="setSchedShape('landscape')" class="seg-btn" title="Landscape 16:9"><i class="fa-solid fa-tv mr-1"></i>16:9</button>
+          <button type="button" data-shape="vstack" onclick="setSchedShape('vstack')" class="seg-btn" title="Vertical 9:16"><i class="fa-solid fa-mobile-screen mr-1"></i>9:16</button>
+          <button type="button" data-shape="both" onclick="setSchedShape('both')" class="seg-btn" title="Both"><i class="fa-solid fa-clone mr-1"></i>Both</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label class="px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px] cursor-pointer flex items-center gap-1 min-w-0" title="YouTube thumbnail (JPG/PNG, max 2 MB)">
+            <i class="fa-regular fa-image text-sky-300"></i><span id="lblSchedThumb" class="truncate max-w-[160px]">Thumbnail</span>
+            <input id="inpSchedThumb" type="file" accept="image/jpeg,image/png" class="hidden" onchange="onSchedThumbPick(this)" />
+          </label>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-zinc-400 mb-1">Destinations</div>
+          <div id="schedDestList" class="space-y-1"></div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnCreateSchedule" onclick="createScheduledEvent()" class="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold" title="Schedule" aria-label="Schedule"><i class="fa-solid fa-calendar-check"></i></button>
+          <span id="schedStatus" class="text-[10px] text-zinc-400 min-w-0 break-words"></span>
+        </div>
+      </div>
+      <div class="bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-zinc-200"><i class="fa-regular fa-clock mr-1"></i>Upcoming</span>
+          <button type="button" onclick="loadScheduleEvents(); loadScheduledBroadcasts();" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[10px]" title="Refresh" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div id="eventList" class="space-y-1"></div>
+        <div class="pt-1.5 border-t border-[var(--border-subtle)]">
+          <div class="text-[10px] font-bold text-red-300 mb-1"><i class="fa-brands fa-youtube mr-1"></i>Also upcoming on YouTube</div>
+          <div id="schedList" class="space-y-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating 9:16 preview -->
+  <div id="vertPreviewPanel" class="hidden fixed z-[70] right-3 bottom-16 rounded-xl overflow-hidden border border-pink-500/50 shadow-2xl bg-black" style="width:min(180px,40vw)">
+    <div class="flex items-center justify-between px-1.5 py-0.5 bg-black/80 text-[10px] text-pink-200 cursor-move" id="vertPreviewBar">
+      <span><i class="fa-solid fa-mobile-screen mr-1"></i>9:16</span>
+      <button onclick="toggleVertPreview(false)" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <canvas id="vertPreviewCanvas" width="270" height="480" style="width:100%;display:block;aspect-ratio:9/16"></canvas>
+  </div>
+
+  <!-- Toasts -->
+  <div id="studioToasts" class="fixed z-[90] top-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-none" style="width:min(420px,92vw)"></div>
 
   <!-- Guest-Only Dossier Popup Modal -->
   <div id="dossierModal" class="hidden modal-overlay" onclick="if(event.target===this) closeModal('dossierModal')">
     <div class="modal-box space-y-3">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span id="dosTitle" class="text-xs font-extrabold text-emerald-400"><i class="fa-solid fa-id-card mr-1.5"></i>Guest Telemetry Dossier</span>
-        <button onclick="closeModal('dossierModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('dossierModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="dosContent" class="text-xs space-y-2"></div>
     </div>
@@ -1674,7 +1808,7 @@
     <div class="modal-box space-y-3">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-xs font-extrabold"><i class="fa-solid fa-user-plus text-blue-400 mr-1.5"></i>Invite Guest to Studio</span>
-        <button onclick="closeModal('inviteModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('inviteModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="flex gap-1.5">
         <input id="invLinkBox" type="text" readonly class="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs font-mono text-emerald-400" />
@@ -1694,7 +1828,7 @@
     <div class="modal-box space-y-2.5">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-xs font-extrabold">Add Panelist / Caller</span>
-        <button onclick="closeModal('addGuestModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('addGuestModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <input id="addGName" type="text" placeholder="Full Name (e.g. Prof. S. Rao)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
       <input id="addGRole" type="text" placeholder="Role / Designation" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
@@ -1710,7 +1844,7 @@
     <div class="modal-box space-y-2.5">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-xs font-extrabold text-red-400"><i class="fa-brands fa-youtube mr-1"></i>Connect YouTube Live Chat</span>
-        <button onclick="closeModal('ytSyncModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('ytSyncModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <input id="ytVidIdInp" type="text" placeholder="YouTube Live Video ID or URL (e.g. dQw4w9WgXcQ)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
       <input id="ytApiKeyInp" type="password" placeholder="YouTube Data API v3 Key (Stored 100% locally)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs" />
@@ -1727,7 +1861,7 @@
     <div class="modal-box max-w-2xl space-y-2.5">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span id="txtMonitorTitle" class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-tv mr-1.5"></i>16:9 Live Program Canvas Output (1920×1080)</span>
-        <button onclick="closeModal('monitorModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('monitorModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <canvas id="programCanvas" width="1280" height="720" class="w-full aspect-video bg-black rounded-lg border border-[var(--border-subtle)]"></canvas>
     </div>
@@ -1738,7 +1872,7 @@
     <div class="modal-box max-w-xl space-y-3 max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-sm font-extrabold text-sky-400 flex items-center gap-2"><i class="fa-solid fa-book-open"></i>Studio Quick Guide</span>
-        <button onclick="closeModal('setupGuideModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('setupGuideModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-700/40 text-[11px] text-emerald-200 leading-relaxed">
@@ -1811,7 +1945,7 @@
     <div class="modal-box space-y-3">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
         <span class="text-xs font-extrabold text-sky-400"><i class="fa-solid fa-sliders mr-1.5"></i>Devices, Broadcast Quality &amp; TURN</span>
-        <button onclick="closeModal('deviceModal')" class="text-zinc-400 hover:text-white" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('deviceModal')" class="text-zinc-400 hover:text-white" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-2.5 text-xs">
         <div>
@@ -1854,14 +1988,27 @@
         <div>
           <label class="text-[10px] font-bold text-zinc-400 block mb-1">Output shape</label>
           <select id="selOutputShape" onchange="saveHardwarePrefs()" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-2.5 py-1.5 text-xs outline-none">
-            <option value="landscape">Landscape 16:9 (YouTube)</option>
-            <option value="vfit">Vertical 9:16 - full frame (blur sides)</option>
-            <option value="vcrop">Vertical 9:16 - crop (Shorts / Reels)</option>
+            <option value="landscape">Landscape 16:9</option>
+            <option value="vstack">Vertical 9:16 - Shorts layout (people stacked)</option>
+            <option value="both">Both 16:9 + 9:16 at the same time</option>
+            <option value="vcrop">Vertical 9:16 - crop of 16:9</option>
+            <option value="vfit">Vertical 9:16 - full 16:9 frame (blur sides)</option>
           </select>
           <div id="wrapVertPan" class="hidden mt-1.5 flex items-center gap-2 text-[10px] text-zinc-400">
             <i class="fa-solid fa-arrows-left-right"></i>
             <input id="rngVertPan" type="range" min="0" max="100" value="50" oninput="saveHardwarePrefs()" class="flex-1 accent-blue-500" title="Move the crop window left / right" />
           </div>
+        </div>
+        <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-bold text-emerald-300 block">Voice &amp; live helpers</label>
+            <button type="button" onclick="document.getElementById('helpVoice').classList.toggle('hidden')" class="w-6 h-6 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-[10px] shrink-0" title="Help" aria-label="Help"><i class="fa-solid fa-circle-info"></i></button>
+          </div>
+          <ul id="helpVoice" class="hidden list-disc pl-4 space-y-0.5 text-[10px] text-zinc-300 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded p-2 hi-text"><li>Voice enhance: आवाज़ साफ़ और भरी हुई, धीमी-तेज़ आवाज़ बराबर</li><li>Guest level: हर गेस्ट की आवाज़ लगभग बराबर, कोई अचानक बहुत तेज़ नहीं</li><li>Auto light for guests: अंधेरे में बैठे गेस्ट का चेहरा थोड़ा रोशन</li><li>Live alerts: कैमरा काला/अंधेरा, माइक बहुत धीमा या फट रहा, या इंटरनेट/PC धीमा हो तो ऊपर सूचना</li><li>आख़िरी आवाज़ पर Limiter हमेशा चालू रहता है ताकि आवाज़ कभी न फटे</li></ul>
+          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer"><input id="chkVoiceEnhance" type="checkbox" checked onchange="setPlusPref('voiceEnhance', this.checked)" class="accent-emerald-500" /><i class="fa-solid fa-microphone-lines text-emerald-300"></i> Voice enhance</label>
+          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer"><input id="chkGuestLevel" type="checkbox" checked onchange="setPlusPref('guestLevel', this.checked)" class="accent-emerald-500" /><i class="fa-solid fa-sliders text-emerald-300"></i> Guest level</label>
+          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer"><input id="chkGuestAutoLight" type="checkbox" checked onchange="setPlusPref('guestAutoLight', this.checked)" class="accent-emerald-500" /><i class="fa-solid fa-lightbulb text-amber-300"></i> Auto light for guests</label>
+          <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer"><input id="chkStreamDoctor" type="checkbox" checked onchange="setPlusPref('doctor', this.checked)" class="accent-emerald-500" /><i class="fa-solid fa-bell text-sky-300"></i> Live alerts</label>
         </div>
         <div class="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
           <label class="text-[10px] font-bold text-sky-300 block">Recordings folder (keeps C: drive free)</label>
@@ -1902,7 +2049,7 @@
     <div class="modal-box max-w-2xl space-y-3 max-h-[90dvh] flex flex-col overflow-hidden">
       <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 shrink-0">
         <span class="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i>Studio Settings</span>
-        <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white px-2" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+        <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white px-2" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <!-- Settings Section Tabs -->
@@ -3026,7 +3173,7 @@
                     <span class="px-2 py-0.2 rounded-full text-[10px] font-black shadow" style="background:${v.amtBg}; color:${v.amtText};">${escHtmlAttr(c.amount || '★')}</span>
                     <span class="text-[11px] font-extrabold" style="color:${v.textAccent};">${escHtmlAttr(c.author)}</span>
                   </div>
-                  <button onclick="clearOverlay()" class="relative z-10 ml-auto text-white/80 hover:text-white text-[10px] px-1.5 py-0.5 rounded bg-black/30 shrink-0" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+                  <button onclick="clearOverlay()" class="relative z-10 ml-auto text-white/80 hover:text-white text-[10px] px-1.5 py-0.5 rounded bg-black/30 shrink-0" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="relative z-10 text-[12px] font-bold text-white leading-snug break-words drop-shadow whitespace-pre-wrap pl-9">${escHtmlAttr(c.text)}</div>
               </div>
@@ -3037,7 +3184,7 @@
                 <div class="flex items-center gap-2">
                   <span class="px-1.5 py-0.5 rounded bg-red-500/30 border border-red-400/60 text-red-200 text-[10px] font-black tracking-wider uppercase"><i class="fa-solid fa-eye mr-1 text-red-300"></i>PRIVATE EXPOSED</span>
                   <span class="text-[11px] font-extrabold text-purple-200">${escHtmlAttr(c.author)}</span>
-                  <button onclick="clearOverlay()" class="ml-auto text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+                  <button onclick="clearOverlay()" class="ml-auto text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="text-[12px] font-semibold text-white leading-snug break-words whitespace-pre-wrap">${escHtmlAttr(c.text)}</div>
               </div>
@@ -3054,7 +3201,7 @@
                     <div class="font-semibold break-words">${escHtmlAttr(c.text)}</div>
                   </div>
                 </div>
-                <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+                <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
               </div>
             `;
           }
@@ -3063,7 +3210,7 @@
         dock.innerHTML = `
           <div class="hl-card ${themeCls} ${pad} ${widthCls} flex items-center justify-between gap-2 font-bold">
             <span class="break-words">${app.activeOverlay.text}</span>
-            <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+            <button onclick="clearOverlay()" class="text-zinc-400 hover:text-white text-xs px-1 shrink-0" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
           </div>
         `;
       } else if (app.activeOverlay.type === 'citation') {
@@ -3072,7 +3219,7 @@
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded" style="background:var(--cit-accent); color:#000;">${app.activeOverlay.badge}</span>
               <span class="text-[10px] font-mono opacity-80 truncate">${app.activeOverlay.source}</span>
-              <button onclick="clearOverlay()" class="opacity-70 hover:opacity-100 text-xs" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+              <button onclick="clearOverlay()" class="opacity-70 hover:opacity-100 text-xs" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="leading-snug break-words">"${app.activeOverlay.quote}"</div>
           </div>
@@ -4487,6 +4634,334 @@
       else if (s === 'panel') { clearOverlay(); setLayout('grid'); }
     }
 
+    // ==================== CAMERA ENHANCE (WebGL on the GPU: auto light, low light, beauty, sharpness) ====================
+    const CAMFX_DEFAULTS = { on: false, auto: true, low: false, beauty: 35, bright: 0, warm: 0, sharp: 25 };
+    app.camFx = Object.assign({}, CAMFX_DEFAULTS);
+    app.plus = { voiceEnhance: true, guestLevel: true, guestAutoLight: true, doctor: true };
+
+    function savePlusPrefs() {
+      try { localStorage.setItem('ssiro_studio_plus', JSON.stringify({ camFx: app.camFx, plus: app.plus })); } catch (e) {}
+    }
+    function loadPlusPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem('ssiro_studio_plus') || 'null');
+        if (p && p.camFx) app.camFx = Object.assign({}, CAMFX_DEFAULTS, p.camFx);
+        if (p && p.plus) app.plus = Object.assign(app.plus, p.plus);
+      } catch (e) {}
+      syncCamFxUi();
+      const map = { chkVoiceEnhance: 'voiceEnhance', chkGuestLevel: 'guestLevel', chkGuestAutoLight: 'guestAutoLight', chkStreamDoctor: 'doctor' };
+      Object.entries(map).forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.checked = Boolean(app.plus[k]); });
+    }
+    function setPlusPref(k, v) {
+      app.plus[k] = Boolean(v);
+      savePlusPrefs();
+      if (k === 'voiceEnhance') syncHostAudioToMixer();
+      if (k === 'guestLevel') app.callers.forEach(c => { if (!c.isHost && c.remoteAudioStream && audioMixer.ctx) registerMixerGuestStream(c.id, c.remoteAudioStream); });
+      if (k === 'guestAutoLight' && !v) app.callers.forEach(c => { c._autoLight = ''; c._autoGain = 1; });
+    }
+    function syncCamFxUi() {
+      const f = app.camFx;
+      const set = (id, prop, v) => { const el = document.getElementById(id); if (el) el[prop] = v; };
+      set('chkCamFx', 'checked', f.on); set('chkFxAuto', 'checked', f.auto); set('chkFxLow', 'checked', f.low);
+      set('rngFxBeauty', 'value', f.beauty); set('rngFxBright', 'value', f.bright); set('rngFxWarm', 'value', f.warm); set('rngFxSharp', 'value', f.sharp);
+      document.querySelectorAll('#camFxCard input:not(#chkCamFx)').forEach(el => { el.disabled = !f.on; });
+      document.getElementById('camFxCard')?.classList.toggle('opacity-90', !f.on);
+    }
+    function setCamFx(k, v) {
+      const wasOn = app.camFx.on;
+      app.camFx[k] = v;
+      savePlusPrefs();
+      syncCamFxUi();
+      if (k === 'on' && wasOn !== Boolean(v) && app.hostCam) toggleHostCam(true);
+      if (k === 'auto' && app._rawCamTrack) applyCamHardwareAuto(app._rawCamTrack);
+    }
+    function resetCamFx() {
+      const on = app.camFx.on;
+      app.camFx = Object.assign({}, CAMFX_DEFAULTS, { on });
+      savePlusPrefs();
+      syncCamFxUi();
+    }
+    function setCamFxStatus(t) { const el = document.getElementById('camFxStatus'); if (el) el.innerText = t || ''; }
+
+    // Ask the webcam itself for continuous auto exposure / white balance / focus when it supports it (no extra CPU).
+    function applyCamHardwareAuto(track) {
+      try {
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        const adv = {};
+        if (app.camFx.auto) {
+          if ((caps.exposureMode || []).includes('continuous')) adv.exposureMode = 'continuous';
+          if ((caps.whiteBalanceMode || []).includes('continuous')) adv.whiteBalanceMode = 'continuous';
+        }
+        if ((caps.focusMode || []).includes('continuous')) adv.focusMode = 'continuous';
+        if (Object.keys(adv).length) track.applyConstraints({ advanced: [adv] }).catch(() => {});
+      } catch (e) {}
+    }
+
+    // Average light and colour of a video / frame from a 32x18 sample (very cheap).
+    function sampleLight(src) {
+      if (!app._lumaCanvas) {
+        app._lumaCanvas = document.createElement('canvas');
+        app._lumaCanvas.width = 32; app._lumaCanvas.height = 18;
+        app._lumaCtx = app._lumaCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      try {
+        app._lumaCtx.drawImage(src, 0, 0, 32, 18);
+        const d = app._lumaCtx.getImageData(0, 0, 32, 18).data;
+        let r = 0, g = 0, b = 0, hi = 0;
+        const n = d.length / 4;
+        for (let i = 0; i < d.length; i += 4) {
+          r += d[i]; g += d[i + 1]; b += d[i + 2];
+          if (d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245) hi++;
+        }
+        r /= n * 255; g /= n * 255; b /= n * 255;
+        return { r, g, b, y: 0.299 * r + 0.587 * g + 0.114 * b, clip: hi / n };
+      } catch (e) { return null; }
+    }
+
+    const CAMFX_VS = `#version 300 es
+      in vec2 p; out vec2 uv;
+      void main(){ uv = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
+    const CAMFX_FS = `#version 300 es
+      precision mediump float;
+      uniform sampler2D t; uniform vec2 px;
+      uniform vec3 wb; uniform float gain, gamma, beauty, denoise, sharp, bright, warm;
+      in vec2 uv; out vec4 o;
+      float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+      void main(){
+        vec3 c = texture(t, uv).rgb;
+        vec3 base = c;
+        if (beauty > 0.001 || denoise > 0.001) {
+          vec3 sum = c; float ws = 1.0;
+          for (int i = 0; i < 16; i++) {
+            float a = float(i) * 0.785398;
+            float r = (i < 8) ? 2.0 : 4.5;
+            vec3 s = texture(t, uv + vec2(cos(a), sin(a)) * px * r).rgb;
+            vec3 dd = s - c;
+            float w = exp(-dot(dd, dd) * 60.0) * ((i < 8) ? 1.0 : 0.6);
+            sum += s * w; ws += w;
+          }
+          vec3 sm = sum / ws;
+          float y = luma(c);
+          float cb = (c.b - y) * 0.564 + 0.5;
+          float cr = (c.r - y) * 0.713 + 0.5;
+          float skin = smoothstep(0.30, 0.34, cb) * (1.0 - smoothstep(0.48, 0.52, cb)) * smoothstep(0.51, 0.55, cr) * (1.0 - smoothstep(0.67, 0.71, cr)) * smoothstep(0.08, 0.16, y);
+          float amt = clamp(beauty * skin + denoise * (1.0 - skin * 0.5), 0.0, 1.0);
+          base = mix(c, sm, amt);
+          base += beauty * skin * 0.025;
+        }
+        if (sharp > 0.001) {
+          vec3 nb = (texture(t, uv + vec2(px.x, 0.0)).rgb + texture(t, uv - vec2(px.x, 0.0)).rgb + texture(t, uv + vec2(0.0, px.y)).rgb + texture(t, uv - vec2(0.0, px.y)).rgb) * 0.25;
+          base += (c - nb) * sharp;
+        }
+        vec3 col = base * wb * gain;
+        col = pow(max(col, vec3(0.0)), vec3(gamma));
+        col += bright;
+        col.r += warm * 0.05; col.b -= warm * 0.05;
+        // soft roll-off so boosted highlights never burn out
+        col = col / (1.0 + max(col - 0.85, 0.0) * 1.6);
+        o = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }`;
+
+    async function makeEnhancedCamStream(raw) {
+      const vTrack = raw.getVideoTracks()[0];
+      if (!vTrack || typeof window.MediaStreamTrackProcessor !== 'function' || typeof window.MediaStreamTrackGenerator !== 'function' || typeof OffscreenCanvas !== 'function') {
+        setCamFxStatus('This browser cannot run Camera Enhance. Use Chrome or Edge.');
+        return raw;
+      }
+      const cvs = new OffscreenCanvas(1280, 720);
+      const gl = cvs.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+      if (!gl) { setCamFxStatus('GPU (WebGL2) not available, enhance is off.'); return raw; }
+      const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, mk(gl.VERTEX_SHADER, CAMFX_VS));
+      gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, CAMFX_FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { setCamFxStatus('GPU shader error, enhance is off.'); return raw; }
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR));
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+      const U = n => gl.getUniformLocation(prog, n);
+      const u = { px: U('px'), wb: U('wb'), gain: U('gain'), gamma: U('gamma'), beauty: U('beauty'), denoise: U('denoise'), sharp: U('sharp'), bright: U('bright'), warm: U('warm') };
+
+      applyCamHardwareAuto(vTrack);
+      app._rawCamTrack = vTrack;
+      const processor = new window.MediaStreamTrackProcessor({ track: vTrack });
+      const generator = new window.MediaStreamTrackGenerator({ kind: 'video' });
+      const reader = processor.readable.getReader();
+      const writer = generator.writable.getWriter();
+      const st = { gain: 1, wb: [1, 1, 1], n: 0, alive: true, broken: false };
+      const smallCvs = new OffscreenCanvas(32, 18);
+      const smallCtx = smallCvs.getContext('2d', { willReadFrequently: true });
+
+      const analyse = frame => {
+        try {
+          smallCtx.drawImage(frame, 0, 0, 32, 18);
+          const d = smallCtx.getImageData(0, 0, 32, 18).data;
+          let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4 * 255;
+          r /= n; g /= n; b /= n;
+          const y = 0.299 * r + 0.587 * g + 0.114 * b;
+          app._hostLight = { r, g, b, y, t: Date.now() };
+          const f = app.camFx;
+          const target = f.low ? 0.5 : 0.46;
+          let wantGain = 1, wantWb = [1, 1, 1];
+          if (f.auto && y > 0.01) {
+            wantGain = Math.max(0.8, Math.min(f.low ? 2.4 : 1.7, target / y));
+            if (Math.abs(wantGain - 1) < 0.06) wantGain = 1;
+            const avg = (r + g + b) / 3;
+            wantWb = [r, g, b].map(ch => Math.max(0.88, Math.min(1.14, 1 + ((avg / Math.max(ch, 0.01)) - 1) * 0.55)));
+          } else if (f.low && y > 0.01) {
+            wantGain = Math.max(1, Math.min(2.2, 0.42 / y));
+          }
+          st.gain += (wantGain - st.gain) * 0.25;
+          st.wb = st.wb.map((v, i) => v + (wantWb[i] - v) * 0.25);
+        } catch (e) {}
+      };
+
+      const render = frame => {
+        const w = frame.displayWidth, h = frame.displayHeight;
+        if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
+        gl.viewport(0, 0, w, h);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame);
+        const f = app.camFx;
+        const scale = Math.max(1, w / 1280);
+        gl.uniform2f(u.px, scale / w, scale / h);
+        gl.uniform3f(u.wb, st.wb[0], st.wb[1], st.wb[2]);
+        gl.uniform1f(u.gain, st.gain);
+        gl.uniform1f(u.gamma, f.low ? 0.82 : 1.0);
+        gl.uniform1f(u.beauty, Math.max(0, Math.min(1, f.beauty / 100)) * 0.85);
+        gl.uniform1f(u.denoise, f.low ? 0.35 : 0.0);
+        gl.uniform1f(u.sharp, Math.max(0, Math.min(1, f.sharp / 100)) * 0.9);
+        gl.uniform1f(u.bright, (f.bright || 0) / 250);
+        gl.uniform1f(u.warm, (f.warm || 0) / 50);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return new VideoFrame(cvs, { timestamp: frame.timestamp, duration: frame.duration || undefined });
+      };
+
+      (async () => {
+        while (st.alive) {
+          let res;
+          try { res = await reader.read(); } catch (e) { break; }
+          if (res.done) break;
+          const frame = res.value;
+          if (st.broken) { try { await writer.write(frame); } catch (e) { frame.close(); break; } continue; }
+          try {
+            if (st.n++ % 10 === 0) analyse(frame);
+            const outF = render(frame);
+            frame.close();
+            try { await writer.write(outF); } catch (e) { outF.close(); break; }
+          } catch (e) {
+            st.broken = true;
+            setCamFxStatus('Enhance stopped (GPU busy). Camera shows normal picture.');
+            try { await writer.write(frame); } catch (e2) { try { frame.close(); } catch (e3) {} break; }
+          }
+        }
+      })();
+
+      setCamFxStatus('');
+      const out = new MediaStream([generator]);
+      const origStop = generator.stop.bind(generator);
+      generator.stop = () => {
+        st.alive = false;
+        try { reader.cancel(); } catch (e) {}
+        raw.getTracks().forEach(t => t.stop());
+        if (app._rawCamTrack === vTrack) app._rawCamTrack = null;
+        origStop();
+      };
+      return out;
+    }
+
+    // ==================== GUEST AUTO LIGHT + LIVE ALERTS (Stream Doctor) ====================
+    app._alertSeen = {};
+    function doctorAlert(key, msg, kind) {
+      if (!app.plus.doctor) return;
+      const now = Date.now();
+      if (app._alertSeen[key] && now - app._alertSeen[key] < 180000) return;
+      app._alertSeen[key] = now;
+      showStudioToast(msg, kind || 'warn', 10000);
+    }
+    function doctorCheckSpeed(speed, which) {
+      const sp = parseFloat(String(speed || '').replace('x', ''));
+      if (!app.isLive || !sp) return;
+      const k = 'speed:' + which;
+      app._speedBad = app._speedBad || {};
+      if (sp < 0.95) app._speedBad[k] = (app._speedBad[k] || 0) + 1; else app._speedBad[k] = 0;
+      if (app._speedBad[k] >= 5) doctorAlert(k, `PC can't keep up with the ${which} stream (speed ${sp}x). Viewers may see buffering. Close other apps or switch to 720p in Settings.`);
+    }
+
+    function guestLightLoop() {
+      const liveish = app.isLive || app.isRec;
+      app.callers.forEach(c => {
+        if (c.isHost || !c.onStage || !c.cam || !c.remoteStream) { if (c._autoLight) c._autoLight = ''; return; }
+        const v = getCanvasVideoForStream(c.id, c.remoteStream);
+        if (!v || v.readyState < 2 || !v.videoWidth) return;
+        const L = sampleLight(v);
+        if (!L) return;
+        if (app.plus.guestAutoLight) {
+          const want = L.y > 0.02 ? Math.max(1, Math.min(1.6, 0.44 / L.y)) : 1;
+          c._autoGain = (c._autoGain || 1) + (want - (c._autoGain || 1)) * 0.35;
+          c._autoLight = c._autoGain > 1.04 ? `brightness(${c._autoGain.toFixed(2)}) contrast(1.04) saturate(1.06)` : '';
+        }
+        if (liveish && L.y < 0.025) doctorAlert('black:' + c.id, `${c.name || 'Guest'}: camera looks black or covered.`);
+        else if (liveish && L.y < 0.12) doctorAlert('dark:' + c.id, `${c.name || 'Guest'} is sitting in the dark. Ask them to face a light or window.`);
+      });
+      const domFilterFor = stream => { const c = app.callers.find(x => !x.isHost && x.remoteStream === stream); return c && c._autoLight ? c._autoLight : ''; };
+      document.querySelectorAll('#broadcastStage video').forEach(v => { if (v.srcObject && !v.dataset.keepFilter) { const f = domFilterFor(v.srcObject); if (v.style.filter !== f) v.style.filter = f; } });
+      // Host camera light (works with or without Camera Enhance)
+      if (app.hostCam && app.hostStream && (app.isLive || app.isRec)) {
+        let L = app._hostLight && Date.now() - app._hostLight.t < 4000 ? app._hostLight : null;
+        if (!L) { const hv = getCanvasVideoForStream('host', app.hostStream); if (hv && hv.readyState >= 2) L = sampleLight(hv); }
+        if (L && L.y < 0.025) doctorAlert('black:host', 'Your camera looks black or covered.');
+        else if (L && L.y < 0.14) doctorAlert('dark:host', 'Your face looks dark. Turn on Camera Enhance > Low light, or add a light in front of you.');
+      }
+    }
+
+    function micDoctorLoop() {
+      if (!app.plus.doctor || !audioMixer.ctx) return;
+      const now = Date.now();
+      if (audioMixer.hostDoctor && app.hostMic && !app.whisperMode) {
+        const a = audioMixer.hostDoctor;
+        if (!app._micBuf || app._micBuf.length !== a.fftSize) app._micBuf = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(app._micBuf);
+        let peak = 0, sum = 0;
+        for (let i = 0; i < app._micBuf.length; i++) { const x = Math.abs(app._micBuf[i]); if (x > peak) peak = x; sum += x * x; }
+        const rms = Math.sqrt(sum / app._micBuf.length);
+        app._clipHits = (app._clipHits || []).filter(t => now - t < 10000);
+        if (peak >= 0.985) app._clipHits.push(now);
+        if (app._clipHits.length >= 6) doctorAlert('clip:host', 'Your mic is too loud and cracking. Move back a little or lower the mic level in Windows Sound settings.');
+        app._micWin = (app._micWin || []).filter(x => now - x.t < 25000);
+        app._micWin.push({ t: now, rms });
+        if ((app.isLive || app.isRec) && app._micWin.length > 80 && now - (app._micWatchStart || now) > 25000) {
+          const max = Math.max(...app._micWin.map(x => x.rms));
+          if (max < 0.006) doctorAlert('quiet:host', 'No sound from your mic for 25 seconds. Check that the right mic is selected in Settings.');
+          else if (max < 0.03) doctorAlert('low:host', 'Your voice is very low. Move closer to the mic or raise its level in Windows Sound settings.');
+        }
+        if (!app._micWatchStart) app._micWatchStart = now;
+      } else { app._micWatchStart = 0; app._micWin = []; }
+      if (app.isLive) {
+        for (const [gid, node] of audioMixer.guestNodes.entries()) {
+          const c = app.callers.find(x => x.id === gid);
+          if (!c || !c.onStage || !c.mic || !node.analyser) { if (c) c._silentSince = 0; continue; }
+          if (!app._gBuf || app._gBuf.length !== node.analyser.frequencyBinCount) app._gBuf = new Uint8Array(node.analyser.frequencyBinCount);
+          node.analyser.getByteFrequencyData(app._gBuf);
+          let s = 0; for (let i = 0; i < app._gBuf.length; i++) s += app._gBuf[i];
+          if (s > app._gBuf.length * 2) c._silentSince = 0;
+          else if (!c._silentSince) c._silentSince = now;
+          else if (now - c._silentSince > 60000) doctorAlert('mute:' + gid, `No sound from ${c.name || 'a guest'} for 1 minute. Their phone mic may be muted or blocked.`);
+        }
+      }
+    }
+
     // ==================== WEB AUDIO MIXER & FULL 16:9 CANVAS COMPOSITOR ====================
     const audioMixer = {
       ctx: null,
@@ -4522,7 +4997,13 @@
       const masterGain = ctx.createGain();
       masterGain.gain.value = 1.0;
       const dest = ctx.createMediaStreamDestination();
-      masterGain.connect(dest);
+      // Final safety limiter: the live mix can never clip, whoever shouts.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
+      limiter.attack.value = 0.002; limiter.release.value = 0.12;
+      masterGain.connect(limiter);
+      limiter.connect(dest);
+      audioMixer.limiter = limiter;
 
       // Keep audio stream continuously clocked even when everyone is muted
       const silentOsc = ctx.createOscillator();
@@ -4604,9 +5085,25 @@
           audioMixer.hostAnalyser.smoothingTimeConstant = 0.42;
         }
         audioMixer.hostGain.gain.value = (app.hostMic && !app.whisperMode) ? 1.0 : 0.0;
-        audioMixer.hostSource.connect(audioMixer.hostGain);
+        audioMixer.hostSource.connect((app.plus && app.plus.voiceEnhance) ? getVoiceChain() : audioMixer.hostGain);
         audioMixer.hostSource.connect(audioMixer.hostAnalyser);
+        if (!audioMixer.hostDoctor) { audioMixer.hostDoctor = audioMixer.ctx.createAnalyser(); audioMixer.hostDoctor.fftSize = 2048; }
+        audioMixer.hostSource.connect(audioMixer.hostDoctor);
       } catch (e) {}
+    }
+
+    // Host voice chain: rumble cut -> presence lift -> gentle compressor -> make-up gain (all built into the browser).
+    function getVoiceChain() {
+      if (audioMixer.voiceIn) return audioMixer.voiceIn;
+      const ac = audioMixer.ctx;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; hp.Q.value = 0.7;
+      const mud = ac.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 280; mud.Q.value = 1.0; mud.gain.value = -2;
+      const pres = ac.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 2.5;
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 8; comp.ratio.value = 2.8; comp.attack.value = 0.006; comp.release.value = 0.18;
+      const makeup = ac.createGain(); makeup.gain.value = 1.25;
+      hp.connect(mud); mud.connect(pres); pres.connect(comp); comp.connect(makeup); makeup.connect(audioMixer.hostGain);
+      audioMixer.voiceIn = hp;
+      return hp;
     }
 
     function registerMixerGuestStream(guestId, stream) {
@@ -4617,6 +5114,8 @@
         const old = audioMixer.guestNodes.get(guestId);
         if (old && old.source) {
           try { old.source.disconnect(); } catch (e) {}
+          try { old.gain.disconnect(); } catch (e) {}
+          if (old.comp) { try { old.comp.disconnect(); } catch (e) {} }
         }
         const source = audioMixer.ctx.createMediaStreamSource(stream);
         const gain = audioMixer.ctx.createGain();
@@ -4627,8 +5126,18 @@
         gain.gain.value = (caller && caller.onStage && caller.mic) ? (caller.vol == null ? 1.0 : caller.vol) : 0.0;
         source.connect(gain);
         source.connect(analyser);
-        gain.connect(audioMixer.masterGain);
-        audioMixer.guestNodes.set(guestId, { source, gain, analyser, stream });
+        let comp = null;
+        if (app.plus && app.plus.guestLevel) {
+          // Evens out loud / quiet phones and cuts handling rumble.
+          const hp = audioMixer.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+          comp = audioMixer.ctx.createDynamicsCompressor();
+          comp.threshold.value = -24; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
+          const mk = audioMixer.ctx.createGain(); mk.gain.value = 1.3;
+          gain.connect(hp); hp.connect(comp); comp.connect(mk); mk.connect(audioMixer.masterGain);
+        } else {
+          gain.connect(audioMixer.masterGain);
+        }
+        audioMixer.guestNodes.set(guestId, { source, gain, analyser, stream, comp });
       } catch (e) {}
     }
 
@@ -4640,6 +5149,7 @@
         const c = app.callers.find(x => x.id === guestId);
         if (!c) {
           try { node.source.disconnect(); } catch (e) {}
+          try { node.gain.disconnect(); } catch (e) {}
           audioMixer.guestNodes.delete(guestId);
         } else {
           node.gain.gain.value = (c.onStage && c.mic) ? (c.vol == null ? 1.0 : c.vol) : 0.0;
@@ -4978,6 +5488,8 @@
         ctx.save();
         if (c.isHost && app.hostCamFilter && app.hostCamFilter !== 'none') {
           ctx.filter = app.hostCamFilter;
+        } else if (!c.isHost && c._autoLight && app.plus && app.plus.guestAutoLight) {
+          ctx.filter = c._autoLight;
         }
         if (c.isHost && app.hostCamMirror) {
           ctx.translate(x + w, y);
@@ -5769,7 +6281,7 @@
         ctx.textBaseline = 'middle';
         lines.forEach((l, i) => ctx.fillText(l, W / 2, baseY - boxH + 7 + lh / 2 + i * lh));
       }
-      if (app.outShape === 'vfit' || app.outShape === 'vcrop') drawVerticalOutput();
+      if (vertMode()) drawVerticalOutput();
     }
 
     function wrapCaptionLines(ctx, text, maxW, font) {
@@ -5826,7 +6338,7 @@
       if (document.hidden && !app.isRec && !app.isLive) return;
       canvasTickCounter++;
       const monitorOpen = !document.getElementById('monitorModal')?.classList.contains('hidden');
-      const highFps = app.isRec || app.isLive || monitorOpen;
+      const highFps = app.isRec || app.isLive || monitorOpen || app.vertPreviewOn;
       if (highFps || canvasTickCounter % 15 === 0) {
         drawProgramCanvasFrame();
       }
@@ -5847,10 +6359,18 @@
       return 'video/webm';
     }
 
-    function isVerticalOutput() { return app.outShape === 'vfit' || app.outShape === 'vcrop'; }
+    function isVerticalOutput() { return app.outShape === 'vfit' || app.outShape === 'vcrop' || app.outShape === 'vstack'; }
 
-    function getOutputCanvas() {
-      if (!isVerticalOutput()) return document.getElementById('programCanvas');
+    // Which 9:16 picture to build right now: the live one is frozen at Go Live, otherwise the current setting
+    // (or the Shorts layout for the floating preview / "Both").
+    function vertMode() {
+      if (app.isLive && app._liveVMode) return app._liveVMode;
+      if (isVerticalOutput()) return app.outShape;
+      if (app.outShape === 'both' || app.vertPreviewOn) return 'vstack';
+      return null;
+    }
+
+    function getVertCanvas() {
       const h = getQualitySpecs().res;       // 1080 -> 1080x1920, 720 -> 720x1280
       const w = h, H = Math.round(h * 16 / 9 / 2) * 2;
       if (!app._outCanvas) app._outCanvas = document.createElement('canvas');
@@ -5858,14 +6378,21 @@
       return app._outCanvas;
     }
 
-    // Builds the 9:16 frame from the normal 16:9 program canvas (one cheap pass, GPU-friendly drawImage only).
+    function getOutputCanvas() {
+      return isLiveMainVertical() ? getVertCanvas() : document.getElementById('programCanvas');
+    }
+
+    // Builds the 9:16 frame: a native Shorts layout, or a crop / fit of the normal 16:9 program canvas.
     function drawVerticalOutput() {
-      if (!isVerticalOutput()) return;
+      const mode = vertMode();
+      if (!mode) return;
+      const out = getVertCanvas();
+      if (mode === 'vstack') { drawVerticalStack(out); drawVertPreview(); return; }
       const src = document.getElementById('programCanvas');
-      const out = getOutputCanvas();
       const ctx = out.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       const W = out.width, H = out.height;
-      if (app.outShape === 'vcrop') {
+      if (mode === 'vcrop') {
         const cropW = src.height * 9 / 16;
         const sx = (src.width - cropW) * (Math.max(0, Math.min(100, app.vertPan == null ? 50 : app.vertPan)) / 100);
         ctx.drawImage(src, sx, 0, cropW, src.height, 0, 0, W, H);
@@ -5880,7 +6407,191 @@
         const fh = W * 9 / 16;
         ctx.drawImage(src, 0, (H - fh) / 2, W, fh);
       }
+      drawVertPreview();
     }
+
+    // Native 9:16 Shorts / Reels layout (720x1280 logical): slide on top, people stacked big below.
+    function verticalRows(n, withSlide) {
+      if (n <= 0) return [];
+      if (withSlide) return n <= 3 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
+      if (n === 1) return [1];
+      if (n === 2) return [1, 1];
+      if (n === 3) return [1, 2];
+      const rows = [];
+      let left = n;
+      if (n % 2) { rows.push(1); left--; }
+      while (left > 0) { rows.push(2); left -= 2; }
+      return rows;
+    }
+
+    function drawVerticalStack(out) {
+      const ctx = out.getContext('2d');
+      const s = out.width / 720;
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+      const W = 720, H = 1280;
+      if (canvasAssets.bgImg && canvasAssets.bgImg.complete && canvasAssets.bgImg.naturalWidth > 0) {
+        drawMediaCover(ctx, canvasAssets.bgImg, 0, 0, W, H);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, W * 0.3, H);
+        grad.addColorStop(0, '#182135');
+        grad.addColorStop(1, '#070a11');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+      const showBrandBar = document.getElementById('chkShowBrandBar')?.checked !== false;
+      const showTickerBar = document.getElementById('chkShowTickerBar')?.checked !== false;
+      const tickerH = showTickerBar ? 46 : 0;
+      const brandH = showBrandBar ? 36 : 0;
+      const pad = 18, gap = 12;
+      const topY = 72;
+      const dockBottomY = H - tickerH - brandH - 12;
+      let overlayUsedH = 0;
+      if (app.activeOverlay) overlayUsedH = (app.activeOverlay.type === 'citation' ? 102 : (app.activeOverlay.type === 'comment' ? 84 : 66)) + 8;
+      const zoneBottom = dockBottomY - overlayUsedH;
+      const zoneW = W - pad * 2;
+
+      let onStage = app.callers.filter(c => c.onStage);
+      if (app.spotlightId) onStage = [onStage.find(c => c.id === app.spotlightId) || onStage[0]].filter(Boolean);
+      else if (app.layout === 'solo') onStage = onStage.slice(0, 1);
+      else if (app.layout === 'duo') onStage = onStage.slice(0, 2);
+      else onStage = onStage.slice(0, 8);
+      const withSlide = (app.layout === 'ppt' || app.layout === 'ppt_r') && !app.spotlightId;
+
+      let peopleTop = topY;
+      if (withSlide) {
+        const slideH = Math.min(zoneW * 9 / 16, (zoneBottom - topY) * (onStage.length ? 0.48 : 1));
+        try { drawSlideBoxOnCanvas(ctx, pad, topY, zoneW, slideH); } catch (e) {}
+        peopleTop = topY + slideH + gap;
+      }
+      const rows = verticalRows(onStage.length, withSlide);
+      if (rows.length) {
+        const zoneH = Math.max(80, zoneBottom - peopleTop);
+        const rowH = (zoneH - (rows.length - 1) * gap) / rows.length;
+        let idx = 0;
+        rows.forEach((k, r) => {
+          const tw = (zoneW - (k - 1) * gap) / k;
+          for (let j = 0; j < k; j++) {
+            const c = onStage[idx++];
+            if (c) drawCallerTileOnCanvas(ctx, c, pad + j * (tw + gap), peopleTop + r * (rowH + gap), tw, rowH);
+          }
+        });
+        if (app.layout === 'vs' && onStage.length >= 2 && rows[0] === 1 && rows[1] === 1 && typeof drawVsEmblemOnCanvas === 'function') {
+          try { drawVsEmblemOnCanvas(ctx, W / 2, peopleTop + rowH + gap / 2, app.vsStyle, peopleTop, rowH * 2 + gap); } catch (e) {}
+        }
+      }
+
+      try { drawOverlayOnCanvas(ctx, W, dockBottomY, dockBottomY - topY); } catch (e) {}
+
+      if (document.getElementById('chkShowStageLogo')?.checked !== false) {
+        const logoText = document.getElementById('txtStageLogo')?.innerText || 'SSIRO LIVE';
+        ctx.font = getCanvasFontStr('--stage-font', 700, 20);
+        const logoW = Math.min(W - 40, Math.max(170, ctx.measureText(logoText).width + 56));
+        drawRoundedRectPath(ctx, 20, 18, logoW, 38, 9);
+        ctx.fillStyle = 'rgba(8,10,16,0.88)';
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(40, 37, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(logoText, 56, 38);
+      }
+      if (app.vsTimer && app.vsTimer.active) {
+        const tmTxt = `${document.getElementById('txtVsActiveSide')?.innerText || 'SIDE A'}  ${document.getElementById('txtVsClock')?.innerText || '02:00'}`;
+        drawRoundedRectPath(ctx, W - 190, 18, 170, 38, 9);
+        ctx.fillStyle = 'rgba(8,10,16,0.92)';
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 17px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tmTxt, W - 105, 38);
+      }
+
+      if (showBrandBar) {
+        const y = H - tickerH - brandH;
+        ctx.fillStyle = 'rgba(0,0,0,0.95)';
+        ctx.fillRect(0, y, W, brandH);
+        ctx.font = getCanvasFontStr('--ticker-font', 600, 15);
+        ctx.textBaseline = 'middle';
+        const left = document.getElementById('txtBrandLeft')?.innerText || 'SSIRO';
+        const right = document.getElementById('txtBrandRight')?.innerText || 'Support: ssiro@upi';
+        ctx.fillStyle = '#e4e4e7'; ctx.textAlign = 'left';
+        ctx.fillText(left, 16, y + brandH / 2, W / 2 - 24);
+        ctx.fillStyle = '#fcd34d'; ctx.textAlign = 'right';
+        ctx.fillText(right, W - 16, y + brandH / 2, W / 2 - 24);
+      }
+      if (showTickerBar) {
+        const tkY = H - tickerH;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(0, tkY, W, tickerH);
+        const rawTicker = document.getElementById('tickerTextInp')?.value || 'SSIRO Studio';
+        ctx.font = getCanvasFontStr('--ticker-font', 600, 19);
+        const loopChunk = rawTicker + '   •   ';
+        const chunkW = Math.max(200, ctx.measureText(loopChunk).width);
+        const offset = ((performance.now() / 1000) * 80) % chunkW;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(96, tkY, W - 96, tickerH); ctx.clip();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        for (let tx = 100 - offset; tx < W; tx += chunkW) ctx.fillText(loopChunk, tx, tkY + tickerH / 2);
+        ctx.restore();
+        drawRoundedRectPath(ctx, 8, tkY + 7, 80, tickerH - 14, 5);
+        ctx.fillStyle = '#000000'; ctx.fill();
+        ctx.fillStyle = '#f87171';
+        ctx.font = getCanvasFontStr('--ticker-font', 700, 13);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('LIVE', 48, tkY + tickerH / 2);
+      }
+      if (app.captionsOn && app.captionText) {
+        const lines = wrapCaptionLines(ctx, app.captionText, W * 0.86, 'bold 30px Inter, "Noto Sans Devanagari", sans-serif');
+        const lh = 40, boxH = lines.length * lh + 16;
+        const baseY = dockBottomY - overlayUsedH - 10;
+        let widest = 0;
+        lines.forEach(l => { widest = Math.max(widest, ctx.measureText(l).width); });
+        drawRoundedRectPath(ctx, (W - widest) / 2 - 16, baseY - boxH, widest + 32, boxH, 12);
+        ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        lines.forEach((l, i) => ctx.fillText(l, W / 2, baseY - boxH + 8 + lh / 2 + i * lh));
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    // ---------- Floating 9:16 preview ----------
+    function toggleVertPreview(force) {
+      app.vertPreviewOn = typeof force === 'boolean' ? force : !app.vertPreviewOn;
+      document.getElementById('vertPreviewPanel')?.classList.toggle('hidden', !app.vertPreviewOn);
+      document.getElementById('btnVertPreview')?.classList.toggle('border-pink-500', Boolean(app.vertPreviewOn));
+      if (app.vertPreviewOn) { drawProgramCanvasFrame(); drawVerticalOutput(); }
+    }
+    function drawVertPreview() {
+      if (!app.vertPreviewOn) return;
+      const pc = document.getElementById('vertPreviewCanvas');
+      if (!pc || !app._outCanvas) return;
+      const now = performance.now();
+      if (app._lastVPrev && now - app._lastVPrev < 60) return;
+      app._lastVPrev = now;
+      pc.getContext('2d').drawImage(app._outCanvas, 0, 0, pc.width, pc.height);
+    }
+    (function makePreviewDraggable() {
+      let drag = null;
+      document.addEventListener('pointerdown', e => {
+        const bar = e.target.closest && e.target.closest('#vertPreviewBar');
+        if (!bar || e.target.closest('button')) return;
+        const p = document.getElementById('vertPreviewPanel');
+        const r = p.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, p };
+      });
+      document.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const p = drag.p;
+        p.style.left = Math.max(0, Math.min(window.innerWidth - p.offsetWidth, e.clientX - drag.dx)) + 'px';
+        p.style.top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - drag.dy)) + 'px';
+        p.style.right = 'auto'; p.style.bottom = 'auto';
+      });
+      document.addEventListener('pointerup', () => { drag = null; });
+    })();
 
     function updateVertGuide() {
       const stage = document.getElementById('broadcastStage');
@@ -6142,32 +6853,10 @@
     }
 
     // ==================== HEADER, HARDWARE & UTILITY CONTROLS ====================
-    function saveDestinationsToStorage() {
-      try {
-        const data = {
-          ytChk: Boolean(document.getElementById('chkDestYt')?.checked),
-          ytKey: document.getElementById('keyDestYt')?.value || '',
-          fbChk: Boolean(document.getElementById('chkDestFb')?.checked),
-          fbKey: document.getElementById('keyDestFb')?.value || '',
-          xChk: Boolean(document.getElementById('chkDestX')?.checked),
-          xKey: document.getElementById('keyDestX')?.value || ''
-        };
-        localStorage.setItem('ssiro_rtmp_dests', JSON.stringify(data));
-      } catch (e) {}
-    }
+    function saveDestinationsToStorage() { saveDestKeys(); }
 
     function loadDestinationsFromStorage() {
       try {
-        const raw = localStorage.getItem('ssiro_rtmp_dests');
-        if (raw) {
-          const d = JSON.parse(raw);
-          if (document.getElementById('chkDestYt') && typeof d.ytChk === 'boolean') document.getElementById('chkDestYt').checked = d.ytChk;
-          if (document.getElementById('keyDestYt') && typeof d.ytKey === 'string') document.getElementById('keyDestYt').value = d.ytKey;
-          if (document.getElementById('chkDestFb') && typeof d.fbChk === 'boolean') document.getElementById('chkDestFb').checked = d.fbChk;
-          if (document.getElementById('keyDestFb') && typeof d.fbKey === 'string') document.getElementById('keyDestFb').value = d.fbKey;
-          if (document.getElementById('chkDestX') && typeof d.xChk === 'boolean') document.getElementById('chkDestX').checked = d.xChk;
-          if (document.getElementById('keyDestX') && typeof d.xKey === 'string') document.getElementById('keyDestX').value = d.xKey;
-        }
         const ytRaw = localStorage.getItem('ssiro_yt_sync');
         if (ytRaw) {
           const y = JSON.parse(ytRaw);
@@ -6205,6 +6894,7 @@
         renderOauthChannels();
         syncDestCount();
         if (app.oauthYoutubeChannels.length) loadScheduledBroadcasts();
+        renderSchedDestList();
       } catch (e) {}
     }
 
@@ -6212,25 +6902,6 @@
       if (ms <= 0) return 'now';
       const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
       return d ? `${d}d ${h}h` : (h ? `${h}h ${m % 60}m` : `${m}m`);
-    }
-
-    async function scheduleBroadcast() {
-      const st = document.getElementById('schedStatus');
-      const title = document.getElementById('inpSchedTitle')?.value.trim() || document.getElementById('inpYtLiveTitle')?.value.trim() || 'SSIRO Studio Live';
-      const when = document.getElementById('inpSchedWhen')?.value;
-      if (!when) { if (st) st.innerText = 'Pick date & time'; return; }
-      if (st) st.innerText = '...';
-      try {
-        const r = await fetch('/api/oauth/youtube/schedule', {
-          method: 'POST',
-          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ title, startTime: new Date(when).toISOString(), privacyStatus: document.getElementById('selYtPrivacy')?.value === 'unlisted' ? 'public' : (document.getElementById('selYtPrivacy')?.value || 'public') })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok) { if (st) st.innerText = '⚠ ' + (d.error || ((d.created || []).find(c => c.error) || {}).error || 'Failed'); return; }
-        if (st) st.innerText = '✓ Scheduled';
-        loadScheduledBroadcasts();
-      } catch (e) { if (st) st.innerText = '⚠ ' + e.message; }
     }
 
     async function loadScheduledBroadcasts() {
@@ -6245,12 +6916,12 @@
           <div class="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-base)] border ${app.useScheduledId === b.id ? 'border-emerald-500' : 'border-[var(--border-subtle)]'} text-[10px]">
             <div class="min-w-0 flex-1">
               <div class="font-bold text-white truncate">${escHtmlAttr(b.title || '')}</div>
-              <div class="text-zinc-400 truncate">${escHtmlAttr(new Date(b.start).toLocaleString())} • in ${fmtCountdown(new Date(b.start) - Date.now())}</div>
+              <div class="text-zinc-400 truncate">${escHtmlAttr(b.channelTitle || '')} ${escHtmlAttr(new Date(b.start).toLocaleString())} • in ${fmtCountdown(new Date(b.start) - Date.now())}</div>
             </div>
             <button type="button" onclick="useScheduledBroadcast(${i})" class="px-1.5 py-0.5 rounded bg-emerald-700 text-white" title="Use for next Go Live" aria-label="Use"><i class="fa-solid fa-circle-play"></i></button>
             <button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('${escHtmlAttr(b.url)}')" class="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)]" title="Copy link" aria-label="Copy link"><i class="fa-regular fa-copy"></i></button>
             <button type="button" onclick="deleteScheduledBroadcast(${i})" class="px-1.5 py-0.5 rounded text-zinc-400 hover:text-red-400" title="Delete" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-          </div>`).join('') : '<div class="text-[10px] text-zinc-500">No upcoming broadcasts.</div>';
+          </div>`).join('') : '<div class="text-[10px] text-zinc-500">' + ((app.oauthYoutubeChannels || []).length ? 'No other upcoming broadcasts.' : 'Connect a YouTube channel to see its upcoming broadcasts.') + '</div>';
       } catch (e) {}
     }
 
@@ -6260,8 +6931,8 @@
       app.useScheduledId = app.useScheduledId === b.id ? '' : b.id;
       const t = document.getElementById('inpYtLiveTitle');
       if (t && app.useScheduledId) t.value = b.title || t.value;
-      const st = document.getElementById('schedStatus');
-      if (st) st.innerText = app.useScheduledId ? 'Next Go Live uses this broadcast' : '';
+      if (app.useScheduledId && app.activeEvent) setActiveEvent(null);
+      showStudioToast(app.useScheduledId ? 'Next Go Live uses this YouTube broadcast' : 'Unloaded', 'ok');
       loadScheduledBroadcasts();
     }
 
@@ -6279,7 +6950,7 @@
       const box = document.getElementById('ytOauthChannelsList');
       if (!box) return;
       if (!app.oauthYoutubeChannels.length) {
-        box.innerHTML = '<div class="text-[10px] text-zinc-500">No YouTube channels connected yet. Click "+ Connect Channel" to link 1, 2, or 3+ channels.</div>';
+        box.innerHTML = '<div class="text-[10px] text-zinc-500">No YouTube channel connected. Press the plug button (one-time App keys in the gear).</div>';
         return;
       }
       box.innerHTML = app.oauthYoutubeChannels.map(ch => `
@@ -6292,7 +6963,8 @@
               ${ch.handle ? `<div class="text-[10px] text-zinc-400 truncate">${escHtmlAttr(ch.handle)}</div>` : ''}
             </div>
           </label>
-          <button type="button" onclick="disconnectOauthChannel('${escHtmlAttr(ch.channelId)}')" class="text-zinc-400 hover:text-red-400 text-[10px] px-1 shrink-0" title="Disconnect channel">✕</button>
+          ${orientChips('yt:' + ch.channelId, getDestOrient('yt:' + ch.channelId), true, 'setDestOrient')}
+          <button type="button" onclick="disconnectOauthChannel('${escHtmlAttr(ch.channelId)}')" class="text-zinc-400 hover:text-red-400 text-[10px] px-1 shrink-0" title="Disconnect channel" aria-label="Disconnect channel"><i class="fa-solid fa-link-slash"></i></button>
         </div>
       `).join('');
     }
@@ -6368,21 +7040,534 @@
       }
     });
 
+    // ==================== DESTINATIONS: stream keys, Facebook Pages, output format ====================
+    const DEST_PLATFORMS = {
+      youtube: { label: 'YouTube', icon: 'fa-brands fa-youtube text-red-400', server: 'rtmp://a.rtmp.youtube.com/live2' },
+      facebook: { label: 'Facebook', icon: 'fa-brands fa-facebook text-blue-400', server: 'rtmps://live-api-s.facebook.com:443/rtmp' },
+      instagram: { label: 'Instagram', icon: 'fa-brands fa-instagram text-pink-400', server: '' },
+      x: { label: 'X', icon: 'fa-brands fa-x-twitter text-zinc-200', server: '' },
+      twitch: { label: 'Twitch', icon: 'fa-brands fa-twitch text-purple-400', server: 'rtmp://live.twitch.tv/app' },
+      kick: { label: 'Kick', icon: 'fa-solid fa-k text-lime-400', server: '' },
+      linkedin: { label: 'LinkedIn', icon: 'fa-brands fa-linkedin text-sky-400', server: '' },
+      tiktok: { label: 'TikTok', icon: 'fa-brands fa-tiktok text-zinc-200', server: '' },
+      custom: { label: 'Custom RTMP', icon: 'fa-solid fa-server text-zinc-300', server: '' }
+    };
+    app.destKeys = [];
+    app.fbPages = [];
+    app.destOrient = {};
+    try { app.destOrient = JSON.parse(localStorage.getItem('ssiro_dest_orient') || '{}') || {}; } catch (e) { app.destOrient = {}; }
+
+    function getDestOrient(key, def) { const v = app.destOrient[key]; return v === 'v' || v === 'b' || v === 'h' ? v : (def || 'h'); }
+    function setDestOrient(key, val) {
+      app.destOrient[key] = val;
+      try { localStorage.setItem('ssiro_dest_orient', JSON.stringify(app.destOrient)); } catch (e) {}
+      renderOauthChannels();
+      syncDestCount();
+    }
+    // 'h' | 'v' | 'both' for the current output format
+    function getOutMode() { return app.outShape === 'both' ? 'both' : (isVerticalOutput() ? 'v' : 'h'); }
+
+    function orientChips(key, cur, allowBoth, onPick) {
+      if (getOutMode() !== 'both') return '';
+      const opts = [['h', 'fa-tv', '16:9'], ['v', 'fa-mobile-screen', '9:16']];
+      if (allowBoth) opts.push(['b', 'fa-clone', 'Both']);
+      return `<div class="flex items-center gap-0.5 shrink-0">${opts.map(([v, ic, t]) => `<button type="button" onclick="${onPick}('${escHtmlAttr(key)}','${v}')" class="w-6 h-5 rounded text-[9px] border ${cur === v ? 'bg-pink-600 border-pink-500 text-white' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-zinc-400'}" title="${t}" aria-label="${t}"><i class="fa-solid ${ic}"></i></button>`).join('')}</div>`;
+    }
+
+    function buildKeyUrl(d) {
+      const key = String(d.key || '').trim();
+      if (!key) return '';
+      if (/^rtmps?:\/\//i.test(key)) return key;
+      const server = String(d.server || (DEST_PLATFORMS[d.platform] || {}).server || '').trim().replace(/\/+$/, '');
+      if (!/^rtmps?:\/\//i.test(server)) return '';
+      return server + '/' + key.replace(/^\/+/, '');
+    }
+
+    function renderDestKeys() {
+      const box = document.getElementById('destKeyList');
+      if (!box) return;
+      if (!app.destKeys.length) {
+        box.innerHTML = '<div class="text-[10px] text-zinc-500">No stream keys. Press + to add Instagram, X, Twitch, Kick or any RTMP.</div>';
+        return;
+      }
+      const both = getOutMode() === 'both';
+      box.innerHTML = app.destKeys.map((d, i) => {
+        const p = DEST_PLATFORMS[d.platform] || DEST_PLATFORMS.custom;
+        const needServer = !p.server;
+        const urlOk = !d.key || buildKeyUrl(d);
+        return `
+        <div class="p-1.5 rounded bg-[var(--bg-base)] border ${d.enabled ? 'border-emerald-600/50' : 'border-[var(--border-subtle)]'} space-y-1">
+          <div class="flex items-center gap-1.5">
+            <input type="checkbox" ${d.enabled ? 'checked' : ''} onchange="updDestKey(${i},'enabled',this.checked)" class="accent-emerald-500 shrink-0" title="Use this destination" />
+            <i class="${p.icon} shrink-0 w-4 text-center"></i>
+            <select onchange="updDestKey(${i},'platform',this.value)" class="bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1 py-0.5 text-[10px] outline-none shrink-0" title="Platform">
+              ${Object.entries(DEST_PLATFORMS).map(([k, v]) => `<option value="${k}" ${k === d.platform ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+            <input type="text" value="${escHtmlAttr(d.label || '')}" oninput="updDestKey(${i},'label',this.value,true)" placeholder="Name" class="min-w-0 flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[10px] outline-none" />
+            ${both ? `<div class="flex items-center gap-0.5 shrink-0">${[['h', 'fa-tv', '16:9'], ['v', 'fa-mobile-screen', '9:16']].map(([v, ic, t]) => `<button type="button" onclick="updDestKey(${i},'orient','${v}')" class="w-6 h-5 rounded text-[9px] border ${(d.orient || 'h') === v ? 'bg-pink-600 border-pink-500 text-white' : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-zinc-400'}" title="${t}" aria-label="${t}"><i class="fa-solid ${ic}"></i></button>`).join('')}</div>` : ''}
+            <button type="button" onclick="removeDestKey(${i})" class="text-zinc-500 hover:text-red-400 text-[10px] px-1 shrink-0" title="Remove" aria-label="Remove"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          ${needServer ? `<input type="text" value="${escHtmlAttr(d.server || '')}" oninput="updDestKey(${i},'server',this.value,true)" placeholder="Server URL (rtmp://... or rtmps://...)" class="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[10px] font-mono outline-none" />` : ''}
+          <input type="password" value="${escHtmlAttr(d.key || '')}" oninput="updDestKey(${i},'key',this.value,true)" placeholder="Stream key" class="w-full bg-[var(--bg-card)] border ${urlOk ? 'border-[var(--border-subtle)]' : 'border-red-500'} rounded px-1.5 py-0.5 text-[10px] font-mono outline-none" autocomplete="off" />
+        </div>`;
+      }).join('');
+    }
+
+    function updDestKey(i, field, val, noRender) {
+      const d = app.destKeys[i];
+      if (!d) return;
+      d[field] = val;
+      if (field === 'platform' && !d.label) d.label = (DEST_PLATFORMS[val] || {}).label || '';
+      if (field === 'key' && val && !d.enabled) { d.enabled = true; noRender = false; }
+      if (!noRender) renderDestKeys();
+      syncDestCount();
+      clearTimeout(app._destSaveT);
+      app._destSaveT = setTimeout(saveDestKeys, 700);
+    }
+    function addDestKeyRow() {
+      if (app.destKeys.length >= 20) return;
+      app.destKeys.push({ id: Math.random().toString(36).slice(2, 10), platform: 'instagram', label: 'Instagram', server: '', key: '', enabled: false, orient: 'v' });
+      renderDestKeys();
+    }
+    function removeDestKey(i) {
+      const d = app.destKeys[i];
+      if (!d) return;
+      if (d.key && !confirm('Remove this stream key?')) return;
+      app.destKeys.splice(i, 1);
+      renderDestKeys();
+      syncDestCount();
+      saveDestKeys();
+    }
+    async function saveDestKeys() {
+      clearTimeout(app._destSaveT);
+      if (!app._destLoaded) return;
+      try {
+        await fetch('/api/destinations', { method: 'POST', headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ list: app.destKeys }) });
+      } catch (e) {}
+    }
+    async function loadDestKeys() {
+      try {
+        const r = await fetch('/api/destinations', { headers: getHostAuthHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        app.destKeys = Array.isArray(d.list) ? d.list : [];
+        app._destLoaded = true;
+        if (!d.saved) {
+          // One-time move of the old browser-saved keys into the encrypted vault.
+          try {
+            const old = JSON.parse(localStorage.getItem('ssiro_rtmp_dests') || 'null');
+            if (old) {
+              const mk = (platform, label, chk, key) => {
+                if (!key) return;
+                const full = /^rtmps?:\/\//i.test(key);
+                app.destKeys.push({ id: Math.random().toString(36).slice(2, 10), platform: full && platform !== 'youtube' && platform !== 'facebook' ? 'custom' : platform, label, server: '', key, enabled: Boolean(chk), orient: 'h' });
+              };
+              mk('youtube', 'YouTube (key)', old.ytChk, old.ytKey);
+              mk('facebook', 'Facebook (key)', old.fbChk, old.fbKey);
+              mk('custom', 'X / Custom', old.xChk, old.xKey);
+            }
+          } catch (e) {}
+          await saveDestKeys();
+          try { localStorage.removeItem('ssiro_rtmp_dests'); } catch (e) {}
+        }
+        renderDestKeys();
+        syncDestCount();
+      } catch (e) {}
+    }
+
+    // ---------- Facebook Pages (Graph API, free) ----------
+    async function loadFacebookStatus() {
+      try {
+        const r = await fetch('/api/facebook/status', { headers: getHostAuthHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        app.fbPages = d.pages || [];
+        const ai = document.getElementById('inpFbAppId');
+        if (ai && d.appId && !ai.value) ai.value = d.appId;
+        renderFbPages();
+        syncDestCount();
+      } catch (e) {}
+    }
+    function renderFbPages() {
+      const box = document.getElementById('fbPagesList');
+      if (!box) return;
+      if (!app.fbPages.length) { box.innerHTML = '<div class="text-[10px] text-zinc-500">No Facebook Page connected. Press the plug button.</div>'; return; }
+      box.innerHTML = app.fbPages.map(p => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+          <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+            <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="setFbPage('${escHtmlAttr(p.id)}', {enabled: this.checked})" class="accent-blue-500 shrink-0" />
+            ${p.picture ? `<img src="${escHtmlAttr(p.picture)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" />` : '<i class="fa-brands fa-facebook text-blue-400 shrink-0"></i>'}
+            <span class="text-[11px] font-bold text-white truncate">${escHtmlAttr(p.name)}</span>
+          </label>
+          ${orientChips(p.id, p.orient === 'v' ? 'v' : 'h', false, 'setFbOrient')}
+        </div>`).join('') + `<div class="flex justify-end"><button type="button" onclick="disconnectFacebook()" class="text-[10px] text-zinc-500 hover:text-red-400" title="Disconnect Facebook" aria-label="Disconnect Facebook"><i class="fa-solid fa-link-slash"></i></button></div>`;
+    }
+    function setFbOrient(pageId, v) { setFbPage(pageId, { orient: v }); }
+    async function setFbPage(pageId, patch) {
+      const p = app.fbPages.find(x => x.id === pageId);
+      if (p) Object.assign(p, patch);
+      renderFbPages();
+      syncDestCount();
+      try {
+        await fetch('/api/facebook/page', { method: 'POST', headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(Object.assign({ pageId }, patch)) });
+      } catch (e) {}
+    }
+    async function connectFacebook() {
+      const st = document.getElementById('fbStatus');
+      const userToken = document.getElementById('inpFbToken')?.value.trim() || '';
+      if (!userToken) { if (st) st.innerText = 'Paste the access token'; return; }
+      if (st) st.innerText = 'Connecting...';
+      try {
+        const r = await fetch('/api/facebook/connect', {
+          method: 'POST',
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ appId: document.getElementById('inpFbAppId')?.value.trim() || '', appSecret: document.getElementById('inpFbAppSecret')?.value.trim() || '', userToken })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) { if (st) st.innerText = '⚠ ' + (d.error || 'Could not connect'); return; }
+        ['inpFbToken', 'inpFbAppSecret'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        if (st) st.innerText = '';
+        document.getElementById('fbSetupBox')?.classList.add('hidden');
+        const hint = document.getElementById('destHintBanner');
+        if (hint) hint.innerText = `✅ Facebook connected: ${(d.pages || []).length} page(s)` + (d.longLived ? '' : ' • token is short-lived, add App ID + Secret for ~60 days');
+        loadFacebookStatus();
+      } catch (e) { if (st) st.innerText = '⚠ ' + e.message; }
+    }
+    async function disconnectFacebook() {
+      if (!confirm('Disconnect Facebook from this studio?')) return;
+      try { await fetch('/api/facebook', { method: 'DELETE', headers: getHostAuthHeaders() }); } catch (e) {}
+      loadFacebookStatus();
+    }
+
+    // ---------- Output format (16:9 / 9:16 / Both) ----------
+    function setOutShape(shape) {
+      const sel = document.getElementById('selOutputShape');
+      if (sel) sel.value = shape;
+      saveHardwarePrefs();
+    }
+    function syncOutShapeUi() {
+      document.querySelectorAll('#segOutShape .seg-btn').forEach(b => {
+        const s = b.getAttribute('data-shape');
+        const on = s === app.outShape || (s === 'vstack' && (app.outShape === 'vcrop' || app.outShape === 'vfit'));
+        b.classList.toggle('seg-on', on);
+      });
+      const note = document.getElementById('txtOutShapeNote');
+      if (note) {
+        note.innerText = app.outShape === 'both' ? 'Pick 16:9 or 9:16 next to each destination below.'
+          : (app.outShape === 'vcrop' ? '9:16 crop of the 16:9 stage (change in Settings).'
+          : (app.outShape === 'vfit' ? '9:16 with the full 16:9 frame (change in Settings).' : ''));
+      }
+      renderOauthChannels();
+      renderFbPages();
+      renderDestKeys();
+      syncDestCount();
+    }
+
+    // Splits every enabled destination into the 16:9 set and the 9:16 set for the current output format.
+    function collectLiveDestinations() {
+      const mode = getOutMode();
+      const pick = (o) => mode === 'both' ? o : mode;
+      const yt = (app.oauthYoutubeChannels || []).filter(c => c.enabled);
+      const fb = (app.fbPages || []).filter(p => p.enabled);
+      const keys = (app.destKeys || []).filter(d => d.enabled && buildKeyUrl(d));
+      const out = { ytH: [], ytV: [], fbH: [], fbV: [], keyH: [], keyV: [] };
+      yt.forEach(c => {
+        const o = pick(getDestOrient('yt:' + c.channelId));
+        if (o === 'h' || o === 'b') out.ytH.push(c);
+        if (o === 'v' || o === 'b') out.ytV.push(c);
+      });
+      fb.forEach(p => { (pick(p.orient === 'v' ? 'v' : 'h') === 'v' ? out.fbV : out.fbH).push(p); });
+      keys.forEach(d => { (pick(d.orient === 'v' ? 'v' : 'h') === 'v' ? out.keyV : out.keyH).push(d); });
+      out.total = out.ytH.length + out.ytV.length + out.fbH.length + out.fbV.length + out.keyH.length + out.keyV.length;
+      return out;
+    }
+
     function getEnabledRtmpTargets() {
-      const targets = [];
-      if (document.getElementById('chkDestYt')?.checked) {
-        const u = normalizeRtmpTarget('yt', document.getElementById('keyDestYt')?.value);
-        if (u) targets.push({ name: 'YouTube', url: u });
+      return (app.destKeys || []).filter(d => d.enabled && buildKeyUrl(d)).map(d => ({ name: d.label || (DEST_PLATFORMS[d.platform] || {}).label || 'RTMP', url: buildKeyUrl(d) }));
+    }
+
+    // ==================== SCHEDULE (YouTube + Facebook on the platform, reminders for the rest) ====================
+    app.scheduleEvents = [];
+    app.activeEvent = null;
+    app.schedShape = 'landscape';
+
+    function openScheduleModal() {
+      openModal('schedModal');
+      const w = document.getElementById('inpSchedWhen');
+      if (w && !w.value) {
+        const d = new Date(Date.now() + 60 * 60000);
+        d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+        w.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
       }
-      if (document.getElementById('chkDestFb')?.checked) {
-        const u = normalizeRtmpTarget('fb', document.getElementById('keyDestFb')?.value);
-        if (u) targets.push({ name: 'Facebook', url: u });
+      if (!app._schedShapeTouched) setSchedShape(app.outShape === 'both' ? 'both' : (isVerticalOutput() ? 'vstack' : 'landscape'), true);
+      renderSchedDestList();
+      loadScheduleEvents();
+      loadScheduledBroadcasts();
+    }
+    function setSchedShape(s, auto) {
+      app.schedShape = s;
+      if (!auto) app._schedShapeTouched = true;
+      document.querySelectorAll('#segSchedShape .seg-btn').forEach(b => b.classList.toggle('seg-on', b.getAttribute('data-shape') === s));
+    }
+    function onSchedThumbPick(inp) {
+      const f = inp.files && inp.files[0];
+      const lbl = document.getElementById('lblSchedThumb');
+      app._schedThumb = '';
+      if (!f) { if (lbl) lbl.innerText = 'Thumbnail'; return; }
+      if (f.size > 2 * 1024 * 1024) { if (lbl) lbl.innerText = 'Max 2 MB'; inp.value = ''; return; }
+      const rd = new FileReader();
+      rd.onload = () => { app._schedThumb = String(rd.result || ''); if (lbl) lbl.innerText = f.name; };
+      rd.readAsDataURL(f);
+    }
+    function renderSchedDestList() {
+      const box = document.getElementById('schedDestList');
+      if (!box) return;
+      const row = (id, icon, name, checked, note) => `<label class="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] cursor-pointer text-[10px]"><input type="checkbox" data-sched="${escHtmlAttr(id)}" ${checked ? 'checked' : ''} class="accent-amber-500 shrink-0" /><i class="${icon} shrink-0"></i><span class="truncate flex-1 text-white">${escHtmlAttr(name)}</span>${note ? `<span class="text-zinc-500 shrink-0">${note}</span>` : ''}</label>`;
+      const yt = (app.oauthYoutubeChannels || []).map(c => row('yt:' + c.channelId, 'fa-brands fa-youtube text-red-400', c.title, c.enabled, 'on YouTube'));
+      const fb = (app.fbPages || []).map(p => row('fb:' + p.id, 'fa-brands fa-facebook text-blue-400', p.name, p.enabled, 'on Facebook'));
+      const keys = (app.destKeys || []).map(d => row('key:' + d.id, (DEST_PLATFORMS[d.platform] || DEST_PLATFORMS.custom).icon, d.label || (DEST_PLATFORMS[d.platform] || {}).label || 'RTMP', d.enabled, 'reminder'));
+      box.innerHTML = [...yt, ...fb, ...keys].join('') || '<div class="text-[10px] text-zinc-500">Add destinations first (tower button).</div>';
+    }
+
+    async function createScheduledEvent() {
+      const st = document.getElementById('schedStatus');
+      const btn = document.getElementById('btnCreateSchedule');
+      const title = document.getElementById('inpSchedTitle')?.value.trim() || '';
+      const when = document.getElementById('inpSchedWhen')?.value;
+      if (!title) { if (st) st.innerText = 'Write a title'; return; }
+      if (!when) { if (st) st.innerText = 'Pick date & time'; return; }
+      const start = new Date(when);
+      if (!(start.getTime() > Date.now() + 60000)) { if (st) st.innerText = 'Pick a future time'; return; }
+      const picked = [...document.querySelectorAll('#schedDestList input[data-sched]:checked')].map(i => i.getAttribute('data-sched'));
+      if (!picked.length) { if (st) st.innerText = 'Tick at least one destination'; return; }
+      const fbIds = picked.filter(x => x.startsWith('fb:')).map(x => x.slice(3));
+      if (fbIds.length && start.getTime() < Date.now() + 10 * 60000) { if (st) st.innerText = 'Facebook needs at least 10 minutes ahead'; return; }
+      const manual = picked.filter(x => x.startsWith('key:')).map(x => {
+        const d = (app.destKeys || []).find(k => 'key:' + k.id === x);
+        return d ? { id: d.id, label: d.label || (DEST_PLATFORMS[d.platform] || {}).label || 'RTMP', platform: d.platform } : null;
+      }).filter(Boolean);
+      if (st) st.innerText = 'Scheduling...';
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetch('/api/schedule', {
+          method: 'POST',
+          headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            title,
+            description: document.getElementById('inpSchedDesc')?.value || '',
+            start: start.toISOString(),
+            privacy: document.getElementById('selSchedPrivacy')?.value || 'public',
+            orientation: app.schedShape === 'both' ? 'both' : (app.schedShape === 'vstack' ? 'v' : 'h'),
+            ytChannelIds: picked.filter(x => x.startsWith('yt:')).map(x => x.slice(3)),
+            fbPageIds: fbIds,
+            manual,
+            thumbnail: app._schedThumb || ''
+          })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) { if (st) st.innerText = '⚠ ' + (d.error || 'Could not schedule'); return; }
+        const ev = d.event || {};
+        const errs = [...(ev.youtube || []), ...(ev.facebook || [])].filter(x => x.error).map(x => (x.channel || x.page || '') + ': ' + x.error);
+        const notes = (ev.youtube || []).filter(x => x.note).map(x => x.note);
+        if (st) st.innerText = (errs.length ? '⚠ ' + errs.join(' • ') : '✓ Scheduled') + (notes.length ? ' • ' + notes.join(' • ') : '');
+        ['inpSchedTitle', 'inpSchedDesc'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        const th = document.getElementById('inpSchedThumb'); if (th) th.value = '';
+        app._schedThumb = '';
+        const lbl = document.getElementById('lblSchedThumb'); if (lbl) lbl.innerText = 'Thumbnail';
+        try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+        loadScheduleEvents();
+        loadScheduledBroadcasts();
+      } catch (e) {
+        if (st) st.innerText = '⚠ ' + e.message;
+      } finally {
+        if (btn) btn.disabled = false;
       }
-      if (document.getElementById('chkDestX')?.checked) {
-        const u = normalizeRtmpTarget('x', document.getElementById('keyDestX')?.value);
-        if (u) targets.push({ name: 'Custom', url: u });
+    }
+
+    async function loadScheduleEvents() {
+      try {
+        const r = await fetch('/api/schedule', { headers: getHostAuthHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        app.scheduleEvents = d.items || [];
+        if (app.activeEvent && !app.scheduleEvents.find(e => e.id === app.activeEvent.id) && !app.isLive) setActiveEvent(null);
+        renderScheduleEvents();
+        updateNextEventBadge();
+      } catch (e) {}
+    }
+
+    function eventLinks(ev) {
+      const links = [];
+      (ev.youtube || []).forEach(y => { if (y.url) links.push({ icon: 'fa-brands fa-youtube text-red-400', url: y.url, name: (y.channel || 'YouTube') + (y.orient === 'v' ? ' 9:16' : '') }); });
+      (ev.facebook || []).forEach(f => { if (f.url) links.push({ icon: 'fa-brands fa-facebook text-blue-400', url: f.url, name: f.page || 'Facebook' }); });
+      return links;
+    }
+
+    function renderScheduleEvents() {
+      const box = document.getElementById('eventList');
+      if (!box) return;
+      const now = Date.now();
+      box.innerHTML = app.scheduleEvents.length ? app.scheduleEvents.map((ev, i) => {
+        const t = new Date(ev.start).getTime();
+        const past = t < now - 30 * 60000;
+        const active = app.activeEvent && app.activeEvent.id === ev.id;
+        const shape = ev.orientation === 'both' ? 'Both' : (ev.orientation === 'v' ? '9:16' : '16:9');
+        const icons = [
+          ...(ev.youtube || []).map(y => `<i class="fa-brands fa-youtube ${y.error ? 'text-zinc-600' : 'text-red-400'}" title="${escHtmlAttr((y.channel || '') + (y.error ? ': ' + y.error : ''))}"></i>`),
+          ...(ev.facebook || []).map(f => `<i class="fa-brands fa-facebook ${f.error ? 'text-zinc-600' : 'text-blue-400'}" title="${escHtmlAttr((f.page || '') + (f.error ? ': ' + f.error : ''))}"></i>`),
+          ...(ev.manual || []).map(m => `<i class="${(DEST_PLATFORMS[m.platform] || DEST_PLATFORMS.custom).icon}" title="${escHtmlAttr(m.label)} (reminder)"></i>`)
+        ].join(' ');
+        return `
+        <div class="px-2 py-1.5 rounded bg-[var(--bg-base)] border ${active ? 'border-emerald-500' : 'border-[var(--border-subtle)]'} text-[10px] space-y-1 ${past ? 'opacity-60' : ''}">
+          <div class="flex items-start gap-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white truncate">${escHtmlAttr(ev.title || '')}</div>
+              <div class="text-zinc-400 truncate">${escHtmlAttr(new Date(ev.start).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))} • ${t > now ? 'in ' + fmtCountdown(t - now) : 'started'} • ${shape}</div>
+            </div>
+            <button type="button" onclick="loadEventForLive(${i})" class="px-1.5 py-0.5 rounded ${active ? 'bg-emerald-600' : 'bg-emerald-800'} text-white shrink-0" title="${active ? 'Loaded for Go Live' : 'Load for Go Live'}" aria-label="Load"><i class="fa-solid ${active ? 'fa-circle-check' : 'fa-circle-play'}"></i></button>
+            <button type="button" onclick="copyEventLinks(${i})" class="px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] shrink-0" title="Copy links" aria-label="Copy links"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" onclick="deleteScheduleEvent(${i})" class="px-1.5 py-0.5 rounded text-zinc-400 hover:text-red-400 shrink-0" title="Delete" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">${icons}</div>
+        </div>`;
+      }).join('') : '<div class="text-[10px] text-zinc-500">Nothing scheduled.</div>';
+    }
+
+    function copyEventLinks(i) {
+      const ev = app.scheduleEvents[i];
+      if (!ev) return;
+      const lines = [ev.title, new Date(ev.start).toLocaleString(), ...eventLinks(ev).map(l => l.name + ': ' + l.url)];
+      try { navigator.clipboard.writeText(lines.join('\n')); showStudioToast('Links copied', 'ok'); } catch (e) {}
+    }
+
+    async function deleteScheduleEvent(i) {
+      const ev = app.scheduleEvents[i];
+      if (!ev) return;
+      if (!confirm('Delete "' + ev.title + '"?')) return;
+      const onPlatform = (ev.youtube || []).some(y => y.broadcastId) || (ev.facebook || []).some(f => f.liveVideoId);
+      const remote = onPlatform && confirm('Also delete it from YouTube / Facebook?\n\nOK = delete there too\nCancel = keep it there, remove only from the studio');
+      try { await fetch('/api/schedule/' + encodeURIComponent(ev.id) + (remote ? '?remote=1' : ''), { method: 'DELETE', headers: getHostAuthHeaders() }); } catch (e) {}
+      if (app.activeEvent && app.activeEvent.id === ev.id && !app.isLive) setActiveEvent(null);
+      loadScheduleEvents();
+      loadScheduledBroadcasts();
+    }
+
+    function loadEventForLive(i) {
+      const ev = app.scheduleEvents[i];
+      if (!ev) return;
+      if (app.isLive) { showStudioToast('Already live. End Live first, then load the next schedule.', 'warn'); return; }
+      setActiveEvent(app.activeEvent && app.activeEvent.id === ev.id ? null : ev);
+      renderScheduleEvents();
+    }
+
+    // Puts a scheduled event "on deck": next Go Live uses its title, format, channels, pages and platform broadcasts.
+    function setActiveEvent(ev) {
+      app.activeEvent = ev || null;
+      app.useScheduledId = '';
+      const banner = document.getElementById('activeEventBanner');
+      if (ev) {
+        const t = document.getElementById('inpYtLiveTitle'); if (t) t.value = ev.title || t.value;
+        const ds = document.getElementById('inpLiveDesc'); if (ds) ds.value = ev.description || '';
+        const pv = document.getElementById('selYtPrivacy'); if (pv && ev.privacy) pv.value = ev.privacy;
+        const shape = ev.orientation === 'both' ? 'both' : (ev.orientation === 'v' ? 'vstack' : 'landscape');
+        if (shape === 'landscape' ? app.outShape !== 'landscape' : (shape === 'both' ? app.outShape !== 'both' : !isVerticalOutput())) setOutShape(shape);
+        const ytIds = new Set((ev.youtube || []).filter(y => y.broadcastId).map(y => y.channelId));
+        (app.oauthYoutubeChannels || []).forEach(c => {
+          const want = ytIds.has(c.channelId);
+          if (Boolean(c.enabled) !== want) toggleOauthChannel(c.channelId, want);
+          if (ev.orientation === 'both') {
+            const os = new Set((ev.youtube || []).filter(y => y.channelId === c.channelId && y.broadcastId).map(y => y.orient));
+            if (os.size) app.destOrient['yt:' + c.channelId] = os.size > 1 ? 'b' : [...os][0];
+          }
+        });
+        try { localStorage.setItem('ssiro_dest_orient', JSON.stringify(app.destOrient)); } catch (e) {}
+        const fbIds = new Set((ev.facebook || []).filter(f => f.liveVideoId).map(f => f.pageId));
+        (app.fbPages || []).forEach(p => { const want = fbIds.has(p.id); if (Boolean(p.enabled) !== want) setFbPage(p.id, { enabled: want }); });
+        const manIds = new Set((ev.manual || []).map(m => m.id));
+        let keyChange = false;
+        (app.destKeys || []).forEach(d => { const want = manIds.has(d.id); if (Boolean(d.enabled) !== want) { d.enabled = want; keyChange = true; } });
+        if (keyChange) { renderDestKeys(); saveDestKeys(); }
+        if (banner) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `<i class="fa-solid fa-calendar-check"></i><span class="truncate flex-1">Next Go Live: <b>${escHtmlAttr(ev.title)}</b> • ${escHtmlAttr(new Date(ev.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span><button type="button" onclick="setActiveEvent(null); renderScheduleEvents();" class="text-amber-300 hover:text-white" title="Unload" aria-label="Unload"><i class="fa-solid fa-xmark"></i></button>`;
+        }
+        const igNames = (ev.manual || []).filter(m => m.platform === 'instagram').map(m => m.label);
+        showStudioToast('Loaded "' + ev.title + '" for Go Live' + (igNames.length ? ' • Instagram gives a new key every live: paste it in Destinations (' + igNames.join(', ') + ')' : ''), 'ok');
+      } else if (banner) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
       }
-      return targets;
+      renderOauthChannels();
+      syncDestCount();
+      updateNextEventBadge();
+      renderScheduleEvents();
+    }
+
+    function updateNextEventBadge() {
+      const b = document.getElementById('badgeNextEvent');
+      if (!b) return;
+      const now = Date.now();
+      const next = (app.scheduleEvents || []).find(e => new Date(e.start).getTime() > now - 15 * 60000);
+      if (!next) { b.classList.add('hidden'); return; }
+      const ms = new Date(next.start).getTime() - now;
+      b.classList.remove('hidden');
+      b.innerText = ms > 0 ? fmtCountdown(ms) : 'now';
+    }
+
+    // Reminders: 10 minutes before (auto-load) and at start time. Checked every 20 s while the studio is open.
+    function checkScheduleReminders() {
+      const now = Date.now();
+      let seen = {};
+      try { seen = JSON.parse(localStorage.getItem('ssiro_sched_seen') || '{}') || {}; } catch (e) {}
+      (app.scheduleEvents || []).forEach((ev, i) => {
+        const t = new Date(ev.start).getTime();
+        if (!t) return;
+        if (t - now <= 10 * 60000 && t - now > 0 && !seen[ev.id + ':10']) {
+          seen[ev.id + ':10'] = 1;
+          if (!app.isLive && !app.activeEvent) setActiveEvent(ev);
+          notifySchedule('"' + ev.title + '" starts in ' + fmtCountdown(t - now), 'Loaded for Go Live. Check camera, mic and destinations.');
+        }
+        if (t - now <= 0 && now - t < 15 * 60000 && !seen[ev.id + ':0']) {
+          seen[ev.id + ':0'] = 1;
+          if (!app.isLive && !app.activeEvent) setActiveEvent(ev);
+          notifySchedule('Time to go live: "' + ev.title + '"', app.isLive ? 'You are already live.' : 'Press Go Live when ready.');
+        }
+      });
+      Object.keys(seen).forEach(k => { const id = k.split(':')[0]; if (!(app.scheduleEvents || []).some(e => e.id === id)) delete seen[k]; });
+      try { localStorage.setItem('ssiro_sched_seen', JSON.stringify(seen)); } catch (e) {}
+      updateNextEventBadge();
+    }
+    function notifySchedule(title, body) {
+      showStudioToast(title + ' • ' + body, 'warn', 15000);
+      try {
+        const ac = ensureAudioMixer();
+        if (ac && ac.ctx) {
+          const o = ac.ctx.createOscillator(), g = ac.ctx.createGain();
+          o.frequency.value = 880; g.gain.value = 0.0001;
+          o.connect(g); g.connect(ac.ctx.destination);
+          const t0 = ac.ctx.currentTime;
+          g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+          o.start(t0); o.stop(t0 + 0.65);
+        }
+      } catch (e) {}
+      try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('SSIRO Studio', { body: title + '\n' + body }); } catch (e) {}
+    }
+
+    // ==================== TOASTS ====================
+    function showStudioToast(msg, kind, ms) {
+      const box = document.getElementById('studioToasts');
+      if (!box) return;
+      const el = document.createElement('div');
+      const cls = kind === 'warn' ? 'bg-amber-950/95 border-amber-500/70 text-amber-100' : (kind === 'err' ? 'bg-red-950/95 border-red-500/70 text-red-100' : 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100');
+      el.className = 'pointer-events-auto w-full px-3 py-2 rounded-lg border shadow-xl text-[11px] font-semibold flex items-start gap-2 ' + cls;
+      const ic = kind === 'warn' ? 'fa-triangle-exclamation' : (kind === 'err' ? 'fa-circle-exclamation' : 'fa-circle-check');
+      el.innerHTML = `<i class="fa-solid ${ic} mt-0.5"></i><span class="flex-1 break-words"></span><button class="opacity-70 hover:opacity-100" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>`;
+      el.querySelector('span').innerText = msg;
+      el.querySelector('button').onclick = () => el.remove();
+      box.appendChild(el);
+      while (box.children.length > 4) box.firstChild.remove();
+      setTimeout(() => el.remove(), ms || 7000);
     }
 
     async function toggleLiveBroadcast() {
@@ -6390,88 +7575,116 @@
       const healthEl = document.getElementById('txtStreamHealth');
 
       if (!app.isLive) {
-        const oauthChannels = (app.oauthYoutubeChannels || []).filter(c => c.enabled);
-        const manualTargets = getEnabledRtmpTargets();
-        if (!oauthChannels.length && !manualTargets.length) {
+        if (app._goingLive) return;
+        const dests = collectLiveDestinations();
+        if (!dests.total) {
           const hint = document.getElementById('destHintBanner');
           if (hint) {
             hint.className = 'text-[11px] text-amber-300 bg-amber-950/50 px-2.5 py-1.5 rounded-lg border border-amber-600/50';
-            hint.innerText = 'Connect a YouTube channel (1-Click) or add a Stream Key / RTMP URL before going live.';
+            hint.innerText = 'Turn on a YouTube channel, a Facebook Page or a stream key before going live.';
           }
           openModal('destModal');
           return;
         }
-
         if (!app.socket || !app.socket.connected) {
           if (healthEl) healthEl.innerText = '⚠ Studio server not connected. Wait a moment and try Go Live again.';
           return;
         }
-        const targets = [...manualTargets];
-        if (oauthChannels.length) {
-          if (healthEl) healthEl.innerText = 'Preparing YouTube 1-Click Broadcasts...';
-          try {
-            const title = document.getElementById('inpYtLiveTitle')?.value.trim() || 'SSIRO Studio Live';
-            const privacyStatus = document.getElementById('selYtPrivacy')?.value || 'unlisted';
+        app._goingLive = true;
+        try {
+          const ev = app.activeEvent;
+          const title = document.getElementById('inpYtLiveTitle')?.value.trim() || 'SSIRO Studio Live';
+          const description = document.getElementById('inpLiveDesc')?.value || '';
+          const privacyStatus = document.getElementById('selYtPrivacy')?.value || 'unlisted';
+          const targetsH = dests.keyH.map(d => ({ name: d.label || 'RTMP', url: buildKeyUrl(d) }));
+          const targetsV = dests.keyV.map(d => ({ name: d.label || 'RTMP', url: buildKeyUrl(d) }));
+          const problems = [];
+
+          const prepYt = async (list, orient) => {
+            if (!list.length) return;
+            const broadcastIds = {};
+            (ev && ev.youtube || []).forEach(y => { if (y.broadcastId && y.orient === orient) broadcastIds[y.channelId] = y.broadcastId; });
+            if (healthEl) healthEl.innerText = `Preparing YouTube ${orient === 'v' ? '9:16' : '16:9'}...`;
             const pr = await fetch('/api/oauth/youtube/prepare-live', {
               method: 'POST',
               headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
-              body: JSON.stringify({
-                roomId: app.roomId,
-                title,
-                privacyStatus,
-                broadcastId: app.useScheduledId || '',
-                channelIds: oauthChannels.map(c => c.channelId)
-              })
+              body: JSON.stringify({ roomId: app.roomId, title, description, privacyStatus, orientation: orient, broadcastIds, broadcastId: orient === 'h' ? (app.useScheduledId || '') : '', channelIds: list.map(c => c.channelId) })
             });
             const pd = await pr.json().catch(() => ({}));
-            if (!pr.ok || !pd.ok) {
-              if (healthEl) healthEl.innerText = '⚠️ ' + (pd.error || 'YouTube OAuth prepare failed');
-              openModal('destModal');
-              return;
-            }
-            (pd.prepared || []).forEach(p => {
-              targets.push({ type: 'yt_oauth', channelId: p.channelId, name: p.title });
-            });
+            if (!pr.ok || !pd.ok) { problems.push('YouTube: ' + (pd.error || 'prepare failed')); return; }
+            (pd.prepared || []).forEach(p => (orient === 'v' ? targetsV : targetsH).push({ type: 'yt_oauth', channelId: p.channelId, orient, name: p.title }));
+            (pd.failed || pd.errors || []).forEach(f => problems.push('YouTube ' + (f.title || f.channelId || '') + ': ' + (f.error || 'failed')));
             if (pd.chatConnectedChannel) {
               const st = document.getElementById('ytSyncStatus');
               if (st) st.innerText = `🟢 Live Chat & Super Chat synced (${pd.chatConnectedChannel})`;
             }
-          } catch (e) {
-            if (healthEl) healthEl.innerText = '⚠️ YouTube OAuth error';
+          };
+          try { await prepYt(dests.ytH, 'h'); } catch (e) { problems.push('YouTube: ' + e.message); }
+          try { await prepYt(dests.ytV, 'v'); } catch (e) { problems.push('YouTube 9:16: ' + e.message); }
+
+          const fbAll = [...dests.fbH, ...dests.fbV];
+          if (fbAll.length) {
+            if (healthEl) healthEl.innerText = 'Preparing Facebook...';
+            try {
+              const liveVideoIds = {};
+              (ev && ev.facebook || []).forEach(f => { if (f.liveVideoId) liveVideoIds[f.pageId] = f.liveVideoId; });
+              const fr = await fetch('/api/facebook/prepare-live', {
+                method: 'POST',
+                headers: getHostAuthHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ pageIds: fbAll.map(p => p.id), title, description, liveVideoIds })
+              });
+              const fd = await fr.json().catch(() => ({}));
+              if (!fr.ok || !fd.ok) problems.push('Facebook: ' + (fd.error || 'prepare failed'));
+              const vIds = new Set(dests.fbV.map(p => p.id));
+              (fd.prepared || []).forEach(p => (vIds.has(p.pageId) ? targetsV : targetsH).push({ type: 'fb_api', pageId: p.pageId, name: p.name }));
+              (fd.failed || []).forEach(f => problems.push('Facebook ' + (f.name || '') + ': ' + (f.error || 'failed')));
+            } catch (e) { problems.push('Facebook: ' + e.message); }
+          }
+
+          if (!targetsH.length && !targetsV.length) {
+            if (healthEl) healthEl.innerText = '⚠ ' + (problems[0] || 'No destination is ready');
+            showStudioToast(problems.join(' • ') || 'No destination is ready', 'err', 12000);
+            openModal('destModal');
             return;
           }
-        }
+          if (problems.length) showStudioToast('Going live without: ' + problems.join(' • '), 'warn', 12000);
 
-        if (app.hostMic && !app.hostAudioStream) {
-          await ensureHostAudioStream();
-        }
+          if (app.hostMic && !app.hostAudioStream) await ensureHostAudioStream();
 
-        app.isLive = true;
-        const cnt = targets.length;
-        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-red-600 hover:bg-red-500 text-white shadow';
-        btn.innerHTML = `End Live (${cnt})`;
-        app.liveSeconds = 0;
-        if (app.liveTimerHandle) clearInterval(app.liveTimerHandle);
-        app.liveTimerHandle = setInterval(() => {
-          app.liveSeconds++;
-          const h = String(Math.floor(app.liveSeconds / 3600)).padStart(2, '0');
-          const m = String(Math.floor((app.liveSeconds % 3600) / 60)).padStart(2, '0');
-          const s = String(app.liveSeconds % 60).padStart(2, '0');
-          document.getElementById('txtLiveTimer').innerText = `LIVE ${h}:${m}:${s}`;
-        }, 1000);
+          app._liveVMode = app.outShape === 'both' ? 'vstack' : (isVerticalOutput() ? app.outShape : null);
+          app._liveMainVertical = isVerticalOutput();
+          app.isLive = true;
+          app._liveRetries = [];
+          app._vRetries = [];
+          app._vForceCpu = false;
+          const cnt = targetsH.length + targetsV.length;
+          btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-red-600 hover:bg-red-500 text-white shadow';
+          btn.innerHTML = `End Live (${cnt})`;
+          app.liveSeconds = 0;
+          if (app.liveTimerHandle) clearInterval(app.liveTimerHandle);
+          app.liveTimerHandle = setInterval(() => {
+            app.liveSeconds++;
+            const h = String(Math.floor(app.liveSeconds / 3600)).padStart(2, '0');
+            const m = String(Math.floor((app.liveSeconds % 3600) / 60)).padStart(2, '0');
+            const s = String(app.liveSeconds % 60).padStart(2, '0');
+            document.getElementById('txtLiveTimer').innerText = `LIVE ${h}:${m}:${s}`;
+          }, 1000);
 
-        if (healthEl) healthEl.innerText = `LIVE • Starting FFmpeg (${cnt} Dest)...`;
-        sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: true });
+          if (healthEl) healthEl.innerText = `LIVE • Starting FFmpeg (${cnt} Dest)...`;
+          sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: true });
 
-        try {
-          if (app.socket && app.socket.connected) {
-            app.liveTargets = targets;
-            startLiveEncoderPipe(false);
-          } else if (healthEl) {
-            healthEl.innerText = 'LIVE (Server offline — local timer only)';
+          try {
+            app.liveTargets = targetsH;
+            app.liveTargetsV = targetsV;
+            // In 9:16-only mode the "main" output is the vertical canvas, so its targets ride the main pipe.
+            if (getOutMode() === 'v') { app.liveTargets = [...targetsH, ...targetsV]; app.liveTargetsV = []; }
+            if (app.liveTargets.length) startLiveEncoderPipe(false);
+            if (app.liveTargetsV.length) startVerticalPipe();
+          } catch (err) {
+            if (healthEl) healthEl.innerText = 'Stream Init Error: ' + err.message;
           }
-        } catch (err) {
-          if (healthEl) healthEl.innerText = 'Stream Init Error: ' + err.message;
+        } finally {
+          app._goingLive = false;
         }
       } else {
         if (!window.confirm('End the live broadcast now?\n\nThe stream stops on every destination' + (app.isRec ? ' and the recording is saved.' : '.'))) return;
@@ -6484,16 +7697,32 @@
           try { app.liveMediaRecorder.stop(); } catch (e) {}
         }
         app.liveMediaRecorder = null;
+        stopVerticalRecorder();
         app.liveTargets = [];
+        app.liveTargetsV = [];
         if (app.isRec) { try { toggleLocalRec(); } catch (e) {} }
         if (app.socket && app.socket.connected) {
           app.socket.emit('stream:stop', { roomId: app.roomId });
         }
         sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: false });
+        afterLiveEnded();
         const cnt = document.getElementById('badgeActiveDestCount').innerText;
         btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow';
         btn.innerHTML = `Go Live (<span id="txtGoLiveCount">${cnt}</span>)`;
         if (healthEl) healthEl.innerText = 'Live ended. ' + getQualitySpecs().label;
+      }
+    }
+
+    // A finished scheduled event is removed from the studio list (it already ended on YouTube / Facebook).
+    function afterLiveEnded() {
+      app._liveVMode = null;
+      app._liveMainVertical = null;
+      const vh = document.getElementById('txtVertHealth');
+      if (vh) { vh.classList.add('hidden'); vh.innerText = ''; }
+      const ev = app.activeEvent;
+      if (ev) {
+        setActiveEvent(null);
+        fetch('/api/schedule/' + encodeURIComponent(ev.id), { method: 'DELETE', headers: getHostAuthHeaders() }).catch(() => {}).then(() => loadScheduleEvents());
       }
     }
 
@@ -6504,8 +7733,9 @@
         try { app.liveMediaRecorder.stop(); } catch (e) {}
       }
       app.liveMediaRecorder = null;
+      if (!app.liveTargets || !app.liveTargets.length) return;
       app._liveShape = app.outShape || 'landscape';
-      app.socket.emit('stream:start', { roomId: app.roomId, targets: app.liveTargets || [], fps: q.fps, res: q.res, forceCpu: Boolean(forceCpu), vertical: isVerticalOutput() });
+      app.socket.emit('stream:start', { roomId: app.roomId, targets: app.liveTargets || [], fps: q.fps, res: q.res, forceCpu: Boolean(forceCpu), vertical: isLiveMainVertical() });
       const stream = getProgramCompositeStream(q.fps);
       const mimeType = getSupportedWebmMimeType();
       const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: q.bps });
@@ -6520,6 +7750,75 @@
       rec.start(400);
     }
 
+    // Second encoder for "Both": the 9:16 canvas goes to its own FFmpeg (streamv:*), independent of the 16:9 one.
+    function startVerticalPipe() {
+      stopVerticalRecorder();
+      if (!app.isLive || !app.liveTargetsV || !app.liveTargetsV.length || !app.socket || !app.socket.connected) return;
+      const q = getQualitySpecs();
+      app.socket.emit('streamv:start', { roomId: app.roomId, targets: app.liveTargetsV, fps: q.fps, res: q.res, forceCpu: Boolean(app._vForceCpu), vertical: true });
+      drawVerticalOutput();
+      const vs = getVertCanvas().captureStream(q.fps);
+      const tracks = [...vs.getVideoTracks()];
+      const mx = ensureAudioMixer();
+      if (mx && mx.dest && mx.dest.stream) tracks.push(...mx.dest.stream.getAudioTracks());
+      const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: getSupportedWebmMimeType(), videoBitsPerSecond: Math.round(q.bps * 0.85) });
+      rec.ondataavailable = async e => {
+        if (rec !== app.liveRecorderV) return;
+        if (e.data && e.data.size > 0 && app.isLive && app.socket && app.socket.connected) {
+          app.socket.emit('streamv:chunk', await e.data.arrayBuffer());
+        }
+      };
+      app.liveRecorderV = rec;
+      rec.start(400);
+      const vh = document.getElementById('txtVertHealth');
+      if (vh) { vh.classList.remove('hidden'); vh.innerText = '• 9:16 starting...'; }
+    }
+    function stopVerticalRecorder() {
+      const r = app.liveRecorderV;
+      app.liveRecorderV = null;
+      if (r && r.state !== 'inactive') { try { r.stop(); } catch (e) {} }
+    }
+    function isLiveMainVertical() { return app.isLive && app._liveMainVertical != null ? app._liveMainVertical : isVerticalOutput(); }
+
+    function bindVerticalStreamEvents(sock) {
+      const vh = () => document.getElementById('txtVertHealth');
+      sock.on('streamv:started', info => { const el = vh(); if (el) { el.classList.remove('hidden'); el.innerText = `• 9:16 ${info.fps || ''} FPS`; } });
+      sock.on('streamv:status', st => {
+        const el = vh();
+        if (!el || !app.isLive) return;
+        if (st.fps) el.innerText = `• 9:16 ${st.fps} FPS ${st.speed ? '(' + st.speed + ')' : ''}`;
+        doctorCheckSpeed(st.speed, '9:16');
+      });
+      sock.on('streamv:error', err => {
+        if (err && err.fallbackCpuSuggested && app.isLive && app.liveTargetsV && app.liveTargetsV.length) {
+          app._vForceCpu = true; app._vCpuFallback = Date.now();
+          startVerticalPipe();
+          return;
+        }
+        stopVerticalRecorder();
+        const msg = '9:16 stream error: ' + (err && err.error ? err.error : 'Unknown');
+        const el = vh(); if (el) el.innerText = '• 9:16 stopped';
+        if (app.isLive && (!app.liveTargets || !app.liveTargets.length)) forceEndLiveUi(msg); else showStudioToast(msg + ' • 16:9 keeps running.', 'err', 12000);
+      });
+      sock.on('streamv:stopped', () => {
+        if (app._vCpuFallback && Date.now() - app._vCpuFallback < 8000) return;
+        if (!app.isLive || !app.liveRecorderV) return;
+        const now = Date.now();
+        app._vRetries = (app._vRetries || []).filter(t => now - t < 120000);
+        const el = vh();
+        if (app._vRetries.length < 3) {
+          app._vRetries.push(now);
+          if (el) el.innerText = `• 9:16 reconnecting (${app._vRetries.length}/3)`;
+          setTimeout(() => { if (app.isLive && app.liveTargetsV && app.liveTargetsV.length) startVerticalPipe(); }, 3000);
+          return;
+        }
+        stopVerticalRecorder();
+        if (el) el.innerText = '• 9:16 stopped';
+        if (!app.liveTargets || !app.liveTargets.length) forceEndLiveUi('9:16 stream stopped. Check internet and keys, then Go Live again.');
+        else showStudioToast('9:16 stream stopped after 3 tries. 16:9 keeps running.', 'err', 12000);
+      });
+    }
+
     // Brings the UI back to "not live" when the server-side stream died on its own.
     function forceEndLiveUi(reason) {
       if (!app.isLive) return;
@@ -6529,7 +7828,10 @@
         try { app.liveMediaRecorder.stop(); } catch (e) {}
       }
       app.liveMediaRecorder = null;
+      stopVerticalRecorder();
+      if (app.socket && app.socket.connected) app.socket.emit('stream:stop', { roomId: app.roomId });
       sendHostSignal({ type: 'host:state', hostCamOn: app.hostCam, hostMicOn: app.hostMic, isLive: false });
+      afterLiveEnded();
       const btn = document.getElementById('btnGoLive');
       const cnt = document.getElementById('badgeActiveDestCount')?.innerText || '0';
       if (btn) {
@@ -6585,9 +7887,7 @@
     }
 
     function syncDestCount() {
-      const manualN = ['chkDestYt', 'chkDestFb', 'chkDestX'].filter(id => document.getElementById(id)?.checked).length;
-      const oauthN = (app.oauthYoutubeChannels || []).filter(c => c.enabled).length;
-      const n = manualN + oauthN;
+      const n = typeof collectLiveDestinations === 'function' ? collectLiveDestinations().total : 0;
       document.getElementById('badgeActiveDestCount').innerText = n;
       const gl = document.getElementById('txtGoLiveCount');
       if (gl) gl.innerText = n;
@@ -6641,6 +7941,10 @@
           };
           if (app.selectedCamId) videoConstraint.deviceId = { exact: app.selectedCamId };
           let rawCam = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+          try { applyCamHardwareAuto(rawCam.getVideoTracks()[0]); } catch (e) {}
+          if (app.camFx && app.camFx.on) {
+            try { rawCam = await makeEnhancedCamStream(rawCam); } catch (e) { setCamFxStatus('Enhance could not start: ' + e.message); }
+          }
           if (app.hostBgBlur) {
             try { rawCam = await makeBlurredCamStream(rawCam); } catch (e) { app.hostBgBlur = false; const bc = document.getElementById('chkBgBlur'); if (bc) bc.checked = false; }
           }
@@ -6679,10 +7983,11 @@
       await loadSelfieSegmentationLib();
       const vTrack = raw.getVideoTracks()[0];
       const st = vTrack.getSettings();
-      const W = st.width || 1280, H = st.height || 720;
+      let W = st.width || 1280, H = st.height || 720;
       const vid = document.createElement('video');
       vid.muted = true; vid.playsInline = true; vid.srcObject = raw;
       await vid.play();
+      if (vid.videoWidth && vid.videoHeight) { W = vid.videoWidth; H = vid.videoHeight; }
       const cvs = document.createElement('canvas');
       cvs.width = W; cvs.height = H;
       const ctx = cvs.getContext('2d');
@@ -6912,7 +8217,8 @@
       app.vertPan = Number(document.getElementById('rngVertPan')?.value || 50);
       document.getElementById('wrapVertPan')?.classList.toggle('hidden', app.outShape !== 'vcrop');
       updateVertGuide();
-      if (app.isLive && app._liveShape && app._liveShape !== app.outShape && (app._liveShape === 'landscape') !== (app.outShape === 'landscape')) {
+      if (typeof syncOutShapeUi === 'function') syncOutShapeUi();
+      if (app.isLive && app._liveShape && app._liveShape !== app.outShape) {
         const h0 = document.getElementById('txtStreamHealth');
         if (h0) h0.innerText = 'Shape change applies on the next Go Live';
       }
@@ -6978,6 +8284,7 @@
           app.outShape = p.outShape;
           const oEl = document.getElementById('selOutputShape'); if (oEl) oEl.value = p.outShape;
           document.getElementById('wrapVertPan')?.classList.toggle('hidden', p.outShape !== 'vcrop');
+          if (typeof syncOutShapeUi === 'function') syncOutShapeUi();
         }
         if (p.vertPan != null) { app.vertPan = Number(p.vertPan); const vp = document.getElementById('rngVertPan'); if (vp) vp.value = app.vertPan; }
         setTimeout(updateVertGuide, 400);
@@ -7483,7 +8790,7 @@
       if (item.kind === 'video') {
         box.innerHTML = `
           <div class="relative">
-            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] font-bold" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] font-bold" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             <video id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" autoplay playsinline></video>
             <div class="px-2 py-0.5 text-[10px] font-semibold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
           </div>
@@ -7502,7 +8809,7 @@
       } else {
         box.innerHTML = `
           <div class="relative">
-            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] font-bold" title="✕" aria-label="✕"><i class="fa-solid fa-xmark"></i><span class="lbl">✕</span></button>
+            <button onclick="stopStageMemeOverlay()" class="absolute top-1 right-1 z-10 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] font-bold" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             <img id="stageMemeMediaEl" src="${escHtmlAttr(item.url)}" alt="${escHtmlAttr(item.title)}" />
             <div class="px-2 py-0.5 text-[10px] font-semibold text-amber-300 bg-black/80 truncate">${escHtmlAttr(item.title)}</div>
           </div>
@@ -9438,6 +10745,7 @@
         app.socket.on('poll:update', p => applyServerPollState(p));
         app.socket.on('studio:signal', data => handleGuestSignal(data));
         app.socket.on('relay:from-guest', (gid, buf) => relayOnChunk(String(gid), buf));
+        bindVerticalStreamEvents(app.socket);
         app.socket.on('stream:started', info => {
           const el = document.getElementById('txtStreamHealth');
           if (el) el.innerText = `LIVE • ${info.resolution || '1280x720'} • ${info.fps || 30} FPS (${info.encoder || 'x264'})`;
@@ -9447,6 +10755,7 @@
           if (!el || !app.isLive) return;
           if (st.fps) {
             el.innerText = `LIVE • ${st.fps} FPS • ${st.bitrate || ''} ${st.speed ? '(' + st.speed + ')' : ''}`;
+            doctorCheckSpeed(st.speed, isLiveMainVertical() ? '9:16' : '16:9');
           } else if (st.isError) {
             el.innerText = 'RTMP Warning: ' + String(st.message || '').slice(0, 60);
           }
@@ -9469,6 +10778,7 @@
             // Internet blinked: reconnect the stream by itself (3 tries in 2 minutes), then give up and show why.
             const now = Date.now();
             app._liveRetries = (app._liveRetries || []).filter(t => now - t < 120000);
+            if (!app.liveTargets || !app.liveTargets.length) return;
             if (app._liveRetries.length < 3 && app.liveTargets && app.liveTargets.length) {
               app._liveRetries.push(now);
               if (el) el.innerText = `⚠ Stream dropped - reconnecting (${app._liveRetries.length}/3)...`;
@@ -9564,6 +10874,15 @@
         if (savedNotes) document.getElementById('hostNotesArea').value = savedNotes;
       } catch (e) {}
       loadDestinationsFromStorage();
+      loadPlusPrefs();
+      loadDestKeys();
+      loadFacebookStatus();
+      loadScheduleEvents();
+      if (typeof syncOutShapeUi === 'function') syncOutShapeUi();
+      setInterval(() => { try { checkScheduleReminders(); } catch (e) {} }, 20000);
+      setInterval(() => { try { loadScheduleEvents(); } catch (e) {} }, 300000);
+      setInterval(() => { try { guestLightLoop(); } catch (e) {} }, 2000);
+      setInterval(() => { try { micDoctorLoop(); } catch (e) {} }, 250);
       updateTickerText(document.getElementById('tickerTextInp').value);
       lockStage16x9();
       renderStage();

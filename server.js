@@ -285,15 +285,55 @@ async function endYoutubeBroadcasts(rid) {
   const entries = [...preparedOauthTargets.entries()].filter(([, v]) => v && v.broadcastId);
   if (!entries.length) return;
   const fetchFn = await getFetchInstance();
-  for (const [channelId, v] of entries) {
-    preparedOauthTargets.delete(channelId);
+  for (const [key, v] of entries) {
+    preparedOauthTargets.delete(key);
     try {
-      const token = await refreshYouTubeChannelToken(channelId);
+      const token = await refreshYouTubeChannelToken(v.channelId || String(key).replace(/#v$/, ''));
       await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts/transition?broadcastStatus=complete&id=${encodeURIComponent(v.broadcastId)}&part=status`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
     } catch (e) {}
+  }
+}
+
+// ---------------- Facebook Pages (official Graph API, free) ----------------
+const FB_GRAPH = 'https://graph.facebook.com/v21.0';
+const preparedFbTargets = new Map(); // pageId -> { pageId, liveVideoId, rtmpUrl, token, needsPublish }
+
+async function fbGraph(method, pathAndQuery, params) {
+  const fetchFn = await getFetchInstance();
+  const url = pathAndQuery.startsWith('http') ? pathAndQuery : FB_GRAPH + pathAndQuery;
+  const opts = { method };
+  if (params && method !== 'GET') {
+    opts.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    opts.body = new URLSearchParams(params).toString();
+  }
+  const r = await fetchFn(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) {
+    const m = (d.error && (d.error.error_user_msg || d.error.message)) || `Facebook HTTP ${r.status}`;
+    throw new Error(m);
+  }
+  return d;
+}
+
+function getFbPage(vault, pageId) {
+  const fb = vault.facebook || {};
+  return (fb.pages || []).find(p => p.id === String(pageId));
+}
+
+async function publishFacebookLive(prep) {
+  if (!prep || !prep.needsPublish || !prep.liveVideoId) return;
+  prep.needsPublish = false;
+  await fbGraph('POST', `/${encodeURIComponent(prep.liveVideoId)}`, { status: 'LIVE_NOW', access_token: prep.token });
+}
+
+async function endFacebookLives() {
+  const entries = [...preparedFbTargets.values()];
+  preparedFbTargets.clear();
+  for (const p of entries) {
+    try { await fbGraph('POST', `/${encodeURIComponent(p.liveVideoId)}`, { end_live_video: 'true', access_token: p.token }); } catch (e) {}
   }
 }
 
@@ -328,7 +368,9 @@ function readEncryptedVault() {
   const defaults = {
     googleClientId: GOOGLE_CLIENT_ID || '',
     googleClientSecret: '',
-    youtubeChannels: []
+    youtubeChannels: [],
+    facebook: { pages: [] },
+    destinations: null
   };
   try {
     if (!fs.existsSync(VAULT_ENC_PATH)) return defaults;
@@ -343,7 +385,9 @@ function readEncryptedVault() {
     ]).toString('utf8');
     const parsed = JSON.parse(plain);
     return Object.assign(defaults, parsed, {
-      youtubeChannels: Array.isArray(parsed.youtubeChannels) ? parsed.youtubeChannels : []
+      youtubeChannels: Array.isArray(parsed.youtubeChannels) ? parsed.youtubeChannels : [],
+      facebook: parsed.facebook && typeof parsed.facebook === 'object' ? parsed.facebook : { pages: [] },
+      destinations: Array.isArray(parsed.destinations) ? parsed.destinations : null
     });
   } catch (e) {
     return defaults;
@@ -1593,9 +1637,54 @@ app.delete('/api/oauth/youtube/channel/:channelId', requireHostAuth, (req, res) 
 });
 
 // ---- Scheduled broadcasts (YouTube "Upcoming" with countdown page) ----
+async function ytCreateScheduledBroadcast(ch, { title, description, privacyStatus, when, vertical, thumbnail }) {
+  const fetchFn = await getFetchInstance();
+  const accessToken = await refreshYouTubeChannelToken(ch.channelId);
+  const authHeaders = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+  let bTitle = String(title || 'SSIRO Studio Live');
+  if (vertical && !/#shorts/i.test(bTitle)) bTitle = bTitle.slice(0, 91) + ' #Shorts';
+  const r = await fetchFn('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status', {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      snippet: {
+        title: bTitle.slice(0, 100),
+        description: String(description || '').slice(0, 4500),
+        scheduledStartTime: when.toISOString()
+      },
+      status: {
+        privacyStatus: ['public', 'unlisted', 'private'].includes(privacyStatus) ? privacyStatus : 'public',
+        selfDeclaredMadeForKids: false
+      },
+      contentDetails: { enableAutoStart: true, enableAutoStop: true, enableDvr: true }
+    })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.id) throw new Error((d.error && d.error.message) || 'YouTube refused to schedule the broadcast');
+  let thumbNote = '';
+  const m = typeof thumbnail === 'string' && thumbnail.match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/);
+  if (m) {
+    try {
+      const img = Buffer.from(m[2], 'base64');
+      if (img.length <= 2 * 1024 * 1024) {
+        const tr = await fetchFn(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(d.id)}&uploadType=media`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': m[1] },
+          body: img
+        });
+        if (!tr.ok) {
+          const td = await tr.json().catch(() => ({}));
+          thumbNote = (td.error && td.error.message) || 'Thumbnail not accepted';
+        }
+      } else thumbNote = 'Thumbnail must be under 2 MB';
+    } catch (e) { thumbNote = e.message; }
+  }
+  return { channelId: ch.channelId, channel: ch.title, orient: vertical ? 'v' : 'h', id: d.id, url: `https://www.youtube.com/watch?v=${d.id}`, start: when.toISOString(), thumbNote };
+}
+
 app.post('/api/oauth/youtube/schedule', requireHostAuth, async (req, res) => {
   try {
-    const { title, description, privacyStatus, startTime, channelIds } = req.body || {};
+    const { title, description, privacyStatus, startTime, channelIds, orientation, thumbnail } = req.body || {};
     const when = new Date(startTime);
     if (isNaN(when.getTime()) || when.getTime() < Date.now() + 60 * 1000) {
       return res.status(400).json({ ok: false, error: 'Pick a start time at least 1 minute in the future.' });
@@ -1605,33 +1694,15 @@ app.post('/api/oauth/youtube/schedule', requireHostAuth, async (req, res) => {
       Array.isArray(channelIds) && channelIds.length ? channelIds.includes(c.channelId) : c.enabled !== false
     );
     if (!chosen.length) return res.status(400).json({ ok: false, error: 'Connect a YouTube channel first.' });
-    const fetchFn = await getFetchInstance();
+    const shapes = orientation === 'both' ? [false, true] : [orientation === 'v'];
     const created = [];
     for (const ch of chosen) {
-      try {
-        const accessToken = await refreshYouTubeChannelToken(ch.channelId);
-        const authHeaders = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
-        const r = await fetchFn('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status', {
-          method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify({
-            snippet: {
-              title: String(title || 'SSIRO Studio Live').slice(0, 100),
-              description: String(description || '').slice(0, 4500),
-              scheduledStartTime: when.toISOString()
-            },
-            status: {
-              privacyStatus: ['public', 'unlisted', 'private'].includes(privacyStatus) ? privacyStatus : 'public',
-              selfDeclaredMadeForKids: false
-            },
-            contentDetails: { enableAutoStart: true, enableAutoStop: true, enableDvr: true }
-          })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.id) throw new Error((d.error && d.error.message) || 'YouTube refused to schedule the broadcast');
-        created.push({ channelId: ch.channelId, channel: ch.title, id: d.id, url: `https://www.youtube.com/watch?v=${d.id}`, start: when.toISOString() });
-      } catch (e) {
-        created.push({ channelId: ch.channelId, channel: ch.title, error: e.message });
+      for (const vertical of shapes) {
+        try {
+          created.push(await ytCreateScheduledBroadcast(ch, { title, description, privacyStatus, when, vertical, thumbnail }));
+        } catch (e) {
+          created.push({ channelId: ch.channelId, channel: ch.title, orient: vertical ? 'v' : 'h', error: e.message });
+        }
       }
     }
     res.json({ ok: created.some(c => c.id), created });
@@ -1677,9 +1748,14 @@ app.delete('/api/oauth/youtube/scheduled/:channelId/:id', requireHostAuth, async
   }
 });
 
+// Prepares one YouTube broadcast per chosen channel and returns RTMP-ready targets.
+// orientation 'v' prepares a separate vertical (Shorts) broadcast on the same channel, so 16:9 and 9:16 can run together.
+// A broadcast is reused only when the host picked it (scheduled) or it is already live from this studio;
+// a different upcoming broadcast (e.g. tomorrow's schedule) is never taken over by accident.
 app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) => {
-  const { roomId, title, privacyStatus, channelIds, broadcastId: wantedBroadcastId } = req.body || {};
+  const { roomId, title, description, privacyStatus, channelIds, broadcastId: wantedBroadcastId, broadcastIds, orientation } = req.body || {};
   const rid = roomId || 'room-ssiro-01';
+  const isV = orientation === 'v';
   const vault = readEncryptedVault();
   const chosen = (vault.youtubeChannels || []).filter(c =>
     Array.isArray(channelIds) && channelIds.length ? channelIds.includes(c.channelId) : c.enabled !== false
@@ -1690,40 +1766,50 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
 
   const fetchFn = await getFetchInstance();
   const prepared = [];
+  const failed = [];
   let chatConnectedChannel = '';
+  const takenIds = new Set([...preparedOauthTargets.entries()]
+    .filter(([k]) => isV ? !k.endsWith('#v') : k.endsWith('#v'))
+    .map(([, v]) => v && v.broadcastId).filter(Boolean));
 
   for (const ch of chosen) {
     try {
       const accessToken = await refreshYouTubeChannelToken(ch.channelId);
       const authHeaders = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+      const pkey = ch.channelId + (isV ? '#v' : '');
 
-      // 1. Reuse existing active or upcoming broadcast if available
+      // 1. The broadcast the host chose (scheduled), or the one this studio is already live on (reconnect)
       let broadcast = null;
-      if (wantedBroadcastId) {
-        const wResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&id=${encodeURIComponent(String(wantedBroadcastId))}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const wantId = (broadcastIds && typeof broadcastIds === 'object' && broadcastIds[ch.channelId]) || wantedBroadcastId || '';
+      if (wantId) {
+        const wResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&id=${encodeURIComponent(String(wantId))}`, { headers: { Authorization: `Bearer ${accessToken}` } });
         const wData = await wResp.json().catch(() => ({}));
-        if (wResp.ok && wData.items && wData.items[0]) broadcast = wData.items[0];
+        const it = wResp.ok && wData.items && wData.items[0];
+        if (it && !['complete', 'revoked'].includes(it.status && it.status.lifeCycleStatus)) broadcast = it;
       }
-      for (const st of (broadcast ? [] : ['active', 'upcoming'])) {
-        const bListResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&broadcastStatus=${st}&maxResults=5`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        const bList = await bListResp.json().catch(() => ({}));
-        if (bListResp.ok && Array.isArray(bList.items) && bList.items.length) {
-          broadcast = bList.items[0];
-          break;
+      if (!broadcast) {
+        const prev = preparedOauthTargets.get(pkey);
+        if (prev && prev.broadcastId) {
+          const pResp = await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status&id=${encodeURIComponent(prev.broadcastId)}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+          const pData = await pResp.json().catch(() => ({}));
+          const it = pResp.ok && pData.items && pData.items[0];
+          if (it && !['complete', 'revoked'].includes(it.status && it.status.lifeCycleStatus)) broadcast = it;
         }
       }
+      if (broadcast && takenIds.has(broadcast.id)) broadcast = null;
 
       // 2. Otherwise create a fresh Live Broadcast
       if (!broadcast) {
         const startTime = new Date(Date.now() + 5000).toISOString();
+        let bTitle = String(title || 'SSIRO Studio Live');
+        if (isV && !/#shorts/i.test(bTitle)) bTitle = bTitle.slice(0, 91) + ' #Shorts';
         const createB = await fetchFn('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,contentDetails,status', {
           method: 'POST',
           headers: authHeaders,
           body: JSON.stringify({
             snippet: {
-              title: String(title || 'SSIRO Studio Live').slice(0, 100),
+              title: bTitle.slice(0, 100),
+              description: String(description || '').slice(0, 4500),
               scheduledStartTime: startTime
             },
             status: {
@@ -1742,6 +1828,15 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
           throw new Error((bData.error && bData.error.message) || 'Failed to create YouTube broadcast');
         }
         broadcast = bData;
+      } else if (broadcast.contentDetails && broadcast.contentDetails.enableAutoStart === false) {
+        // Scheduled broadcasts must start by themselves when our video arrives, and stop when we end.
+        try {
+          await fetchFn('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=contentDetails', {
+            method: 'PUT',
+            headers: authHeaders,
+            body: JSON.stringify({ id: broadcast.id, contentDetails: Object.assign({}, broadcast.contentDetails, { enableAutoStart: true, enableAutoStop: true }) })
+          });
+        } catch (e) {}
       }
 
       // 3. Get bound stream or create one + bind
@@ -1759,8 +1854,9 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
           method: 'POST',
           headers: authHeaders,
           body: JSON.stringify({
-            snippet: { title: `SSIRO Stream (${ch.title})` },
-            cdn: { frameRate: '30fps', ingestionType: 'rtmp', resolution: '1080p' }
+            snippet: { title: `SSIRO Stream (${ch.title})${isV ? ' 9:16' : ''}` },
+            // 'variable' lets the same key take 16:9 or 9:16 at any quality (YouTube shows 9:16 as a Shorts live).
+            cdn: { frameRate: 'variable', ingestionType: 'rtmp', resolution: 'variable' }
           })
         });
         const sData = await createS.json().catch(() => ({}));
@@ -1783,16 +1879,18 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
         throw new Error('RTMP ingestion info unavailable for this channel');
       }
       const rtmpUrl = `${ing.ingestionAddress.replace(/\/$/, '')}/${ing.streamName}`;
-      preparedOauthTargets.set(ch.channelId, {
+      preparedOauthTargets.set(pkey, {
+        channelId: ch.channelId,
         rtmpUrl,
         broadcastId: broadcast.id,
         liveChatId: (broadcast.snippet && broadcast.snippet.liveChatId) || '',
         updatedAt: Date.now()
       });
+      takenIds.add(broadcast.id);
 
-      // Auto-connect Live Chat & Super Chat poller to the first prepared channel
+      // Auto-connect Live Chat & Super Chat poller to the first prepared channel (main output only)
       const liveChatId = broadcast.snippet && broadcast.snippet.liveChatId;
-      if (!chatConnectedChannel && liveChatId) {
+      if (!isV && !chatConnectedChannel && liveChatId) {
         const room = getOrCreateRoom(rid);
         room.liveChatId = liveChatId;
         room.youtubeChannelId = ch.channelId;
@@ -1806,14 +1904,279 @@ app.post('/api/oauth/youtube/prepare-live', requireHostAuth, async (req, res) =>
         channelId: ch.channelId,
         title: ch.title,
         broadcastId: broadcast.id,
+        orient: isV ? 'v' : 'h',
+        watchUrl: `https://www.youtube.com/watch?v=${broadcast.id}`,
         chatConnected: Boolean(liveChatId)
       });
     } catch (err) {
-      return res.status(400).json({ ok: false, error: `${ch.title}: ${err.message}` });
+      failed.push({ channelId: ch.channelId, title: ch.title, error: err.message });
     }
   }
+  // One channel failing (quota, token) must not stop the others from going live.
+  if (!prepared.length) {
+    return res.status(400).json({ ok: false, error: failed.map(f => `${f.title}: ${f.error}`).join(' • ') || 'YouTube prepare failed', failed });
+  }
+  res.json({ ok: true, prepared, failed, chatConnectedChannel });
+});
 
-  res.json({ ok: true, prepared, chatConnectedChannel });
+// ---------------- Facebook Pages: connect, schedule, go live, end ----------------
+app.get('/api/facebook/status', requireHostAuth, (req, res) => {
+  const fb = readEncryptedVault().facebook || {};
+  res.json({
+    ok: true,
+    appId: fb.appId || '',
+    hasSecret: Boolean(fb.appSecret),
+    pages: (fb.pages || []).map(p => ({ id: p.id, name: p.name, picture: p.picture || '', enabled: p.enabled !== false, orient: p.orient === 'v' ? 'v' : 'h' })),
+    connectedAt: fb.connectedAt || ''
+  });
+});
+
+app.post('/api/facebook/connect', requireHostAuth, async (req, res) => {
+  try {
+    const appId = String((req.body && req.body.appId) || '').trim();
+    const appSecretIn = String((req.body && req.body.appSecret) || '').trim();
+    const userToken = String((req.body && req.body.userToken) || '').trim();
+    if (!userToken) return res.status(400).json({ ok: false, error: 'Paste the access token from Graph API Explorer.' });
+    if (!/^[A-Za-z0-9_\-|.]+$/.test(userToken) || (appId && !/^\d+$/.test(appId))) {
+      return res.status(400).json({ ok: false, error: 'Token or App ID looks wrong. Copy it again.' });
+    }
+    const vault = readEncryptedVault();
+    const fb = vault.facebook || { pages: [] };
+    const appSecret = appSecretIn || fb.appSecret || '';
+    let token = userToken;
+    let longLived = false;
+    if (appId && appSecret) {
+      try {
+        const ex = await fbGraph('GET', `/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&fb_exchange_token=${encodeURIComponent(userToken)}`);
+        if (ex.access_token) { token = ex.access_token; longLived = true; }
+      } catch (e) {
+        return res.status(400).json({ ok: false, error: 'App ID / App Secret / token did not match: ' + e.message });
+      }
+    }
+    let pages = [];
+    try {
+      const acc = await fbGraph('GET', `/me/accounts?fields=id,name,access_token,picture%7Burl%7D&limit=50&access_token=${encodeURIComponent(token)}`);
+      pages = (acc.data || []).filter(p => p.id && p.access_token).map(p => ({
+        id: String(p.id), name: p.name || 'Facebook Page', token: p.access_token,
+        picture: (p.picture && p.picture.data && p.picture.data.url) || ''
+      }));
+    } catch (e) {}
+    if (!pages.length) {
+      // Maybe a Page token was pasted directly.
+      const me = await fbGraph('GET', `/me?fields=id,name&access_token=${encodeURIComponent(token)}`);
+      pages = [{ id: String(me.id), name: me.name || 'Facebook Page', token, picture: '' }];
+    }
+    const old = fb.pages || [];
+    fb.pages = pages.map(p => {
+      const o = old.find(x => x.id === p.id);
+      return Object.assign(p, { enabled: o ? o.enabled !== false : true, orient: o && o.orient === 'v' ? 'v' : 'h' });
+    });
+    if (appId) fb.appId = appId;
+    if (appSecretIn) fb.appSecret = appSecretIn;
+    fb.connectedAt = new Date().toISOString();
+    fb.longLived = longLived;
+    vault.facebook = fb;
+    writeEncryptedVault(vault);
+    res.json({ ok: true, longLived, pages: fb.pages.map(p => ({ id: p.id, name: p.name, picture: p.picture, enabled: p.enabled, orient: p.orient })) });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+
+app.post('/api/facebook/page', requireHostAuth, (req, res) => {
+  const { pageId, enabled, orient } = req.body || {};
+  const vault = readEncryptedVault();
+  const p = getFbPage(vault, pageId);
+  if (!p) return res.status(404).json({ ok: false, error: 'Page not found' });
+  if (enabled != null) p.enabled = Boolean(enabled);
+  if (orient === 'v' || orient === 'h') p.orient = orient;
+  writeEncryptedVault(vault);
+  res.json({ ok: true });
+});
+
+app.delete('/api/facebook', requireHostAuth, (req, res) => {
+  const vault = readEncryptedVault();
+  const keep = vault.facebook && vault.facebook.appId ? { appId: vault.facebook.appId, appSecret: vault.facebook.appSecret || '', pages: [] } : { pages: [] };
+  vault.facebook = keep;
+  writeEncryptedVault(vault);
+  preparedFbTargets.clear();
+  res.json({ ok: true });
+});
+
+async function fbCreateScheduledLive(page, { title, description, when }) {
+  const d = await fbGraph('POST', `/${encodeURIComponent(page.id)}/live_videos`, {
+    title: String(title || 'SSIRO Studio Live').slice(0, 250),
+    description: String(description || '').slice(0, 4500),
+    status: 'SCHEDULED_UNPUBLISHED',
+    planned_start_time: String(Math.floor(when.getTime() / 1000)),
+    access_token: page.token
+  });
+  let url = '';
+  try {
+    const info = await fbGraph('GET', `/${encodeURIComponent(d.id)}?fields=permalink_url&access_token=${encodeURIComponent(page.token)}`);
+    if (info.permalink_url) url = /^https?:/.test(info.permalink_url) ? info.permalink_url : 'https://www.facebook.com' + info.permalink_url;
+  } catch (e) {}
+  return { pageId: page.id, page: page.name, id: String(d.id), url, start: when.toISOString() };
+}
+
+app.post('/api/facebook/prepare-live', requireHostAuth, async (req, res) => {
+  const { pageIds, title, description, liveVideoIds } = req.body || {};
+  const vault = readEncryptedVault();
+  const pages = ((vault.facebook && vault.facebook.pages) || []).filter(p => Array.isArray(pageIds) && pageIds.includes(p.id));
+  if (!pages.length) return res.status(400).json({ ok: false, error: 'No Facebook Page selected' });
+  const prepared = [];
+  const failed = [];
+  for (const page of pages) {
+    try {
+      const wantId = liveVideoIds && typeof liveVideoIds === 'object' ? liveVideoIds[page.id] : '';
+      let prep = null;
+      if (wantId && /^\d+$/.test(String(wantId))) {
+        const info = await fbGraph('GET', `/${encodeURIComponent(String(wantId))}?fields=secure_stream_url,stream_url,status&access_token=${encodeURIComponent(page.token)}`);
+        const url = info.secure_stream_url || info.stream_url;
+        if (url && !['VOD', 'LIVE_STOPPED', 'PROCESSING'].includes(info.status)) {
+          prep = { pageId: page.id, liveVideoId: String(wantId), rtmpUrl: url, token: page.token, needsPublish: info.status !== 'LIVE' };
+        }
+      }
+      if (!prep) {
+        const d = await fbGraph('POST', `/${encodeURIComponent(page.id)}/live_videos`, {
+          title: String(title || 'SSIRO Studio Live').slice(0, 250),
+          description: String(description || '').slice(0, 4500),
+          status: 'LIVE_NOW',
+          access_token: page.token
+        });
+        const url = d.secure_stream_url || d.stream_url;
+        if (!url) throw new Error('Facebook did not return a stream URL');
+        prep = { pageId: page.id, liveVideoId: String(d.id), rtmpUrl: url, token: page.token, needsPublish: false };
+      }
+      preparedFbTargets.set(page.id, prep);
+      prepared.push({ pageId: page.id, name: page.name, liveVideoId: prep.liveVideoId, orient: page.orient === 'v' ? 'v' : 'h' });
+    } catch (e) {
+      failed.push({ pageId: page.id, name: page.name, error: e.message });
+    }
+  }
+  if (!prepared.length) return res.status(400).json({ ok: false, error: failed.map(f => `${f.name}: ${f.error}`).join(' • ') || 'Facebook prepare failed', failed });
+  res.json({ ok: true, prepared, failed });
+});
+
+// ---------------- Local stream planner (one schedule -> YouTube + Facebook + reminders) ----------------
+const SCHEDULE_FILE = path.join(ASSETS_DIR, 'schedule.json');
+function readSchedule() {
+  try {
+    const list = JSON.parse(fs.readFileSync(SCHEDULE_FILE, 'utf8'));
+    return Array.isArray(list) ? list : [];
+  } catch (e) { return []; }
+}
+function writeSchedule(list) {
+  ensureAssetsDir();
+  fs.writeFileSync(SCHEDULE_FILE, JSON.stringify(list, null, 1));
+}
+
+app.get('/api/schedule', requireHostAuth, (req, res) => {
+  const cutoff = Date.now() - 24 * 3600 * 1000;
+  const list = readSchedule();
+  const keep = list.filter(e => new Date(e.start).getTime() > cutoff);
+  if (keep.length !== list.length) { try { writeSchedule(keep); } catch (e) {} }
+  keep.sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  res.json({ ok: true, items: keep });
+});
+
+app.post('/api/schedule', requireHostAuth, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const when = new Date(b.start);
+    if (isNaN(when.getTime()) || when.getTime() < Date.now() + 60 * 1000) {
+      return res.status(400).json({ ok: false, error: 'Pick a start time at least 1 minute in the future.' });
+    }
+    const orientation = ['h', 'v', 'both'].includes(b.orientation) ? b.orientation : 'h';
+    const ev = {
+      id: crypto.randomBytes(8).toString('hex'),
+      title: String(b.title || 'SSIRO Studio Live').slice(0, 100),
+      description: String(b.description || '').slice(0, 4500),
+      start: when.toISOString(),
+      privacy: ['public', 'unlisted', 'private'].includes(b.privacy) ? b.privacy : 'public',
+      orientation,
+      youtube: [],
+      facebook: [],
+      manual: (Array.isArray(b.manual) ? b.manual : []).slice(0, 20).map(m => ({ id: String(m.id || '').slice(0, 40), label: String(m.label || '').slice(0, 60), platform: String(m.platform || '').slice(0, 20) })),
+      createdAt: new Date().toISOString()
+    };
+    const vault = readEncryptedVault();
+    const ytIds = Array.isArray(b.ytChannelIds) ? b.ytChannelIds : [];
+    const shapes = orientation === 'both' ? [false, true] : [orientation === 'v'];
+    for (const ch of (vault.youtubeChannels || []).filter(c => ytIds.includes(c.channelId))) {
+      for (const vertical of shapes) {
+        try {
+          const r = await ytCreateScheduledBroadcast(ch, { title: ev.title, description: ev.description, privacyStatus: ev.privacy, when, vertical, thumbnail: b.thumbnail });
+          ev.youtube.push({ channelId: ch.channelId, channel: ch.title, orient: r.orient, broadcastId: r.id, url: r.url, note: r.thumbNote || '' });
+        } catch (e) {
+          ev.youtube.push({ channelId: ch.channelId, channel: ch.title, orient: vertical ? 'v' : 'h', error: e.message });
+        }
+      }
+    }
+    const fbIds = Array.isArray(b.fbPageIds) ? b.fbPageIds : [];
+    for (const page of ((vault.facebook && vault.facebook.pages) || []).filter(p => fbIds.includes(p.id))) {
+      try {
+        if (when.getTime() < Date.now() + 10 * 60 * 1000) throw new Error('Facebook needs the start time at least 10 minutes ahead');
+        const r = await fbCreateScheduledLive(page, { title: ev.title, description: ev.description, when });
+        ev.facebook.push({ pageId: page.id, page: page.name, liveVideoId: r.id, url: r.url });
+      } catch (e) {
+        ev.facebook.push({ pageId: page.id, page: page.name, error: e.message });
+      }
+    }
+    const list = readSchedule();
+    list.push(ev);
+    writeSchedule(list);
+    res.json({ ok: true, item: ev });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.delete('/api/schedule/:id', requireHostAuth, async (req, res) => {
+  const list = readSchedule();
+  const ev = list.find(e => e.id === String(req.params.id));
+  if (!ev) return res.status(404).json({ ok: false, error: 'Not found' });
+  const notes = [];
+  if (String(req.query.remote || '') === '1') {
+    const fetchFn = await getFetchInstance();
+    for (const y of (ev.youtube || []).filter(y => y.broadcastId)) {
+      try {
+        const tok = await refreshYouTubeChannelToken(y.channelId);
+        await fetchFn(`https://www.googleapis.com/youtube/v3/liveBroadcasts?id=${encodeURIComponent(y.broadcastId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tok}` } });
+      } catch (e) { notes.push(`${y.channel}: ${e.message}`); }
+    }
+    const vault = readEncryptedVault();
+    for (const f of (ev.facebook || []).filter(f => f.liveVideoId)) {
+      try {
+        const page = getFbPage(vault, f.pageId);
+        if (page) await fbGraph('DELETE', `/${encodeURIComponent(f.liveVideoId)}?access_token=${encodeURIComponent(page.token)}`);
+      } catch (e) { notes.push(`${f.page}: ${e.message}`); }
+    }
+  }
+  writeSchedule(list.filter(e => e !== ev));
+  res.json({ ok: true, notes });
+});
+
+// ---------------- Stream keys (encrypted in the local vault, never in the repo) ----------------
+const DEST_PLATFORMS = ['youtube', 'facebook', 'instagram', 'x', 'twitch', 'linkedin', 'kick', 'tiktok', 'custom'];
+app.get('/api/destinations', requireHostAuth, (req, res) => {
+  const v = readEncryptedVault();
+  res.json({ ok: true, saved: Array.isArray(v.destinations), list: Array.isArray(v.destinations) ? v.destinations : [] });
+});
+app.post('/api/destinations', requireHostAuth, (req, res) => {
+  const list = (Array.isArray(req.body && req.body.list) ? req.body.list : []).slice(0, 20).map(d => ({
+    id: String(d.id || crypto.randomBytes(4).toString('hex')).slice(0, 40),
+    platform: DEST_PLATFORMS.includes(d.platform) ? d.platform : 'custom',
+    label: String(d.label || '').slice(0, 60),
+    server: String(d.server || '').trim().slice(0, 400),
+    key: String(d.key || '').trim().slice(0, 400),
+    enabled: Boolean(d.enabled),
+    orient: d.orient === 'v' ? 'v' : 'h'
+  }));
+  const v = readEncryptedVault();
+  v.destinations = list;
+  writeEncryptedVault(v);
+  res.json({ ok: true });
 });
 
 app.get('/api/auth/guest-google-config', (req, res) => {
@@ -2025,7 +2388,8 @@ async function startTunnel(port) {
     tunnelStatus = 'starting';
     tunnelProc = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${port}`], { windowsHide: true });
     const onData = d => {
-      const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      // Error lines mention https://api.trycloudflare.com - that is the service, not a guest link.
+      const m = String(d).match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/i);
       if (m && m[0] !== tunnelUrl) {
         tunnelUrl = m[0];
         tunnelStatus = 'ready';
@@ -2353,28 +2717,35 @@ io.on('connection', socket => {
   socket.data.clientIp = clientIp;
 
   // FFmpeg Multi-RTMP Streaming Bridge (Encode Once -> Push to YouTube + FB + X via tee)
-  socket.on('stream:start', ({ roomId, targets, fps, res, forceCpu, vertical } = {}) => {
+  // Two independent pipelines per room: 'stream:*' = main output (16:9, or 9:16 when only vertical),
+  // 'streamv:*' = the extra 9:16 Shorts/Reels output used when the host goes live in BOTH shapes at once.
+  function startRtmpPipeline(evp, keySuffix, { roomId, targets, fps, res, forceCpu, vertical } = {}) {
     if (!isHostSocketAuthorized(socket)) {
-      socket.emit('stream:error', { error: 'Host authorization required' });
+      socket.emit(evp + ':error', { error: 'Host authorization required' });
       return;
     }
     const rid = roomId || 'room-ssiro-01';
     socket.data.roomId = rid;
-    // Clean up any stale FFmpeg process for this room
-    stopFfmpegRoom(rid);
+    const pkey = rid + keySuffix;
+    // Clean up any stale FFmpeg process for this output
+    stopFfmpegRoom(pkey);
 
     if (!Array.isArray(targets) || targets.length === 0) {
-      socket.emit('stream:error', { error: 'No RTMP destinations selected.' });
+      socket.emit(evp + ':error', { error: 'No RTMP destinations selected.' });
       return;
     }
 
     // Build FFmpeg tee output string: [f=flv:onfail=ignore]rtmp1|[f=flv:onfail=ignore]rtmp2|...
     const resolvedUrls = [];
+    const fbToPublish = [];
     for (const t of targets) {
       if (!t) continue;
       if (t.type === 'yt_oauth' && t.channelId) {
-        const prep = preparedOauthTargets.get(String(t.channelId));
+        const prep = preparedOauthTargets.get(String(t.channelId) + (t.orient === 'v' ? '#v' : ''));
         if (prep && prep.rtmpUrl) resolvedUrls.push(prep.rtmpUrl);
+      } else if (t.type === 'fb_api' && t.pageId) {
+        const prep = preparedFbTargets.get(String(t.pageId));
+        if (prep && prep.rtmpUrl) { resolvedUrls.push(prep.rtmpUrl); fbToPublish.push(prep); }
       } else if (t.url && String(t.url).trim()) {
         resolvedUrls.push(String(t.url).trim());
       }
@@ -2382,15 +2753,15 @@ io.on('connection', socket => {
     // Only plain rtmp(s):// addresses: '|' or '[' would let a URL add extra outputs/options to FFmpeg's tee.
     const badUrl = resolvedUrls.find(u => !/^rtmps?:\/\/[^\s|\[\]\\]+$/i.test(u));
     if (badUrl) {
-      socket.emit('stream:error', { error: 'Invalid RTMP URL - it must start with rtmp:// or rtmps:// and have no spaces.' });
+      socket.emit(evp + ':error', { error: 'Invalid RTMP URL - it must start with rtmp:// or rtmps:// and have no spaces.' });
       return;
     }
-    const teeOutputs = resolvedUrls
+    const teeOutputs = [...new Set(resolvedUrls)]
       .map(u => `[f=flv:onfail=ignore]${u}`)
       .join('|');
 
     if (!teeOutputs) {
-      socket.emit('stream:error', { error: 'Valid RTMP destination URL or Stream Key required.' });
+      socket.emit(evp + ':error', { error: 'Valid RTMP destination URL or Stream Key required.' });
       return;
     }
 
@@ -2434,18 +2805,27 @@ io.on('connection', socket => {
     try {
       const startedAt = Date.now();
       const ffmpeg = spawn(FFMPEG_BIN, ffmpegArgs);
-      activeFfmpegProcesses.set(rid, ffmpeg);
+      activeFfmpegProcesses.set(pkey, ffmpeg);
 
       if (ffmpeg.stdin) {
         ffmpeg.stdin.on('error', () => {});
       }
 
-      socket.emit('stream:started', {
+      socket.emit(evp + ':started', {
         targetsCount: resolvedUrls.length,
         encoder: useEncoder,
         resolution: `${streamWidth}x${outHeight}`,
         fps: streamFps
       });
+
+      // Facebook scheduled lives stay "preview" until we publish them, once video is flowing.
+      if (fbToPublish.length) {
+        const t = setTimeout(() => {
+          if (activeFfmpegProcesses.get(pkey) !== ffmpeg) return;
+          fbToPublish.forEach(p => publishFacebookLive(p).catch(() => {}));
+        }, 9000);
+        if (typeof t.unref === 'function') t.unref();
+      }
 
       ffmpeg.stderr.on('data', data => {
         const msg = data.toString();
@@ -2454,7 +2834,7 @@ io.on('connection', socket => {
         const spdMatch = msg.match(/speed=\s*([^\s]+)/);
         const isErr = /error|failed|refused|invalid|broken/i.test(msg);
         if (fpsMatch || isErr) {
-          socket.emit('stream:status', {
+          socket.emit(evp + ':status', {
             message: msg.trim().slice(0, 140),
             fps: fpsMatch ? fpsMatch[1] : null,
             bitrate: brMatch ? brMatch[1] : null,
@@ -2466,35 +2846,34 @@ io.on('connection', socket => {
       });
 
       ffmpeg.on('close', code => {
-        const cur = activeFfmpegProcesses.get(rid);
+        const cur = activeFfmpegProcesses.get(pkey);
         if (cur === ffmpeg) {
-          activeFfmpegProcesses.delete(rid);
+          activeFfmpegProcesses.delete(pkey);
         } else if (cur) {
           return; // an older process closed after a newer one took over
         }
         const earlyFail = (code && code !== 0 && (Date.now() - startedAt) < 4500 && useEncoder !== 'libx264');
         if (earlyFail) {
-          socket.emit('stream:error', {
+          socket.emit(evp + ':error', {
             error: `Encoder ${useEncoder} failed early (code ${code}). CPU fallback suggested.`,
             fallbackCpuSuggested: true
           });
         }
-        socket.emit('stream:stopped', { code });
+        socket.emit(evp + ':stopped', { code });
       });
 
       ffmpeg.on('error', err => {
-        socket.emit('stream:error', { error: 'FFmpeg execution error: ' + err.message });
+        socket.emit(evp + ':error', { error: 'FFmpeg execution error: ' + err.message });
       });
     } catch (err) {
-      socket.emit('stream:error', { error: 'Could not spawn FFmpeg. Ensure FFmpeg is installed on your PC.' });
+      socket.emit(evp + ':error', { error: 'Could not spawn FFmpeg. Ensure FFmpeg is installed on your PC.' });
     }
-  });
+  }
 
-  socket.on('stream:chunk', chunk => {
+  function writeRtmpChunk(pkey, chunk) {
     if (!socket.data || socket.data.role !== 'host' || !isHostSocketAuthorized(socket)) return;
-    const rid = socket.data && socket.data.roomId;
-    if (rid && activeFfmpegProcesses.has(rid)) {
-      const proc = activeFfmpegProcesses.get(rid);
+    if (pkey && activeFfmpegProcesses.has(pkey)) {
+      const proc = activeFfmpegProcesses.get(pkey);
       if (proc && proc.stdin && proc.stdin.writable && proc.stdin.writableLength < 8 * 1024 * 1024) {
         try {
           const buf = Buffer.from(chunk);
@@ -2502,13 +2881,34 @@ io.on('connection', socket => {
         } catch (e) {}
       }
     }
+  }
+
+  socket.on('stream:start', (opts = {}) => startRtmpPipeline('stream', '', opts || {}));
+  socket.on('streamv:start', (opts = {}) => startRtmpPipeline('streamv', '#v', Object.assign({}, opts || {}, { vertical: true })));
+
+  socket.on('stream:chunk', chunk => {
+    const rid = socket.data && socket.data.roomId;
+    writeRtmpChunk(rid, chunk);
+  });
+  socket.on('streamv:chunk', chunk => {
+    const rid = socket.data && socket.data.roomId;
+    if (rid) writeRtmpChunk(rid + '#v', chunk);
   });
 
   socket.on('stream:stop', ({ roomId } = {}) => {
     if (!isHostSocketAuthorized(socket)) return;
     const rid = roomId || (socket.data && socket.data.roomId);
     stopFfmpegRoom(rid);
+    if (rid) stopFfmpegRoom(rid + '#v');
     endYoutubeBroadcasts(rid).catch(() => {});
+    endFacebookLives().catch(() => {});
+  });
+
+  // Stops only the extra 9:16 output (the main live keeps running).
+  socket.on('streamv:stop', ({ roomId } = {}) => {
+    if (!isHostSocketAuthorized(socket)) return;
+    const rid = roomId || (socket.data && socket.data.roomId);
+    if (rid) stopFfmpegRoom(rid + '#v');
   });
 
   // Crash-Proof Disk Recording (streams chunks directly to recordings/ folder on PC)
@@ -2950,6 +3350,7 @@ io.on('connection', socket => {
     } else if (role === 'host' && room.hostSocketId === socket.id) {
       room.hostSocketId = null;
       stopFfmpegRoom(roomId);
+      stopFfmpegRoom(roomId + '#v');
       if (activeYoutubeChatPollers.has(roomId)) {
         clearInterval(activeYoutubeChatPollers.get(roomId));
         activeYoutubeChatPollers.delete(roomId);
