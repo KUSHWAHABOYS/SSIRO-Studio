@@ -226,7 +226,7 @@
           <i id="grMicIcon" class="fa-solid fa-microphone text-emerald-400"></i>
           <span class="lbl" id="grMicLabel">Mic On</span>
         </button>
-        <button id="grCamToggleBtn" onclick="toggleCamera()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center justify-center gap-2 transition" title="Avatar Mode" aria-label="Avatar Mode">
+        <button id="grCamToggleBtn" onclick="toggleCamera()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center justify-center gap-2 transition" title="Camera on / off" aria-label="Camera on or off">
           <i id="grCamIcon" class="fa-solid fa-user-astronaut text-amber-400"></i>
           <span class="lbl" id="grCamLabel">Avatar Mode</span>
         </button>
@@ -368,7 +368,7 @@
           <span id="ctrlMicLabel" class="text-[10px] sm:text-[10px] font-semibold text-zinc-200 mt-0.5 lbl">Mute</span>
         </button>
 
-        <button onclick="toggleCamera()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95" title="Avatar" aria-label="Avatar">
+        <button onclick="toggleCamera()" class="flex flex-col items-center justify-center flex-1 max-w-[68px] min-w-[48px] h-11 sm:h-12 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 transition active:scale-95" title="Camera on / off" aria-label="Camera on or off">
           <i id="ctrlCamIcon" class="fa-solid fa-video-slash text-amber-400 text-xs sm:text-sm"></i>
           <span id="ctrlCamLabel" class="text-[10px] sm:text-[10px] font-semibold text-zinc-200 mt-0.5 lbl">Avatar</span>
         </button>
@@ -606,7 +606,7 @@
       flaggedGpsEmails: safeReadFlaggedEmails(),
       isOnStage: false,
       isMicOn: true,
-      isCamOn: false,
+      isCamOn: true,
       facingMode: 'user',
       localStream: null,
       hostRemoteStream: null,
@@ -839,6 +839,8 @@
           showToast('Host declined your share');
           if (state.sharedMediaType || state.sharedScreenStream) stopGuestMediaShare();
         }
+      } else if (msg.type === 'relay:reset' && msg.targetId === state.guestId) {
+        if (relay.on) relayTxStart();
       } else if (msg.type === 'host:kick' && msg.targetId === state.guestId) {
         showToast('Host removed you from the studio');
         leaveStudio(true);
@@ -1272,6 +1274,8 @@
       startAudioMeterLoop();
       updateHardwareButtonsUI();
       populateGuestDeviceSelectors();
+      // Ask for camera + mic right here (on the guest's tap) so the preview works and problems show before joining.
+      if (!state.localStream) ensureLocalMedia(state.isCamOn).then(() => updateHardwareButtonsUI());
     }
 
     async function populateGuestDeviceSelectors() {
@@ -1461,6 +1465,7 @@
           try { state.localStream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { lastErr = e; }
         }
         if (!state.localStream) throw lastErr || new Error('no media');
+        document.getElementById('guestMediaHelp')?.remove();
         if (state.isCamOn && !state.localStream.getVideoTracks().length) {
           state.isCamOn = false;
           showToast('Camera unavailable - joining with microphone only');
@@ -1471,8 +1476,40 @@
         populateGuestDeviceSelectors();
         return true;
       } catch (err) {
+        showGuestMediaHelp(err);
         return false;
       }
+    }
+
+    // Clear help when the phone/browser does not give the camera or microphone (the guest would join silent).
+    function showGuestMediaHelp(err) {
+      if (document.getElementById('guestMediaHelp')) return;
+      const ua = navigator.userAgent || '';
+      const inApp = /FBAN|FBAV|Instagram|Line\/|; wv\)|Snapchat|Twitter/i.test(ua);
+      const noApi = !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia;
+      const name = err && err.name ? err.name : '';
+      let msg = 'Microphone / camera blocked. Tap the lock icon near the address, allow Camera and Microphone, then tap Retry.';
+      if (inApp || noApi) msg = 'This app browser cannot use the camera or mic. Open this link in Chrome (or Safari on iPhone).';
+      else if (name === 'NotReadableError' || name === 'TrackStartError') msg = 'Camera or mic is busy in another app (call, WhatsApp, camera). Close it and tap Retry.';
+      else if (name === 'NotFoundError') msg = 'No microphone found on this device.';
+      const d = document.createElement('div');
+      d.id = 'guestMediaHelp';
+      d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#b91c1c;color:#fff;font:600 13px Inter,sans-serif;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+      const t = document.createElement('div');
+      t.style.flex = '1';
+      t.textContent = msg;
+      const b = document.createElement('button');
+      b.textContent = 'Retry';
+      b.style.cssText = 'background:#fff;color:#b91c1c;border:0;border-radius:8px;padding:6px 10px;font:800 12px Inter,sans-serif;flex-shrink:0';
+      b.onclick = async () => {
+        d.remove();
+        if (await ensureLocalMedia(state.isCamOn)) {
+          updateHardwareButtonsUI();
+          if (state.step >= 2) { await syncGuestOutgoingTracks(); announceGuestToHost(); }
+        }
+      };
+      d.appendChild(t); d.appendChild(b);
+      document.body.appendChild(d);
     }
 
     function attachGreenRoomVideo() {
@@ -1536,7 +1573,7 @@
     async function toggleCamera() {
       if (!state.isCamOn) {
         const ok = await ensureLocalMedia(true);
-        if (ok) {
+        if (ok && state.localStream && state.localStream.getVideoTracks().length) {
           state.isCamOn = true;
           showToast('Camera turned on');
         } else {
@@ -2109,7 +2146,7 @@
         try { state.peerConn.close(); } catch (err) {}
         state.peerConn = null;
       }
-      state.isCamOn = false;
+      state.isCamOn = true;
       state.isOnStage = false;
       state.sharedMediaType = null;
       state.step = 1;
@@ -2156,24 +2193,183 @@
     }
 
     // ==================== RELAY FALLBACK: media over the socket when WebRTC cannot connect ====================
-    const relay = { on: false, rec: null, sig: '', since: 0, okSince: 0, ms: null, sb: null, queue: [], bound: false };
+    // ---- Relay codec (shared shape with the other page): [0x53, session, flags(1=first), mimeLen, mime..., data] ----
+    const RelayCodec = {
+      pickMime(hasV) {
+        const list = hasV
+          ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+          : ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4'];
+        if (typeof MediaRecorder === 'undefined') return null;
+        return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+      },
+      pack(session, first, mime, ab) {
+        const mb = first ? new TextEncoder().encode(String(mime || '').slice(0, 200)) : new Uint8Array(0);
+        const out = new Uint8Array(4 + mb.length + ab.byteLength);
+        out[0] = 0x53; out[1] = session & 255; out[2] = first ? 1 : 0; out[3] = mb.length;
+        out.set(mb, 4); out.set(new Uint8Array(ab), 4 + mb.length);
+        return out.buffer;
+      },
+      unpack(buf) {
+        const u = new Uint8Array(buf);
+        if (u.length < 5 || u[0] !== 0x53) return null;
+        const ml = u[3];
+        return { session: u[1], first: (u[2] & 1) === 1, mime: ml ? new TextDecoder().decode(u.subarray(4, 4 + ml)) : '', data: u.slice(4 + ml) };
+      },
+      mseMime(mime) {
+        const MS = window.ManagedMediaSource || window.MediaSource;
+        if (!MS) return '';
+        const m = String(mime || '');
+        const base = m.split(';')[0].trim();
+        const cm = m.match(/codecs\s*=\s*"?([^"]+)"?/i);
+        const tries = [];
+        if (cm) tries.push(`${base};codecs="${cm[1].trim()}"`);
+        tries.push(m);
+        if (base === 'video/webm') tries.push('video/webm;codecs="vp8,opus"', 'video/webm;codecs="vp9,opus"');
+        if (base === 'audio/webm') tries.push('audio/webm;codecs="opus"');
+        if (base === 'video/mp4') tries.push('video/mp4;codecs="avc1.42E01E,mp4a.40.2"');
+        if (base === 'audio/mp4') tries.push('audio/mp4;codecs="mp4a.40.2"');
+        return tries.find(t => { try { return MS.isTypeSupported(t); } catch (e) { return false; } }) || '';
+      },
+      // Sender: restart() makes a new session whose first chunk carries the init segment.
+      makeTx(getTracks, send, opt) {
+        const tx = { rec: null, session: Math.floor(Math.random() * 250), sig: '', chain: Promise.resolve() };
+        tx.stop = () => { try { if (tx.rec && tx.rec.state !== 'inactive') tx.rec.stop(); } catch (e) {} tx.rec = null; tx.sig = ''; };
+        tx.restart = () => {
+          tx.stop();
+          const tracks = (getTracks() || []).filter(t => t && t.readyState !== 'ended');
+          if (!tracks.length) return false;
+          const hasV = tracks.some(t => t.kind === 'video');
+          const mime = RelayCodec.pickMime(hasV);
+          if (mime === null) return false;
+          let rec;
+          try {
+            const o = { audioBitsPerSecond: opt.abps || 48000 };
+            if (hasV) o.videoBitsPerSecond = opt.vbps || 400000;
+            if (mime) o.mimeType = mime;
+            rec = new MediaRecorder(new MediaStream(tracks), o);
+          } catch (e) { return false; }
+          tx.session = (tx.session + 1) & 255;
+          const session = tx.session;
+          let first = true;
+          rec.ondataavailable = e => {
+            if (rec !== tx.rec || !e.data || !e.data.size) return;
+            const isFirst = first; first = false;
+            const blob = e.data;
+            tx.chain = tx.chain.then(() => blob.arrayBuffer()).then(ab => {
+              if (rec !== tx.rec) return;
+              send(RelayCodec.pack(session, isFirst, rec.mimeType || mime, ab));
+            }).catch(() => {});
+          };
+          tx.rec = rec;
+          tx.sig = tracks.map(t => t.id).join(',');
+          try { rec.start(250); } catch (e) { tx.rec = null; return false; }
+          return true;
+        };
+        return tx;
+      },
+      // Receiver: plays packed chunks on a media element via MediaSource; asks the sender to restart when it cannot.
+      makeRx(el, opt) {
+        const rx = { el, session: -1, ms: null, sb: null, queue: [], lastReset: 0, ready: false, dead: false, lastAppend: 0 };
+        const MS = window.ManagedMediaSource || window.MediaSource;
+        const askReset = () => {
+          rx.session = -1; rx.queue.length = 0;
+          const now = Date.now();
+          if (now - rx.lastReset > 2500) { rx.lastReset = now; try { opt.onReset && opt.onReset(); } catch (e) {} }
+        };
+        const teardown = () => {
+          rx.sb = null; rx.queue.length = 0;
+          try { if (rx.ms && rx.ms.readyState === 'open') rx.ms.endOfStream(); } catch (e) {}
+          rx.ms = null;
+          try { el.removeAttribute('src'); el.load(); } catch (e) {}
+        };
+        const pump = () => {
+          if (!rx.sb || rx.sb.updating || !rx.queue.length || !rx.ms || rx.ms.readyState !== 'open') return;
+          try { rx.sb.appendBuffer(rx.queue.shift()); rx.lastAppend = Date.now(); } catch (e) {
+            if (e && e.name === 'QuotaExceededError') {
+              try { rx.sb.remove(0, Math.max(0, el.currentTime - 1)); } catch (e2) { askReset(); }
+            } else askReset();
+          }
+        };
+        const build = mime => {
+          teardown();
+          const mm = RelayCodec.mseMime(mime);
+          if (!MS || !mm) { askReset(); return false; }
+          const ms = new MS();
+          rx.ms = ms;
+          try { el.disableRemotePlayback = true; } catch (e) {}
+          el.src = URL.createObjectURL(ms);
+          ms.addEventListener('sourceopen', () => {
+            if (rx.ms !== ms) return;
+            try {
+              const sb = ms.addSourceBuffer(mm);
+              sb.addEventListener('updateend', pump);
+              sb.addEventListener('error', askReset);
+              rx.sb = sb;
+              pump();
+            } catch (e) { askReset(); }
+          });
+          ms.addEventListener('sourceclose', () => { if (rx.ms === ms) askReset(); });
+          const p = el.play(); if (p && p.catch) p.catch(() => { try { opt.onBlocked && opt.onBlocked(); } catch (e) {} });
+          return true;
+        };
+        el.addEventListener('error', () => { if (rx.ms) askReset(); });
+        el.addEventListener('playing', () => { rx.ready = true; try { opt.onReady && opt.onReady(); } catch (e) {} });
+        rx.push = buf => {
+          if (rx.dead) return;
+          const p = RelayCodec.unpack(buf);
+          if (!p) return;
+          if (p.session !== rx.session) {
+            if (!p.first) { askReset(); return; }
+            rx.session = p.session;
+            rx.ready = false;
+            if (!build(p.mime)) return;
+          }
+          rx.queue.push(p.data);
+          if (rx.queue.length > 40) { askReset(); return; }
+          pump();
+        };
+        rx.timer = setInterval(() => {
+          try {
+            if (!rx.sb || !el.buffered.length) return;
+            const end = el.buffered.end(el.buffered.length - 1);
+            if (end - el.currentTime > 1.2) el.currentTime = Math.max(0, end - 0.2);  // stay near live
+            if (!rx.sb.updating && el.currentTime > 15 && el.buffered.start(0) < el.currentTime - 12) rx.sb.remove(0, el.currentTime - 8);
+            if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => { try { opt.onBlocked && opt.onBlocked(); } catch (e) {} }); }
+          } catch (e) {}
+        }, 1000);
+        rx.destroy = () => { rx.dead = true; clearInterval(rx.timer); teardown(); };
+        return rx;
+      }
+    };
+    const relay = { on: false, tx: null, rx: null, el: null, since: 0, okSince: 0, bound: false };
+
+    function relayGuestTracks() {
+      if (!state.localStream) return [];
+      const a = state.localStream.getAudioTracks().filter(t => t.readyState !== 'ended');
+      const v = state.isCamOn ? state.localStream.getVideoTracks().filter(t => t.readyState !== 'ended') : [];
+      return [...a, ...v];
+    }
 
     function relayTxStart() {
-      try { if (relay.rec && relay.rec.state !== 'inactive') relay.rec.stop(); } catch (e) {}
-      relay.rec = null;
-      if (!relay.on || !state.localStream || !state.socket || !state.socket.connected) return;
-      const hasV = state.localStream.getVideoTracks().length > 0 && state.isCamOn;
-      const tracks = [...state.localStream.getAudioTracks(), ...(hasV ? state.localStream.getVideoTracks() : [])];
-      if (!tracks.length) return;
-      try {
-        const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: hasV ? 'video/webm;codecs="vp8,opus"' : 'audio/webm;codecs=opus', videoBitsPerSecond: 450000, audioBitsPerSecond: 48000 });
-        rec.ondataavailable = async e => {
-          if (e.data && e.data.size && state.socket && state.socket.connected && relay.on) state.socket.emit('relay:up', await e.data.arrayBuffer());
-        };
-        rec.start(200);
-        relay.rec = rec;
-        relay.sig = tracks.map(t => t.id).join(',');
-      } catch (e) {}
+      if (!relay.tx) relay.tx = RelayCodec.makeTx(relayGuestTracks, buf => {
+        if (relay.on && state.socket && state.socket.connected) state.socket.emit('relay:up', buf);
+      }, { vbps: 450000, abps: 48000 });
+      if (!relay.on || !state.socket || !state.socket.connected) { relay.tx.stop(); return; }
+      relay.tx.restart();
+    }
+
+    function relayShowHost(on) {
+      // Host video in relay mode comes from the hidden relay player; WebRTC stream is restored when relay ends.
+      if (on && relay.el && relay.el.captureStream) {
+        try {
+          const cs = relay.el.captureStream();
+          const vt = cs.getVideoTracks();
+          state.hostRemoteStream = vt.length ? new MediaStream(vt) : (state._hostMerged || null);
+        } catch (e) {}
+      } else if (!on) {
+        state.hostRemoteStream = state._hostMerged || null;
+      }
+      if (state.step === 3) renderStudioStage();
     }
 
     function relaySetMode(on) {
@@ -2185,34 +2381,32 @@
         relayTxStart();
         showToast('Direct connection blocked - using safe relay mode (small delay)');
       } else {
-        try { if (relay.rec && relay.rec.state !== 'inactive') relay.rec.stop(); } catch (e) {}
-        relay.rec = null;
+        if (relay.tx) relay.tx.stop();
+        if (relay.rx) { relay.rx.destroy(); relay.rx = null; }
+        if (relay.el) { relay.el.remove(); relay.el = null; }
+        relayShowHost(false);
+        const a = document.getElementById('hostRemoteAudio');
+        if (a && state._hostMerged) { a.srcObject = state._hostMerged; a.play().catch(() => {}); }
       }
     }
 
     function relayRxInit() {
-      const a = document.getElementById('hostRemoteAudio');
-      if (!a) return;
-      relay.queue = [];
-      relay.ms = new MediaSource();
-      a.srcObject = null;
-      a.src = URL.createObjectURL(relay.ms);
-      relay.ms.addEventListener('sourceopen', () => {
-        try {
-          relay.sb = relay.ms.addSourceBuffer('audio/webm;codecs="opus"');
-          relay.sb.mode = 'sequence';
-          relay.sb.addEventListener('updateend', relayRxPump);
-          relayRxPump();
-        } catch (e) {}
-      });
-      a.play().catch(() => { try { showGuestAudioTap(); } catch (e) {} });
-    }
-
-    function relayRxPump() {
-      if (!relay.sb || relay.sb.updating || !relay.queue.length) return;
-      try { relay.sb.appendBuffer(relay.queue.shift()); } catch (e) {
-        if (e && e.name === 'QuotaExceededError') { try { const a = document.getElementById('hostRemoteAudio'); relay.sb.remove(0, Math.max(0, a.currentTime - 2)); } catch (e2) {} }
+      if (relay.rx) relay.rx.destroy();
+      if (!relay.el) {
+        const v = document.createElement('video');
+        v.id = 'relayHostPlayer';
+        v.playsInline = true; v.autoplay = true;
+        v.setAttribute('playsinline', '');
+        v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+        document.body.appendChild(v);
+        relay.el = v;
+        if (state.selectedSpeakerId && typeof v.setSinkId === 'function') v.setSinkId(state.selectedSpeakerId).catch(() => {});
       }
+      relay.rx = RelayCodec.makeRx(relay.el, {
+        onReset: () => sendGuestSignal({ type: 'guest:relay-reset' }),
+        onReady: () => { document.getElementById('guestAudioTap')?.remove(); relayShowHost(true); },
+        onBlocked: () => { try { showGuestAudioTap(); } catch (e) {} }
+      });
     }
 
     function bindRelaySocket() {
@@ -2220,11 +2414,10 @@
       relay.bound = true;
       state.socket.on('relay:from-host', buf => {
         if (!relay.on) return;
-        relay.queue.push(new Uint8Array(buf));
-        if (relay.queue.length > 80) relay.queue.splice(0, relay.queue.length - 20);
-        relayRxPump();
+        if (!relay.rx) relayRxInit();
+        relay.rx.push(buf);
       });
-      state.socket.on('connect', () => { if (relay.on) { relay.sig = ''; sendGuestSignal({ type: 'guest:relay', on: true }); } });
+      state.socket.on('connect', () => { if (relay.on) { sendGuestSignal({ type: 'guest:relay', on: true }); relayTxStart(); } });
     }
 
     setInterval(() => {
@@ -2237,15 +2430,15 @@
         if (connected) {
           relay.since = 0;
           if (!relay.okSince) relay.okSince = now;
-          if (relay.on && now - relay.okSince > 6000) { relaySetMode(false); const a = document.getElementById('hostRemoteAudio'); if (a && state.hostRemoteStream) { a.removeAttribute('src'); a.srcObject = state.hostRemoteStream; a.play().catch(() => {}); } }
+          if (relay.on && now - relay.okSince > 6000) relaySetMode(false);
         } else {
           relay.okSince = 0;
           if (!relay.since) relay.since = now;
-          if (!relay.on && now - relay.since > 9000) relaySetMode(true);
+          if (!relay.on && now - relay.since > 7000) relaySetMode(true);
         }
         if (relay.on) {
-          const cur = state.localStream ? [...state.localStream.getAudioTracks(), ...(state.isCamOn ? state.localStream.getVideoTracks() : [])].map(t => t.id).join(',') : '';
-          if (cur !== relay.sig || !relay.rec || relay.rec.state === 'inactive') relayTxStart();
+          const cur = relayGuestTracks().map(t => t.id).join(',');
+          if (!relay.tx || cur !== relay.tx.sig || !relay.tx.rec || relay.tx.rec.state === 'inactive') relayTxStart();
         }
       } catch (e) {}
     }, 1500);
@@ -2284,20 +2477,27 @@
       document.body.appendChild(b);
     }
 
-    function unlockGuestAudio() {
+    function guestHostPlayer() {
+      // In relay mode the host's voice plays from the hidden relay player, otherwise from the WebRTC audio element.
+      if (relay.on && relay.el) return relay.el;
       const a = document.getElementById('hostRemoteAudio');
-      if (a && a.srcObject) a.play().then(() => document.getElementById('guestAudioTap')?.remove()).catch(() => {});
+      return a && a.srcObject ? a : null;
+    }
+
+    function unlockGuestAudio() {
+      const a = guestHostPlayer();
+      if (a) a.play().then(() => document.getElementById('guestAudioTap')?.remove()).catch(() => {});
       else document.getElementById('guestAudioTap')?.remove();
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { requestGuestWakeLock(); guestRecoverAfterSleep(); unlockGuestAudio(); }
     });
-    ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener('pointerdown' === ev || true ? ev : ev, () => { requestGuestWakeLock(); const a = document.getElementById('hostRemoteAudio'); if (a && a.srcObject && a.paused) unlockGuestAudio(); }, { passive: true }));
+    ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, () => { requestGuestWakeLock(); const a = guestHostPlayer(); if (a && a.paused) unlockGuestAudio(); }, { passive: true }));
     setInterval(() => {
       try {
-        const a = document.getElementById('hostRemoteAudio');
-        if (a && a.srcObject) {
+        const a = guestHostPlayer();
+        if (a) {
           if (a.muted) a.muted = false;
           if (a.paused) a.play().catch(() => showGuestAudioTap());
           else document.getElementById('guestAudioTap')?.remove();

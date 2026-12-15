@@ -105,7 +105,7 @@ app.get('/favicon.ico', (req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*', methods: ['GET', 'POST'] },
-  maxHttpBufferSize: 1e8 // Allow high-bitrate WebM video chunks for RTMP
+  maxHttpBufferSize: 2e7 // 20 MB: enough for live / recording chunks, limits memory abuse
 });
 
 // Safe fetch resolver supporting both Node 18+ native fetch and fallback
@@ -202,11 +202,20 @@ function parseCookieToken(cookieHeader) {
   return m ? m[1] : '';
 }
 
+const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 // True only when the request comes straight from this PC (not through a Cloudflare tunnel / proxy / LAN).
 function isDirectLocalReq(reqLike) {
   const req = (reqLike && reqLike.request) || reqLike || {};
   const h = req.headers || {};
   if (h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-real-ip'] || h['forwarded']) return false;
+  // A web page open in the host's own browser (another site, or a DNS-rebinding trick) must not count as the host:
+  // the Host header and, when sent, the Origin must both be this PC.
+  if (h.host && !LOCAL_HOST_RE.test(String(h.host))) return false;
+  if (h.origin) {
+    let oh = '';
+    try { oh = new URL(String(h.origin)).host; } catch (e) { return false; }
+    if (!LOCAL_HOST_RE.test(oh)) return false;
+  }
   const raw = (reqLike && reqLike.handshake && reqLike.handshake.address) || (req.socket && req.socket.remoteAddress) || '';
   const ip = String(raw).replace('::ffff:', '');
   return ip === '127.0.0.1' || ip === '::1';
@@ -1466,13 +1475,16 @@ app.post('/api/oauth/config', requireHostAuth, (req, res) => {
   res.json({ ok: true, hasGoogleClient: true, vaultEncrypted: true });
 });
 
+// JSON that is safe to put inside an inline <script> (no </script> break-out).
+function scriptJson(v) {
+  return JSON.stringify(v == null ? '' : v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
 app.get('/api/oauth/youtube/start', (req, res) => {
-  const pin = readHostPin();
-  if (pin) {
-    const qTok = String(req.query.token || '').trim();
-    const ok = isTokenValidForReq(req) || (qTok && validHostTokens.has(qTok));
-    if (!ok) return res.status(401).send('Host authentication required');
-  }
+  // Only the host may link a YouTube channel (without a PIN that means: only from this PC).
+  const qTok = String(req.query.token || '').trim();
+  const authOk = isTokenValidForReq(req) || (qTok && validHostTokens.has(qTok));
+  if (!authOk) return res.status(401).send('Host authentication required');
   const vault = readEncryptedVault();
   if (!vault.googleClientId || !vault.googleClientSecret) {
     return res.status(400).send('Please save Google OAuth Client ID and Client Secret in Studio first.');
@@ -1498,7 +1510,7 @@ app.get('/api/oauth/youtube/start', (req, res) => {
 
 app.get('/api/oauth/youtube/callback', async (req, res) => {
   const { code, state, error } = req.query || {};
-  const renderResultPage = (ok, msg, chTitle = '') => `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YouTube Auth</title></head><body style="background:#0a0d16;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;"><div style="padding:24px;border:1px solid #27272a;border-radius:12px;max-width:400px;background:#111827;"><h2>${ok ? '✅ YouTube Connected!' : '❌ Auth Failed'}</h2><p style="font-size:13px;color:#a1a1aa;">${String(msg || '').replace(/[<>&"]/g, '')}</p><script>try{if(window.opener){window.opener.postMessage({type:'ssiro:yt-oauth-done',ok:${ok},channelTitle:${JSON.stringify(chTitle)},error:${JSON.stringify(ok ? '' : msg)}},window.location.origin);}}catch(e){} setTimeout(function(){window.close();},1200);</script></div></body></html>`;
+  const renderResultPage = (ok, msg, chTitle = '') => `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>YouTube Auth</title></head><body style="background:#0a0d16;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;"><div style="padding:24px;border:1px solid #27272a;border-radius:12px;max-width:400px;background:#111827;"><h2>${ok ? '✅ YouTube Connected!' : '❌ Auth Failed'}</h2><p style="font-size:13px;color:#a1a1aa;">${String(msg || '').replace(/[<>&"]/g, '')}</p><script>try{if(window.opener){window.opener.postMessage({type:'ssiro:yt-oauth-done',ok:${ok},channelTitle:${scriptJson(chTitle)},error:${scriptJson(ok ? '' : msg)}},window.location.origin);}}catch(e){} setTimeout(function(){window.close();},1200);</script></div></body></html>`;
 
   if (error) return res.send(renderResultPage(false, String(error)));
   const stateRec = state && pendingOauthStates.get(String(state));
@@ -1907,6 +1919,8 @@ async function getIceServers() {
       username: 'openrelayproject',
       credential: 'openrelayproject'
     });
+    // Second free public relay in case the first one is down. For a reliable live show set a free Cloudflare TURN key.
+    out.push({ urls: ['turn:freestun.net:3478', 'turns:freestun.net:5350'], username: 'free', credential: 'free' });
   }
   return out;
 }
@@ -2010,16 +2024,26 @@ async function startTunnel(port) {
       if (m && m[0] !== tunnelUrl) {
         tunnelUrl = m[0];
         tunnelStatus = 'ready';
+        tunnelRestarts = 0;
         console.log(`\n🌐 Guest HTTPS link ready: ${tunnelUrl}/join/room-ssiro-01\n`);
       }
     };
     tunnelProc.stdout.on('data', onData);
     tunnelProc.stderr.on('data', onData);
     tunnelProc.on('error', () => { tunnelProc = null; tunnelUrl = ''; tunnelStatus = 'missing'; });
-    tunnelProc.on('close', () => { tunnelProc = null; tunnelUrl = ''; tunnelStatus = 'idle'; });
+    tunnelProc.on('close', () => {
+      tunnelProc = null; tunnelUrl = ''; tunnelStatus = 'idle';
+      // The free tunnel can drop when the internet blinks: start it again (the studio shows the new link).
+      if (!tunnelShuttingDown) {
+        tunnelRestarts++;
+        setTimeout(() => startTunnel(port), Math.min(60000, 4000 * tunnelRestarts));
+      }
+    });
   } catch (e) { tunnelProc = null; tunnelStatus = 'missing'; }
 }
-process.on('exit', () => { try { if (tunnelProc) tunnelProc.kill(); } catch (e) {} });
+let tunnelShuttingDown = false;
+let tunnelRestarts = 0;
+process.on('exit', () => { tunnelShuttingDown = true; try { if (tunnelProc) tunnelProc.kill(); } catch (e) {} });
 app.get('/api/tunnel', requireHostAuth, (req, res) => {
   res.json({ ok: true, url: tunnelUrl, running: Boolean(tunnelProc), status: tunnelStatus });
 });
@@ -2034,8 +2058,9 @@ app.get(['/host', '/host_studio.html'], (req, res) => {
 
 app.get('/join/:roomId', (req, res) => {
   const roomId = encodeURIComponent(req.params.roomId || 'room-ssiro-01');
-  const origin = `${req.protocol}://${req.get('host')}`;
-  const target = `/index.html?room=${roomId}&server=${encodeURIComponent(origin)}`;
+  const hostHdr = String(req.get('host') || '');
+  const origin = /^[A-Za-z0-9.\-]+(:\d+)?$|^\[[0-9a-fA-F:]+\](:\d+)?$/.test(hostHdr) ? `${req.protocol === 'https' ? 'https' : 'http'}://${hostHdr}` : '';
+  const target = `/index.html?room=${roomId}` + (origin ? `&server=${encodeURIComponent(origin)}` : '');
   // Small page with Open Graph tags so WhatsApp/Telegram previews show the SSIRO Studio logo, then forwards the guest.
   res.setHeader('Cache-Control', 'no-store');
   res.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
@@ -2044,11 +2069,11 @@ app.get('/join/:roomId', (req, res) => {
 <link rel="icon" href="/branding/favicon.png"><meta name="theme-color" content="#c8102e">
 <meta property="og:type" content="website"><meta property="og:title" content="Join the live session - SSIRO Studio">
 <meta property="og:description" content="Tap to join the live studio. No install needed.">
-<meta property="og:image" content="${origin}/branding/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="${origin || ''}/branding/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta http-equiv="refresh" content="0;url=${target}"></head>
 <body style="margin:0;background:#c8102e;display:flex;align-items:center;justify-content:center;height:100vh">
 <img src="/branding/logo.png" alt="SSIRO Studio" style="width:160px;border-radius:24px">
-<script>location.replace(${JSON.stringify(target)});</script></body></html>`);
+<script>location.replace(${scriptJson(target)});</script></body></html>`);
 });
 
 app.get('/api/poll/:roomId', (req, res) => {
@@ -2349,6 +2374,12 @@ io.on('connection', socket => {
         resolvedUrls.push(String(t.url).trim());
       }
     }
+    // Only plain rtmp(s):// addresses: '|' or '[' would let a URL add extra outputs/options to FFmpeg's tee.
+    const badUrl = resolvedUrls.find(u => !/^rtmps?:\/\/[^\s|\[\]\\]+$/i.test(u));
+    if (badUrl) {
+      socket.emit('stream:error', { error: 'Invalid RTMP URL - it must start with rtmp:// or rtmps:// and have no spaces.' });
+      return;
+    }
     const teeOutputs = resolvedUrls
       .map(u => `[f=flv:onfail=ignore]${u}`)
       .join('|');
@@ -2358,8 +2389,8 @@ io.on('connection', socket => {
       return;
     }
 
-    const streamFps = fps || 30;
-    const streamHeight = res || 720;
+    const streamFps = Math.min(60, Math.max(15, Math.round(Number(fps) || 30)));
+    const streamHeight = [480, 720, 1080, 1440].includes(Number(res)) ? Number(res) : 720;
     const isVertical = Boolean(vertical);
     const streamWidth = isVertical ? streamHeight : Math.round(streamHeight * (16 / 9));
     const outHeight = isVertical ? Math.round(streamHeight * 16 / 9 / 2) * 2 : streamHeight;
@@ -2573,7 +2604,7 @@ io.on('connection', socket => {
   socket.on('relay:up', buf => {
     if (!socket.data || socket.data.role !== 'guest' || !socket.data.guestId) return;
     const room = rooms.get(socket.data.roomId);
-    if (!room || !room.hostSocketId) return;
+    if (!room || !room.hostSocketId || !room.guests.has(socket.data.guestId)) return;
     let b; try { b = Buffer.from(buf); } catch (e) { return; }
     if (!b.length || b.length > 2 * 1024 * 1024) return;
     io.to(room.hostSocketId).emit('relay:from-guest', socket.data.guestId, b);
@@ -2688,7 +2719,10 @@ io.on('connection', socket => {
   });
 
   socket.on('guest:join-room', ({ roomId, guestId } = {}) => {
-    const rid = roomId || 'room-ssiro-01';
+    const rid = String(roomId || 'room-ssiro-01').slice(0, 80);
+    guestId = String(guestId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+    if (!guestId) return;
+    if (socket.data && socket.data.role === 'host') return;
     try {
       const pk = rid + '|' + guestId;
       if (pendingGuestLeaves.has(pk)) {
@@ -2720,9 +2754,21 @@ io.on('connection', socket => {
   });
 
   socket.on('studio:signal', async data => {
-    if (!data || !data.roomId) return;
+    if (!data || typeof data !== 'object' || !data.roomId) return;
     const sigType = String(data.type || '');
     const senderIsHost = socket.data && socket.data.role === 'host' && isHostSocketAuthorized(socket);
+    const senderIsGuest = Boolean(socket.data && socket.data.role === 'guest' && socket.data.guestId);
+    // Signals only travel inside the room this socket joined, and the server stamps who sent them,
+    // so a guest can never pose as the host or as another guest.
+    if (!senderIsHost && !senderIsGuest) return;
+    if (String(data.roomId) !== String(socket.data.roomId || '')) return;
+    if (senderIsHost) {
+      data.from = 'host';
+    } else {
+      data.from = 'guest';
+      data.guestId = socket.data.guestId;
+      if (data.guest && typeof data.guest === 'object') data.guest.id = socket.data.guestId;
+    }
     // Only the real host may send host:* signals (state, gps flags, hello...). Guests cannot impersonate the host.
     if ((sigType.startsWith('host:') || sigType === 'stage:sync' || sigType === 'webrtc:offer') && !senderIsHost) return;
     // A guest may only update / leave as itself.
@@ -2829,6 +2875,20 @@ io.on('connection', socket => {
       }
 
       if (!room.guests.has(g.id) && room.guests.size >= MAX_GUESTS) {
+        // A seat held for a guest who already left (phone closed, other browser) is freed for the new guest.
+        for (const oldId of room.guests.keys()) {
+          const opk = data.roomId + '|' + oldId;
+          if (pendingGuestLeaves.has(opk)) {
+            clearTimeout(pendingGuestLeaves.get(opk));
+            pendingGuestLeaves.delete(opk);
+            room.guests.delete(oldId);
+            guestSocketIds.delete(opk);
+            if (room.hostSocketId) io.to(room.hostSocketId).emit('studio:signal', { type: 'guest:leave', from: 'guest', roomId: data.roomId, guestId: oldId });
+            break;
+          }
+        }
+      }
+      if (!room.guests.has(g.id) && room.guests.size >= MAX_GUESTS) {
         socket.emit('studio:signal', {
           type: 'guest:rejected',
           from: 'server',
@@ -2843,15 +2903,6 @@ io.on('connection', socket => {
       if (room.hostSocketId) {
         io.to(room.hostSocketId).emit('studio:signal', data);
       }
-      const sanitizedForPeers = {
-        id: g.id,
-        name: g.name,
-        role: g.role,
-        micOn: g.micOn,
-        camOn: g.camOn
-      };
-      const peerTarget = room.hostSocketId ? socket.to(data.roomId).except(room.hostSocketId) : socket.to(data.roomId);
-      peerTarget.emit('studio:signal', Object.assign({}, data, { guest: sanitizedForPeers }));
       return;
     } else if (data.type === 'guest:update' && data.guestId && room.guests.has(data.guestId)) {
       const existing = room.guests.get(data.guestId);
@@ -2861,7 +2912,18 @@ io.on('connection', socket => {
       room.guests.delete(data.guestId);
     }
 
-    socket.to(data.roomId).emit('studio:signal', data);
+    if (senderIsHost) {
+      // Host -> one guest (offer, ICE, mute, kick, private chat...) goes only to that guest; the rest is for everyone.
+      if (data.targetId) {
+        const sid = guestSocketIds.get(data.roomId + '|' + String(data.targetId));
+        if (sid) io.to(sid).emit('studio:signal', data);
+      } else {
+        socket.to(data.roomId).emit('studio:signal', data);
+      }
+    } else if (room.hostSocketId) {
+      // Guest -> host only: other guests never see a guest's answers, ICE (IP addresses) or chat.
+      io.to(room.hostSocketId).emit('studio:signal', data);
+    }
   });
 
   socket.on('disconnect', () => {

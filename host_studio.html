@@ -8589,9 +8589,156 @@
 
 
     // ==================== RELAY FALLBACK (guest media over the socket) ====================
+    // ---- Relay codec (shared shape with the other page): [0x53, session, flags(1=first), mimeLen, mime..., data] ----
+    const RelayCodec = {
+      pickMime(hasV) {
+        const list = hasV
+          ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+          : ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4'];
+        if (typeof MediaRecorder === 'undefined') return null;
+        return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+      },
+      pack(session, first, mime, ab) {
+        const mb = first ? new TextEncoder().encode(String(mime || '').slice(0, 200)) : new Uint8Array(0);
+        const out = new Uint8Array(4 + mb.length + ab.byteLength);
+        out[0] = 0x53; out[1] = session & 255; out[2] = first ? 1 : 0; out[3] = mb.length;
+        out.set(mb, 4); out.set(new Uint8Array(ab), 4 + mb.length);
+        return out.buffer;
+      },
+      unpack(buf) {
+        const u = new Uint8Array(buf);
+        if (u.length < 5 || u[0] !== 0x53) return null;
+        const ml = u[3];
+        return { session: u[1], first: (u[2] & 1) === 1, mime: ml ? new TextDecoder().decode(u.subarray(4, 4 + ml)) : '', data: u.slice(4 + ml) };
+      },
+      mseMime(mime) {
+        const MS = window.ManagedMediaSource || window.MediaSource;
+        if (!MS) return '';
+        const m = String(mime || '');
+        const base = m.split(';')[0].trim();
+        const cm = m.match(/codecs\s*=\s*"?([^"]+)"?/i);
+        const tries = [];
+        if (cm) tries.push(`${base};codecs="${cm[1].trim()}"`);
+        tries.push(m);
+        if (base === 'video/webm') tries.push('video/webm;codecs="vp8,opus"', 'video/webm;codecs="vp9,opus"');
+        if (base === 'audio/webm') tries.push('audio/webm;codecs="opus"');
+        if (base === 'video/mp4') tries.push('video/mp4;codecs="avc1.42E01E,mp4a.40.2"');
+        if (base === 'audio/mp4') tries.push('audio/mp4;codecs="mp4a.40.2"');
+        return tries.find(t => { try { return MS.isTypeSupported(t); } catch (e) { return false; } }) || '';
+      },
+      // Sender: restart() makes a new session whose first chunk carries the init segment.
+      makeTx(getTracks, send, opt) {
+        const tx = { rec: null, session: Math.floor(Math.random() * 250), sig: '', chain: Promise.resolve() };
+        tx.stop = () => { try { if (tx.rec && tx.rec.state !== 'inactive') tx.rec.stop(); } catch (e) {} tx.rec = null; tx.sig = ''; };
+        tx.restart = () => {
+          tx.stop();
+          const tracks = (getTracks() || []).filter(t => t && t.readyState !== 'ended');
+          if (!tracks.length) return false;
+          const hasV = tracks.some(t => t.kind === 'video');
+          const mime = RelayCodec.pickMime(hasV);
+          if (mime === null) return false;
+          let rec;
+          try {
+            const o = { audioBitsPerSecond: opt.abps || 48000 };
+            if (hasV) o.videoBitsPerSecond = opt.vbps || 400000;
+            if (mime) o.mimeType = mime;
+            rec = new MediaRecorder(new MediaStream(tracks), o);
+          } catch (e) { return false; }
+          tx.session = (tx.session + 1) & 255;
+          const session = tx.session;
+          let first = true;
+          rec.ondataavailable = e => {
+            if (rec !== tx.rec || !e.data || !e.data.size) return;
+            const isFirst = first; first = false;
+            const blob = e.data;
+            tx.chain = tx.chain.then(() => blob.arrayBuffer()).then(ab => {
+              if (rec !== tx.rec) return;
+              send(RelayCodec.pack(session, isFirst, rec.mimeType || mime, ab));
+            }).catch(() => {});
+          };
+          tx.rec = rec;
+          tx.sig = tracks.map(t => t.id).join(',');
+          try { rec.start(250); } catch (e) { tx.rec = null; return false; }
+          return true;
+        };
+        return tx;
+      },
+      // Receiver: plays packed chunks on a media element via MediaSource; asks the sender to restart when it cannot.
+      makeRx(el, opt) {
+        const rx = { el, session: -1, ms: null, sb: null, queue: [], lastReset: 0, ready: false, dead: false, lastAppend: 0 };
+        const MS = window.ManagedMediaSource || window.MediaSource;
+        const askReset = () => {
+          rx.session = -1; rx.queue.length = 0;
+          const now = Date.now();
+          if (now - rx.lastReset > 2500) { rx.lastReset = now; try { opt.onReset && opt.onReset(); } catch (e) {} }
+        };
+        const teardown = () => {
+          rx.sb = null; rx.queue.length = 0;
+          try { if (rx.ms && rx.ms.readyState === 'open') rx.ms.endOfStream(); } catch (e) {}
+          rx.ms = null;
+          try { el.removeAttribute('src'); el.load(); } catch (e) {}
+        };
+        const pump = () => {
+          if (!rx.sb || rx.sb.updating || !rx.queue.length || !rx.ms || rx.ms.readyState !== 'open') return;
+          try { rx.sb.appendBuffer(rx.queue.shift()); rx.lastAppend = Date.now(); } catch (e) {
+            if (e && e.name === 'QuotaExceededError') {
+              try { rx.sb.remove(0, Math.max(0, el.currentTime - 1)); } catch (e2) { askReset(); }
+            } else askReset();
+          }
+        };
+        const build = mime => {
+          teardown();
+          const mm = RelayCodec.mseMime(mime);
+          if (!MS || !mm) { askReset(); return false; }
+          const ms = new MS();
+          rx.ms = ms;
+          try { el.disableRemotePlayback = true; } catch (e) {}
+          el.src = URL.createObjectURL(ms);
+          ms.addEventListener('sourceopen', () => {
+            if (rx.ms !== ms) return;
+            try {
+              const sb = ms.addSourceBuffer(mm);
+              sb.addEventListener('updateend', pump);
+              sb.addEventListener('error', askReset);
+              rx.sb = sb;
+              pump();
+            } catch (e) { askReset(); }
+          });
+          ms.addEventListener('sourceclose', () => { if (rx.ms === ms) askReset(); });
+          const p = el.play(); if (p && p.catch) p.catch(() => { try { opt.onBlocked && opt.onBlocked(); } catch (e) {} });
+          return true;
+        };
+        el.addEventListener('error', () => { if (rx.ms) askReset(); });
+        el.addEventListener('playing', () => { rx.ready = true; try { opt.onReady && opt.onReady(); } catch (e) {} });
+        rx.push = buf => {
+          if (rx.dead) return;
+          const p = RelayCodec.unpack(buf);
+          if (!p) return;
+          if (p.session !== rx.session) {
+            if (!p.first) { askReset(); return; }
+            rx.session = p.session;
+            rx.ready = false;
+            if (!build(p.mime)) return;
+          }
+          rx.queue.push(p.data);
+          if (rx.queue.length > 40) { askReset(); return; }
+          pump();
+        };
+        rx.timer = setInterval(() => {
+          try {
+            if (!rx.sb || !el.buffered.length) return;
+            const end = el.buffered.end(el.buffered.length - 1);
+            if (end - el.currentTime > 1.2) el.currentTime = Math.max(0, end - 0.2);  // stay near live
+            if (!rx.sb.updating && el.currentTime > 15 && el.buffered.start(0) < el.currentTime - 12) rx.sb.remove(0, el.currentTime - 8);
+            if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => { try { opt.onBlocked && opt.onBlocked(); } catch (e) {} }); }
+          } catch (e) {}
+        }, 1000);
+        rx.destroy = () => { rx.dead = true; clearInterval(rx.timer); teardown(); };
+        return rx;
+      }
+    };
     app.relayGuests = new Set();
     app.relayRx = {};
-    const RELAY_MIME_V = 'video/webm;codecs="vp8,opus"';
 
     function relayRxStart(gid) {
       relayRxStop(gid, true);
@@ -8599,46 +8746,21 @@
       v.muted = true; v.playsInline = true; v.autoplay = true;
       v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
       document.body.appendChild(v);
-      const ms = new MediaSource();
-      v.src = URL.createObjectURL(ms);
-      const rx = { gid, v, ms, sb: null, queue: [], tickets: 0, got: false };
-      app.relayRx[gid] = rx;
-      ms.addEventListener('sourceopen', () => {
-        try {
-          rx.sb = ms.addSourceBuffer(RELAY_MIME_V);
-          rx.sb.mode = 'sequence';
-          rx.sb.addEventListener('updateend', () => relayRxPump(rx));
-          relayRxPump(rx);
-        } catch (e) { rx.failed = true; }
+      const rx = { gid, v };
+      rx.codec = RelayCodec.makeRx(v, {
+        onReset: () => sendHostSignal({ type: 'relay:reset', targetId: gid }),
+        onReady: () => relayRxAttach(rx)
       });
-      v.addEventListener('playing', () => relayRxAttach(rx));
-      rx.timer = setInterval(() => {
-        try {
-          if (!rx.sb || !v.buffered.length) return;
-          const end = v.buffered.end(v.buffered.length - 1);
-          if (end - v.currentTime > 0.9) v.currentTime = end - 0.15;     // stay near live
-          if (!rx.sb.updating && v.currentTime > 12 && v.buffered.start(0) < v.currentTime - 10) rx.sb.remove(0, v.currentTime - 8);
-          if (v.paused) v.play().catch(() => {});
-          const c = app.callers.find(x => x.id === gid);
-          if (c && rx.got && c.remoteStream !== rx.stream) relayRxAttach(rx);
-        } catch (e) {}
-      }, 1000);
+      app.relayRx[gid] = rx;
       return rx;
-    }
-
-    function relayRxPump(rx) {
-      if (!rx.sb || rx.sb.updating || !rx.queue.length) return;
-      try { rx.sb.appendBuffer(rx.queue.shift()); } catch (e) {
-        if (e && e.name === 'QuotaExceededError') { try { rx.sb.remove(0, Math.max(0, rx.v.currentTime - 2)); } catch (e2) {} }
-        else { rx.queue.length = 0; }
-      }
     }
 
     function relayRxAttach(rx) {
       try {
+        if (app.relayRx[rx.gid] !== rx) return;
         const st = rx.v.captureStream ? rx.v.captureStream() : null;
         if (!st) return;
-        rx.stream = st; rx.got = true;
+        rx.stream = st;
         const c = app.callers.find(x => x.id === rx.gid);
         if (!c) return;
         c.remoteStream = st.getVideoTracks().length ? st : null;
@@ -8653,33 +8775,68 @@
     function relayRxStop(gid, silent) {
       const rx = app.relayRx[gid];
       if (!rx) return;
-      try { clearInterval(rx.timer); } catch (e) {}
-      try { rx.v.pause(); rx.v.removeAttribute('src'); rx.v.load(); rx.v.remove(); } catch (e) {}
+      try { rx.codec.destroy(); } catch (e) {}
+      try { rx.v.remove(); } catch (e) {}
       delete app.relayRx[gid];
       if (!silent) {
         const c = app.callers.find(x => x.id === gid);
         const peer = app.peers.get(gid);
-        if (c && peer && peer.camStream) c.remoteStream = peer.camStream;
+        if (c && peer) {
+          c.remoteStream = peer.camStream || null;
+          if (peer.pc && peer.pc.getReceivers) {
+            const at = peer.pc.getReceivers().map(r => r.track).filter(t => t && t.kind === 'audio');
+            if (at.length) {
+              const aStream = new MediaStream(at);
+              c.remoteAudioStream = aStream;
+              if (peer.audioEl) { peer.audioEl.srcObject = aStream; peer.audioEl.play().catch(() => {}); }
+              if (typeof registerMixerGuestStream === 'function') registerMixerGuestStream(gid, aStream);
+            }
+          }
+        }
+        renderStage();
       }
     }
 
-    function relayHostTxRestart() {
-      try { if (app._relayRec && app._relayRec.state !== 'inactive') app._relayRec.stop(); } catch (e) {}
-      app._relayRec = null;
-      if (!app.relayGuests.size || !app.socket || !app.socket.connected) return;
-      const track = app.hostAudioStream ? app.hostAudioStream.getAudioTracks()[0] : null;
-      if (!track) return;
-      try {
-        const rec = new MediaRecorder(new MediaStream([track]), { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 48000 });
-        rec.ondataavailable = async e => {
-          if (e.data && e.data.size && app.socket && app.socket.connected && app.relayGuests.size) {
-            app.socket.emit('relay:down', [...app.relayGuests], await e.data.arrayBuffer());
-          }
-        };
-        rec.start(200);
-        app._relayRec = rec;
-      } catch (e) {}
+    // Host -> relay guests: host voice + a small camera picture (low data), one shared recorder.
+    function relayHostTracks() {
+      const out = [];
+      const a = app.hostAudioStream ? app.hostAudioStream.getAudioTracks()[0] : null;
+      if (a) out.push(a);
+      const v = (app.hostCam && app.hostStream) ? app.hostStream.getVideoTracks()[0] : null;
+      if (v && v.readyState !== 'ended') {
+        if (!app._relayVid || app._relayVidSrc !== v || app._relayVid.readyState === 'ended') {
+          try { if (app._relayVid) app._relayVid.stop(); } catch (e) {}
+          app._relayVid = v.clone();
+          app._relayVidSrc = v;
+          try { app._relayVid.applyConstraints({ width: { max: 640 }, height: { max: 360 }, frameRate: { max: 15 } }).catch(() => {}); } catch (e) {}
+        }
+        out.push(app._relayVid);
+      }
+      return out;
     }
+
+    function relayHostTxRestart() {
+      if (!app._relayTx) app._relayTx = RelayCodec.makeTx(relayHostTracks, buf => {
+        if (app.socket && app.socket.connected && app.relayGuests.size) app.socket.emit('relay:down', [...app.relayGuests], buf);
+      }, { vbps: 300000, abps: 48000 });
+      if (!app.relayGuests.size || !app.socket || !app.socket.connected) {
+        app._relayTx.stop();
+        try { if (app._relayVid) app._relayVid.stop(); } catch (e) {}
+        app._relayVid = null; app._relayVidSrc = null;
+        return;
+      }
+      app._relayTxAt = Date.now();
+      app._relayTx.restart();
+    }
+
+    // Restarts the host relay when its tracks changed (cam on/off, new mic) or a guest asked for a fresh start.
+    setInterval(() => {
+      try {
+        if (!app.relayGuests || !app.relayGuests.size || !app._relayTx) return;
+        const cur = relayHostTracks().map(t => t.id).join(',');
+        if (cur !== app._relayTx.sig || !app._relayTx.rec || app._relayTx.rec.state === 'inactive') relayHostTxRestart();
+      } catch (e) {}
+    }, 1500);
 
     function relaySetGuest(gid, on) {
       if (on) {
@@ -8694,10 +8851,7 @@
     function relayOnChunk(gid, buf) {
       if (!app.relayGuests.has(gid)) return;
       const rx = app.relayRx[gid] || relayRxStart(gid);
-      if (rx.failed) return;
-      rx.queue.push(new Uint8Array(buf));
-      if (rx.queue.length > 80) rx.queue.splice(0, rx.queue.length - 20);
-      relayRxPump(rx);
+      rx.codec.push(buf);
     }
 
     function showAudioUnlockBanner() {
@@ -9178,6 +9332,8 @@
         }
       } else if (msg.type === 'guest:relay' && guestId) {
         relaySetGuest(guestId, Boolean(msg.on));
+      } else if (msg.type === 'guest:relay-reset' && guestId) {
+        if (app.relayGuests.has(guestId) && Date.now() - (app._relayTxAt || 0) > 2000) relayHostTxRestart();
       } else if (msg.type === 'guest:away' && guestId) {
         const ca = app.callers.find(x => x.id === guestId);
         if (ca) { ca.away = true; renderTray(); renderGuestsInspector(); }
@@ -9185,6 +9341,7 @@
         const cb = app.callers.find(x => x.id === guestId);
         if (cb) { cb.away = false; renderTray(); renderGuestsInspector(); }
       } else if (msg.type === 'guest:leave' && guestId) {
+        try { relaySetGuest(guestId, false); } catch (e) {}
         cleanupGuestPeer(guestId);
         app.callers = app.callers.filter(x => x.id !== guestId || x.isHost);
         renderStage();
@@ -9356,8 +9513,18 @@
         fetch('/api/tunnel', { headers: getHostAuthHeaders() }).then(r => r.json()).then(j => {
           if (j && j.url) {
             const inp = document.getElementById('invTunnelInp');
-            if (inp) inp.value = j.url;
-            updateInviteTunnelOrigin(j.url);
+            const changed = app._liveTunnelUrl && app._liveTunnelUrl !== j.url;
+            app._liveTunnelUrl = j.url;
+            if (inp && inp.value !== j.url && (!inp.value || /trycloudflare\.com/i.test(inp.value))) {
+              inp.value = j.url;
+              updateInviteTunnelOrigin(j.url);
+              if (changed) {
+                const h = document.getElementById('txtStreamHealth');
+                if (h) h.innerText = '⚠ Internet tunnel restarted - the guest invite link changed. Send the new link.';
+              }
+            }
+            // Keep watching: a quick tunnel gets a new address if it restarts.
+            setTimeout(() => pollTunnel(0), 15000);
           } else {
             const inp = document.getElementById('invTunnelInp');
             if (inp && j && j.status === 'downloading') inp.placeholder = 'Installing free tunnel (one time)…';
@@ -9368,7 +9535,9 @@
       })(0);
       loadStudioPrefs();
       try {
-        const savedTunnel = localStorage.getItem('ssiro_tunnel_origin') || '';
+        let savedTunnel = localStorage.getItem('ssiro_tunnel_origin') || '';
+        // A free quick-tunnel address dies when the studio closes: never show an old one as the invite link.
+        if (/\.trycloudflare\.com/i.test(savedTunnel)) { savedTunnel = ''; localStorage.removeItem('ssiro_tunnel_origin'); }
         if (savedTunnel && document.getElementById('invTunnelInp')) {
           document.getElementById('invTunnelInp').value = savedTunnel;
         }
